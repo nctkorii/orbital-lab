@@ -634,26 +634,22 @@ select:focus-visible {
   letter-spacing: 0.04em;
 }
 
-.celestial-callout-scale {
+.celestial-callout-frame {
   --callout-accent: var(--cyan);
-  --callout-scale: 1;
   position: relative;
-  width: 142px;
-  height: 64px;
+  width: 168px;
+  height: 84px;
   pointer-events: none;
-  transform: scale(var(--callout-scale));
-  transform-origin: 50% 50%;
-  will-change: transform;
 }
 
 .celestial-callout {
   position: relative;
-  width: 142px;
-  height: 64px;
+  width: 168px;
+  height: 84px;
   pointer-events: none;
   color: var(--callout-accent);
   font-family: var(--font-data);
-  transform: translate(0, -62px);
+  transform: translate(0, -78px);
   transform-origin: 50% 100%;
 }
 
@@ -668,7 +664,7 @@ select:focus-visible {
 .callout-anchor {
   position: absolute;
   left: calc(50% - 4px);
-  top: 55px;
+  top: 72px;
   width: 8px;
   height: 8px;
   border: 1px solid currentColor;
@@ -687,9 +683,9 @@ select:focus-visible {
 .callout-leader {
   position: absolute;
   left: calc(50% - 0.5px);
-  top: 37px;
+  top: 42px;
   width: 1px;
-  height: 18px;
+  height: 30px;
   background: currentColor;
   box-shadow: 0 0 5px color-mix(in srgb, currentColor 45%, transparent);
   transform: scaleY(1);
@@ -704,12 +700,12 @@ select:focus-visible {
   position: absolute;
   left: 50%;
   top: 0;
-  width: 104px;
-  min-height: 37px;
+  width: 132px;
+  min-height: 42px;
   display: grid;
   align-content: center;
   gap: 2px;
-  padding: 6px 10px 6px 12px;
+  padding: 7px 12px 7px 14px;
   overflow: hidden;
   border: 1px solid currentColor;
   color: #dffeff;
@@ -735,7 +731,7 @@ select:focus-visible {
 
 .callout-panel small {
   color: color-mix(in srgb, var(--callout-accent) 75%, #a4b6bd);
-  font-size: 5px;
+  font-size: 6px;
   line-height: 1;
   letter-spacing: 0.18em;
 }
@@ -743,7 +739,7 @@ select:focus-visible {
 .callout-panel strong {
   overflow: hidden;
   color: #efffff;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: 0.1em;
@@ -754,11 +750,11 @@ select:focus-visible {
 @keyframes callout-reveal {
   from {
     opacity: 0;
-    transform: translate(0, -62px) scaleX(0.22);
+    transform: translate(0, -78px) scaleX(0.22);
   }
   to {
     opacity: 1;
-    transform: translate(0, -62px) scaleX(1);
+    transform: translate(0, -78px) scaleX(1);
   }
 }
 
@@ -780,11 +776,11 @@ select:focus-visible {
 @keyframes callout-dismiss {
   from {
     opacity: 1;
-    transform: translate(0, -62px) scaleX(1);
+    transform: translate(0, -78px) scaleX(1);
   }
   to {
     opacity: 0;
-    transform: translate(0, -62px) scaleX(0.3);
+    transform: translate(0, -78px) scaleX(0.3);
   }
 }
 

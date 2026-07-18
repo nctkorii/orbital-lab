@@ -1,5 +1,12 @@
 ## Session Log
 
+- 2026-07-18 14:58 EDT — Uniform selected-object callout sizing
+  - Changed: Removed projected-body scaling from `SciFiCallout`; every planet and the Sun now use a fixed 132×42px panel, 13px object name, and a longer 30px centered stem.
+  - Mistakes/corrections: The previous distance-aware design made HUD typography depend on planet size and camera pitch. The user clarified that every tag must remain uniformly readable throughout.
+  - Worked: Earth and Jupiter rendered with identical callout dimensions; a real downward camera pitch kept the panel at 132px and the name at 13px; the longer stem remained centered above the reticle; lint, build, and all six tests passed.
+  - Didn't work: Projected planet diameter is useful for world-space geometry but is the wrong input for screen-space educational text.
+  - Next-time rule: Keep HUD text at fixed screen-space dimensions and solve body clearance with connector geometry, never typography scaling.
+
 - 2026-07-18 14:43 EDT — JPL-synchronized planet rotation and clock correction
   - Changed: Replaced rounded signed periods with JPL NAIF pck00011 J2000 prime-meridian rates for all eight planets, including Mercury/Mars/Neptune periodic terms; normalized retrograde pole rendering to avoid a double inversion.
   - Changed: Replaced renderer-supplied delta accumulation with a monotonic wall-clock driver, made the driver run before planet updates, and limited playback to alias-safe 1-hour/sec, 6-hours/sec, and 1-day/sec rates.
@@ -168,6 +175,8 @@
 
 ## Mistakes & Corrections
 
+- [style] Do not scale selected-object callout typography from projected planet diameter; camera pitch and body size must never change HUD readability.
+
 - [perf] High orbital-fast-forward rates make fast planetary spins strobe, stop, or reverse perceptually; interactive day/night playback must stay below the renderer's temporal-alias threshold.
 - [tests] Do not assume a demand-rendered Three Fiber frame delta matches wall time; verify the displayed simulation rate live and use a monotonic clock anchor when accuracy matters.
 - [assumption] Do not combine a >90° obliquity with a signed retrograde prime-meridian rate without normalizing the displayed pole, or the direction can be inverted twice.
@@ -225,7 +234,7 @@
 - Keep planet names clearly legible at overview scale by enlarging the title typography independently of the panel footprint.
 - Align the bubble, connector line, terminal marker, reticle, and planet on one centered visual axis.
 - Center the visible bubble panel horizontally over the selected planet; the leader line may extend to the left but must not shift the bubble itself.
-- Bubble tags should respond to camera distance: compact in overview, full-sized near the selected body, and always scaled as one unified graphic.
+- Keep every selected-object bubble tag at one uniform screen-space panel and font size across planet sizes, camera pitch, and distance; adjust only connector clearance when necessary.
 - Show planet name tags only for the selected object, using compact sci-fi HUD styling, a leader line, and subtle reveal/dismiss motion that does not cover the body.
 - Allow rotate and zoom input immediately after Focus camera is pressed; user input must interrupt automatic framing without releasing the lock.
 - Preserve NASA physical radii in educational data, but enlarge overview planets with the correct size order so Mercury and other small worlds remain noticeable; the Sun may use a reduced display radius.
@@ -248,7 +257,7 @@
 - Keep the selected-object callout stem and diamond at 50% of the planet-anchored wrapper; do not reintroduce an off-axis joint.
 - For the configured Sites project, publish the normal Vinext build archive; do not package the Netlify-targeted output.
 - Keep `.callout-panel` centered with percentage positioning; adjust anchor, joint, and leader geometry independently of the panel center.
-- Derive `SciFiCallout` scale from projected `bodyExtent`, clamp it for readability, and update the DOM style only during demand-rendered camera frames.
+- Keep `SciFiCallout` panel dimensions and typography fixed in screen space; never derive its scale from `bodyExtent` or camera projection.
 - Keep `CameraRig` focus tracking separate from its temporary focus transition; OrbitControls may stop the transition but only selection state may release the focus target.
 - Render world-space object-name callouts through `SciFiCallout` only when that object is selected and labels are enabled.
 - Route planet overview radii through `planetRenderRadius` in `lib/visual-scales.ts`; keep NASA radii in `data/planets.ts` and disclose the nonphysical overview scale.

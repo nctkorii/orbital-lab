@@ -22,7 +22,7 @@ import {
   MathUtils,
   Vector3,
 } from "three";
-import type { Group, Mesh, PerspectiveCamera } from "three";
+import type { Group, Mesh } from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import {
   AtmosphereShell,
@@ -55,46 +55,15 @@ function SciFiCallout({
   text,
   accent,
   visible,
-  bodyExtent,
 }: {
   text: string;
   accent: string;
   visible: boolean;
-  bodyExtent: number;
 }) {
   const invalidate = useThree((state) => state.invalidate);
-  const anchorRef = useRef<Group>(null);
-  const scaleRef = useRef<HTMLDivElement>(null);
-  const worldPosition = useRef(new Vector3());
-  const previousScale = useRef(1);
   const [phase, setPhase] = useState<"hidden" | "visible" | "exiting">(
     visible ? "visible" : "hidden",
   );
-
-  useFrame(({ camera, size }) => {
-    if (!visible || !anchorRef.current || !scaleRef.current) return;
-
-    anchorRef.current.getWorldPosition(worldPosition.current);
-    const distance = Math.max(
-      camera.position.distanceTo(worldPosition.current),
-      bodyExtent * 1.1,
-    );
-    const verticalFov = MathUtils.degToRad(
-      (camera as PerspectiveCamera).fov,
-    );
-    const pixelsPerWorldUnit =
-      size.height / (2 * Math.tan(verticalFov / 2) * distance);
-    const projectedDiameter = bodyExtent * 2 * pixelsPerWorldUnit;
-    const nextScale = MathUtils.clamp(
-      Math.sqrt(projectedDiameter / 160),
-      0.56,
-      1,
-    );
-
-    if (Math.abs(nextScale - previousScale.current) < 0.006) return;
-    previousScale.current = nextScale;
-    scaleRef.current.style.setProperty("--callout-scale", nextScale.toFixed(3));
-  });
 
   useEffect(() => {
     const phaseTimer = window.setTimeout(() => {
@@ -119,20 +88,19 @@ function SciFiCallout({
 
   if (phase === "hidden") return null;
 
-  const scaleStyle = {
+  const calloutStyle = {
     "--callout-accent": accent,
-    "--callout-scale": 1,
   } as CSSProperties;
 
   return (
-    <group ref={anchorRef}>
+    <group>
       <Html
         center
         position={[0, 0, 0]}
         zIndexRange={[8, 0]}
         style={{ pointerEvents: "none" }}
       >
-        <div ref={scaleRef} className="celestial-callout-scale" style={scaleStyle}>
+        <div className="celestial-callout-frame" style={calloutStyle}>
           <div
             className={`celestial-callout ${phase === "exiting" ? "is-exiting" : "is-visible"}`}
           >
@@ -328,7 +296,6 @@ function PlanetMesh({ planet }: { planet: Planet }) {
           text={planet.name}
           accent={planet.accentColor}
           visible={showLabels && selected}
-          bodyExtent={reticleExtent}
         />
       </group>
     </>
@@ -420,7 +387,6 @@ function Sun() {
         text="Sun"
         accent="#ffb64d"
         visible={showLabels && selected}
-        bodyExtent={SUN_RENDER_RADIUS * 1.28}
       />
     </group>
   );
