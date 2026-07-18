@@ -1,5 +1,12 @@
 ## Session Log
 
+- 2026-07-18 16:36 EDT — Infinite NASA/Gaia deep-space background
+  - Changed: Removed the Explore grid, replaced the shallow 2,500-star shell with 16,000 Gaia DR3 catalog points in a camera-centered depth volume, and added NASA SVS's 4K Milky Way map as a zero-blur infinite background aligned to the J2000 ecliptic frame.
+  - Mistakes/corrections: The catalog contract test still asserted the retired 2,500-row limit and failed once; it was updated to verify the new 16,000-row catalog, infinite-star shader, NASA asset, and absence of the grid. The user corrected the old spherical-room treatment by requesting a space background that cannot reveal its enclosure.
+  - Worked: One star draw call plus one background texture kept the scene lightweight; direct rotation and maximum zoom-out showed no shell parallax or grid, browser logs were clean, and lint/build/all six tests passed.
+  - Didn't work: Reusing a stale browser error tab was blocked, so the established fresh-tab recovery rule was applied. The runtime also did not support its documented `networkidle` wait; a normal load-state check worked.
+  - Next-time rule: Treat distant astronomy as an infinity-anchored directional field at Solar System camera scales, and update source-contract tests whenever a scientific dataset's sampled scope changes.
+
 - 2026-07-18 14:58 EDT — Uniform selected-object callout sizing
   - Changed: Removed projected-body scaling from `SciFiCallout`; every planet and the Sun now use a fixed 132×42px panel, 13px object name, and a longer 30px centered stem.
   - Mistakes/corrections: The previous distance-aware design made HUD typography depend on planet size and camera pitch. The user clarified that every tag must remain uniformly readable throughout.
@@ -175,6 +182,8 @@
 
 ## Mistakes & Corrections
 
+- [assumption] Do not place distant stars in a shallow world-space shell that the camera can traverse; at Solar System scale, render catalog directions as an infinity-anchored field.
+- [tests] When the scientific catalog sample size changes, update the contract test to verify both the new row count and the rendering invariant it enables.
 - [style] Do not scale selected-object callout typography from projected planet diameter; camera pitch and body size must never change HUD readability.
 
 - [perf] High orbital-fast-forward rates make fast planetary spins strobe, stop, or reverse perceptually; interactive day/night playback must stay below the renderer's temporal-alias threshold.
@@ -206,6 +215,8 @@
 
 ## What Worked / What Didn’t
 
+- A NASA SVS Milky Way-only equirectangular background sampled by view direction supplies real galactic structure without world-space enclosure parallax.
+- Keeping 16,000 Gaia points in one draw call provides denser catalog detail without reintroducing full-screen post-processing or per-star DOM/mesh overhead.
 - Absolute J2000 prime-meridian evaluation makes pause, date jumps, and camera-only renders deterministic; no per-frame angle accumulation is needed.
 - A 6-hours/sec default keeps Jupiter under 3.7° per frame at 60 FPS, while a 1-day/sec maximum remains under 15° per frame.
 - Live timing checks caught a renderer delta mismatch that source-level tests could not reveal; `performance.now()` restored the requested clock rate.
@@ -229,6 +240,8 @@
 - A transparent back-facing scene sphere plus a primary-button movement threshold turns intentional empty-space clicks into deselection without reacting to camera drags.
 ## User Preferences
 
+- Keep the Explore grid hidden; reserve reference-grid treatment for the future Simulate tab.
+- Space must not read as a texture room or nearby spherical shell when rotating or zooming; favor an infinity-anchored NASA/accredited-data sky with live catalog stars.
 - Planet rotation must follow the simulation date accurately, preserve retrograde direction, and stop completely whenever playback is paused.
 
 - Keep planet names clearly legible at overview scale by enlarging the title typography independently of the panel footprint.
@@ -251,6 +264,8 @@
 
 ## Repo-Specific Conventions
 
+- Keep the Explore scene free of `gridHelper`; add any future grid within Simulate-specific scene state instead.
+- Render Gaia stars as one camera-centered shader point volume and keep the NASA Milky Way map on `scene.background`, never on nearby world-space sphere geometry.
 - Store planetary rotation as JPL NAIF prime-meridian coefficients and evaluate absolute orientation from J2000; do not restore `rotation.y += delta` or rounded period accumulation.
 - Advance the simulation with the monotonic wall-clock interval in `SimulationFrameDriver`; keep rate controls at or below 1 simulated day per real second unless an explicitly non-rotating orbit-scrub mode is added.
 

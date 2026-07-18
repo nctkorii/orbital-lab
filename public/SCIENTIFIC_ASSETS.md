@@ -18,22 +18,45 @@ patterns evolve, so they are not permanent surfaces.
 
 ## Star positions and colors
 
-`data/gaia-dr3-bright-stars.csv` is a 6,000-row browser subset queried from the
-official ESA Gaia Archive TAP service. The renderer uses the 4,000 brightest
-rows and preserves catalog sky angles,
-uses positive parallax for a logarithmically compressed depth cue, and maps
-Gaia BP−RP color index and G magnitude to point color and brightness.
+`data/gaia-dr3-bright-stars.csv` is a 16,000-row browser subset queried from the
+official ESA Gaia Archive TAP service. The renderer preserves catalog sky
+angles, uses positive parallax for a logarithmically compressed depth cue, and
+maps Gaia BP−RP color index and G magnitude to point color and brightness. Rows
+without usable parallax receive deterministic visual depth; their sky direction
+is still the catalog value.
+
+At Solar System scale, stellar parallax from an interactive camera move would
+be imperceptible. The shader therefore keeps the catalog volume centered on the
+camera while allowing it to rotate with the view. This removes the false
+"nearby room" effect without replacing individual stars with random points.
 
 ```sql
-SELECT TOP 6000
+SELECT TOP 16000
   source_id, ra, dec, parallax, phot_g_mean_mag, bp_rp
 FROM gaiadr3.gaia_source
 WHERE phot_g_mean_mag IS NOT NULL
-  AND phot_g_mean_mag < 9
+  AND phot_g_mean_mag < 11.5
 ORDER BY phot_g_mean_mag ASC
 ```
 
 Gaia Archive: <https://gea.esac.esa.int/archive/>
+
+## Milky Way background
+
+`textures/space/nasa-milky-way-2020.jpg` is a browser-optimized 4096 × 2048
+derivative of NASA/GSFC Scientific Visualization Studio's 2020 Milky Way-only
+celestial map. NASA assembled the associated deep-star map from Hipparcos-2,
+Tycho-2, Gaia DR2, the Yale Bright Star Catalog, UCAC3, and XHIP data. The
+Milky Way layer supplies unresolved galactic light beneath the live Gaia point
+catalog.
+
+The image is sampled as an infinitely distant scene background rather than
+placed on world-space sphere geometry. It has zero background blur and cannot
+develop camera-translation parallax or expose a spherical wall when zooming.
+Its equatorial orientation is rotated into the simulation's J2000 ecliptic
+frame.
+
+NASA SVS Deep Star Maps 2020: <https://svs.gsfc.nasa.gov/4851/>
 
 ## Display-scale disclosure
 

@@ -798,7 +798,7 @@ export function SceneHud() {
           Heliocentric model
         </span>
         <span className="scene-chip subtle">J2000 ecliptic</span>
-        <span className="scene-chip subtle">Gaia DR3 stars · NASA/JPL surfaces</span>
+        <span className="scene-chip subtle">Gaia DR3 · NASA SVS sky</span>
       </div>
       <div className="scene-scale-note">
         <Sparkles size={13} aria-hidden="true" />

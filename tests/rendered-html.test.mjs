@@ -149,7 +149,7 @@ test("tracks focus through camera controls and clears only on an empty click", a
 });
 
 test("uses scientific assets, visibility-enhanced body radii, and restrained VFX", async () => {
-  const [data, sunData, scene, visuals, scales, mechanics, gaia] = await Promise.all([
+  const [data, sunData, scene, visuals, scales, mechanics, gaia, milkyWay] = await Promise.all([
     readFile(new URL("../data/planets.ts", import.meta.url), "utf8"),
     readFile(new URL("../data/sun.ts", import.meta.url), "utf8"),
     readFile(
@@ -165,6 +165,9 @@ test("uses scientific assets, visibility-enhanced body radii, and restrained VFX
     readFile(
       new URL("../public/data/gaia-dr3-bright-stars.csv", import.meta.url),
       "utf8",
+    ),
+    readFile(
+      new URL("../public/textures/space/nasa-milky-way-2020.jpg", import.meta.url),
     ),
   ]);
 
@@ -210,9 +213,14 @@ test("uses scientific assets, visibility-enhanced body radii, and restrained VFX
   assert.doesNotMatch(scene, /AdaptiveDpr/);
   assert.match(visuals, /GaiaStarField/);
   assert.match(visuals, /equatorialToEcliptic/);
-  assert.match(visuals, /slice\(1, 2501\)/);
+  assert.match(visuals, /slice\(1, 16001\)/);
+  assert.match(visuals, /cameraPosition \+ position/);
+  assert.match(scene, /nasa-milky-way-2020\.jpg/);
+  assert.match(scene, /EquirectangularReflectionMapping/);
+  assert.doesNotMatch(scene, /gridHelper/);
   assert.match(gaia, /^source_id,ra,dec,parallax,phot_g_mean_mag,bp_rp/m);
-  assert.ok(gaia.split(/\r?\n/).length >= 6000);
+  assert.ok(gaia.split(/\r?\n/).length >= 16000);
+  assert.ok(milkyWay.byteLength > 1_000_000);
 });
 
 test("keeps every planet rotation tied to the authoritative simulation clock", async () => {

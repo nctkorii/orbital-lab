@@ -164,23 +164,34 @@ export function PlanetaryRings({
 
 const pointVertexShader = /* glsl */ `
   attribute float aSize;
+  attribute float aOpacity;
   varying vec3 vColor;
+  varying float vOpacity;
 
   void main() {
     vColor = color;
-    vec4 viewPosition = modelViewMatrix * vec4(position, 1.0);
+    vOpacity = aOpacity;
+
+    // Catalog stars are effectively at infinity at Solar System scale. Centering
+    // this deep point volume on the camera preserves their Gaia sky directions
+    // without creating the parallax of a nearby spherical room.
+    vec4 viewPosition = viewMatrix * vec4(cameraPosition + position, 1.0);
     gl_Position = projectionMatrix * viewPosition;
-    gl_PointSize = aSize * (220.0 / max(1.0, -viewPosition.z));
+    gl_PointSize = aSize;
   }
 `;
 
 const pointFragmentShader = /* glsl */ `
   varying vec3 vColor;
+  varying float vOpacity;
+
   void main() {
-    float distanceToCenter = length(gl_PointCoord - vec2(0.5));
-    float alpha = 1.0 - smoothstep(0.43, 0.5, distanceToCenter);
-    float core = 1.0 - smoothstep(0.0, 0.13, distanceToCenter);
-    gl_FragColor = vec4(vColor * (1.0 + core * 0.32), alpha);
+    float radius = length(gl_PointCoord - vec2(0.5)) * 2.0;
+    float halo = 1.0 - smoothstep(0.18, 1.0, radius);
+    float core = 1.0 - smoothstep(0.0, 0.24, radius);
+    float alpha = (core * 0.78 + halo * 0.42) * vOpacity;
+    if (alpha < 0.012) discard;
+    gl_FragColor = vec4(vColor * (0.86 + core * 0.58), alpha);
   }
 `;
 
@@ -188,6 +199,7 @@ type StarBuffers = {
   positions: Float32Array;
   colors: Float32Array;
   sizes: Float32Array;
+  opacities: Float32Array;
 };
 
 function equatorialToEcliptic(raDeg: number, decDeg: number) {
@@ -217,20 +229,35 @@ function stellarColor(bpRp: number) {
   return warm.lerp(orange, MathUtils.clamp((bpRp - 1.35) / 1.4, 0, 1));
 }
 
+function deterministicUnitValue(sourceId: string) {
+  let hash = 2166136261;
+  for (let index = 0; index < sourceId.length; index += 1) {
+    hash ^= sourceId.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0) / 4294967295;
+}
+
 function parseGaiaCatalog(csv: string): StarBuffers {
-  // The brightest 2,500 rows preserve the survey-driven sky while limiting
-  // fragment work during camera motion on high-density displays.
-  const rows = csv.trim().split(/\r?\n/).slice(1, 2501);
+  // One GPU draw call is sufficient for this browser-sized Gaia subset. The
+  // catalog's angular positions supply the visible sky structure while depth
+  // variation prevents the individual points from forming a geometric shell.
+  const rows = csv.trim().split(/\r?\n/).slice(1, 16001);
   const positions = new Float32Array(rows.length * 3);
   const colors = new Float32Array(rows.length * 3);
   const sizes = new Float32Array(rows.length);
+  const opacities = new Float32Array(rows.length);
 
   rows.forEach((row, index) => {
-    const [, rawRa, rawDec, rawParallax, rawMagnitude, rawBpRp] = row.split(",");
+    const [sourceId, rawRa, rawDec, rawParallax, rawMagnitude, rawBpRp] = row.split(",");
     const [x, y, z] = equatorialToEcliptic(Number(rawRa), Number(rawDec));
     const parallax = rawParallax ? Number(rawParallax) : Number.NaN;
-    const parsec = parallax > 0 ? 1000 / parallax : 1200;
-    const radius = 180 + MathUtils.clamp(Math.log10(parsec + 1) * 12, 5, 42);
+    const parsec = parallax > 0 ? 1000 / parallax : Number.NaN;
+    const normalizedDepth = Number.isFinite(parsec)
+      ? MathUtils.clamp(Math.log10(parsec + 1) / 4, 0.05, 1)
+      : 0.72;
+    const radius =
+      900 + normalizedDepth * 1120 + deterministicUnitValue(sourceId) * 420;
     const base = index * 3;
     positions[base] = x * radius;
     positions[base + 1] = z * radius;
@@ -240,10 +267,12 @@ function parseGaiaCatalog(csv: string): StarBuffers {
     colors[base] = color.r;
     colors[base + 1] = color.g;
     colors[base + 2] = color.b;
-    sizes[index] = MathUtils.clamp(5.7 - Number(rawMagnitude) * 0.43, 1.35, 5.2);
+    const magnitude = Number(rawMagnitude);
+    sizes[index] = MathUtils.clamp(6.2 - magnitude * 0.43, 1.25, 5.4);
+    opacities[index] = MathUtils.clamp(1.12 - (magnitude - 1.5) * 0.068, 0.42, 1);
   });
 
-  return { positions, colors, sizes };
+  return { positions, colors, sizes, opacities };
 }
 
 function SurveyPoints({ buffers }: { buffers: StarBuffers }) {
@@ -253,6 +282,7 @@ function SurveyPoints({ buffers }: { buffers: StarBuffers }) {
         <bufferAttribute attach="attributes-position" args={[buffers.positions, 3]} />
         <bufferAttribute attach="attributes-color" args={[buffers.colors, 3]} />
         <bufferAttribute attach="attributes-aSize" args={[buffers.sizes, 1]} />
+        <bufferAttribute attach="attributes-aOpacity" args={[buffers.opacities, 1]} />
       </bufferGeometry>
       <shaderMaterial
         vertexShader={pointVertexShader}

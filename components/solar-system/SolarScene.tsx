@@ -19,7 +19,10 @@ import {
 import {
   ACESFilmicToneMapping,
   BackSide,
+  EquirectangularReflectionMapping,
+  Euler,
   MathUtils,
+  SRGBColorSpace,
   Vector3,
 } from "three";
 import type { Group, Mesh } from "three";
@@ -524,6 +527,35 @@ function SimulationFrameDriver() {
   return null;
 }
 
+function DeepSpaceBackdrop() {
+  const texture = useTexture("/textures/space/nasa-milky-way-2020.jpg");
+
+  const configuredTexture = useMemo(() => {
+    const background = texture.clone();
+    background.colorSpace = SRGBColorSpace;
+    background.mapping = EquirectangularReflectionMapping;
+    background.anisotropy = 1;
+    background.needsUpdate = true;
+    return background;
+  }, [texture]);
+  const backgroundRotation = useMemo(
+    // NASA's celestial map is centered on 0h right ascension. Rotate its
+    // equatorial frame into the scene's J2000 ecliptic frame so its Galactic
+    // plane agrees with the transformed Gaia catalog directions.
+    () => new Euler(MathUtils.degToRad(23.43928), 0, 0),
+    [],
+  );
+
+  useEffect(() => () => configuredTexture.dispose(), [configuredTexture]);
+
+  return (
+    <>
+      <primitive attach="background" object={configuredTexture} />
+      <primitive attach="backgroundRotation" object={backgroundRotation} />
+    </>
+  );
+}
+
 function SceneContents() {
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const cancelFocusTransition = useRef<(() => void) | null>(null);
@@ -539,12 +571,10 @@ function SceneContents() {
       <color attach="background" args={["#010409"]} />
       <fog attach="fog" args={["#010409", 92, 265]} />
       <ambientLight intensity={0.018} />
+      <Suspense fallback={null}>
+        <DeepSpaceBackdrop />
+      </Suspense>
       <GaiaStarField />
-      <gridHelper
-        args={[180, 36, "#294655", "#152a37"]}
-        position={[0, -0.14, 0]}
-        raycast={() => null}
-      />
       <Sun />
       <Suspense fallback={null}>
         {planets.map((planet) => (
@@ -616,7 +646,7 @@ export function SolarScene() {
       // A fixed 1.5x ceiling stays crisp on Retina while rendering 44% fewer
       // fragments than a 2x backing buffer.
       dpr={[1, 1.5]}
-      camera={{ position: [0, 60, 82], fov: 48, near: 0.015, far: 420 }}
+      camera={{ position: [0, 60, 82], fov: 48, near: 0.015, far: 2800 }}
       gl={{
         antialias: true,
         alpha: false,
