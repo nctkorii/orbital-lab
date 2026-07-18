@@ -75,13 +75,15 @@ Sun radius: <https://science.nasa.gov/sun/facts/>
 
 ## Solar glare visualization
 
-The Sun's corona, radial rays, and horizontal glare are a restrained optical
-visualization, not a scale model of the physical corona. A single procedural,
-camera-facing shader changes its ray/corona balance with camera distance: rays
-remain legible in the system overview, while close views preserve the granular
-surface. It uses additive blending with no full-screen bloom or post-processing
-pass, keeping the effect isolated to two triangles and maintaining the scene's
-sharp rendering budget.
+The Sun's corona, radial rays, and horizontal glare are an optical visualization,
+not a scale model of the physical corona. Two procedural camera-facing layers
+separate the broad, turbulent warm corona from the long irregular white ray field.
+At overview distances the solar surface approaches a white-hot point source and
+the ray field expands to a large angular footprint; close approaches reduce the
+outer glare and reveal multi-scale surface granulation inside the stronger warm
+corona. The effect uses four triangles and additive blending with no full-screen
+bloom or post-processing pass, keeping planet edges sharp and the scene within
+its demand-rendered performance profile.
 
 ## Planet rotation
 

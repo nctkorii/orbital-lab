@@ -148,7 +148,7 @@ test("tracks focus through camera controls and clears only on an empty click", a
   assert.match(styles, /@keyframes callout-dismiss/);
 });
 
-test("uses scientific assets, visibility-enhanced body radii, and restrained VFX", async () => {
+test("uses scientific assets, visibility-enhanced body radii, and localized VFX", async () => {
   const [data, sunData, scene, visuals, scales, mechanics, gaia, milkyWay] = await Promise.all([
     readFile(new URL("../data/planets.ts", import.meta.url), "utf8"),
     readFile(new URL("../data/sun.ts", import.meta.url), "utf8"),
@@ -213,8 +213,14 @@ test("uses scientific assets, visibility-enhanced body radii, and restrained VFX
   assert.doesNotMatch(scene, /AdaptiveDpr/);
   assert.match(scene, /function SunRays/);
   assert.match(scene, /sunRaysFragmentShader/);
+  assert.match(scene, /sunCoronaFragmentShader/);
+  assert.match(scene, /rayLayer\(angle, radius, 127\.0/);
+  assert.match(scene, /horizontalGlare/);
+  assert.match(scene, /color = mix\(color, vec3\(1\.58, 1\.48, 1\.31\), farBlend \* 0\.9\)/);
   assert.match(scene, /blending=\{AdditiveBlending\}/);
-  assert.match(scene, /MathUtils\.smoothstep\(distance, 18, 105\)/);
+  assert.match(scene, /MathUtils\.smoothstep\(distance, 24, 96\)/);
+  assert.match(scene, /MathUtils\.clamp\(distance \* 0\.68, 24, 118\)/);
+  assert.match(scene, /MathUtils\.clamp\(9\.5 \+ distance \* 0\.11, 10\.5, 24\)/);
   assert.match(visuals, /GaiaStarField/);
   assert.match(visuals, /equatorialToEcliptic/);
   assert.match(visuals, /slice\(1, 16001\)/);
