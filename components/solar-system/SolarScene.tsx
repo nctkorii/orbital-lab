@@ -137,7 +137,6 @@ function SciFiCallout({
           >
             <span className="callout-anchor" />
             <span className="callout-leader" />
-            <span className="callout-joint" />
             <span className="callout-panel">
               <small>Orbital lock</small>
               <strong>{text}</strong>

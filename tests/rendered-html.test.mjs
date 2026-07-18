@@ -139,6 +139,9 @@ test("tracks focus through camera controls and clears only on an empty click", a
   assert.match(styles, /--callout-scale/);
   assert.match(styles, /\.callout-panel\s*\{[\s\S]*?left: 50%/);
   assert.match(styles, /transform: translateX\(-50%\)/);
+  assert.match(styles, /\.callout-anchor\s*\{[\s\S]*?left: calc\(50% - 4px\)/);
+  assert.match(styles, /\.callout-leader\s*\{[\s\S]*?transform: scaleY\(1\)/);
+  assert.doesNotMatch(scene, /callout-joint/);
   assert.match(styles, /@keyframes callout-reveal/);
   assert.match(styles, /@keyframes callout-dismiss/);
 });

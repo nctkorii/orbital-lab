@@ -1,5 +1,12 @@
 ## Session Log
 
+- 2026-07-18 13:40 EDT — Published current Orbital Lab site
+  - Changed: Committed and published the validated focus, callout, sizing, and performance updates as a private hosted version; opened the live site for review.
+  - Mistakes/corrections: The hosting source token uses HTTP Basic header encoding despite its generic header-mode label; the initial Bearer/raw-header attempts were rejected before the supported form succeeded.
+  - Worked: The exact committed source, standard Vinext build archive, private deployment, and browser handoff all succeeded.
+  - Didn’t work: The Netlify build output cannot be used for this project’s Sites package because it replaces the worker entrypoint; rebuilding with the normal Vinext target restored the required deployment artifact.
+  - Next-time rule: For Sites publishing, package only the normal Vinext deployment build and use the issued repository credential in its documented HTTP-header-compatible form.
+
 - 2026-07-18 13:31 EDT — Centered selected-object callout panel
   - Changed: Centered the callout panel at 50% of the planet-anchored wrapper and rebuilt the left leader geometry to meet the centered panel cleanly.
   - Mistakes/corrections: The previous distance-scale fix preserved the original 37-pixel rightward panel offset. The user clarified that the bubble itself should be centered over the planet.
@@ -146,6 +153,7 @@
 
 ## Mistakes & Corrections
 
+- [tooling] When packaging this Vinext project for Sites, rerun the normal build after any Netlify-targeted build so `dist/server/index.js` exists.
 - [style] Centering a callout wrapper does not guarantee the visible panel is centered; make the panel midpoint explicitly coincide with the planet anchor.
 - [style] A fixed-pixel selected callout is still too large at overview distance; scale the complete HUD assembly from projected body size with a readable minimum.
 - [perf] Demand-rendered HTML overlays may mount after the initial frame; request one explicit invalidation so imperative camera-dependent styling initializes without enabling a continuous render loop.
@@ -169,6 +177,7 @@
 
 ## What Worked / What Didn’t
 
+- The configured Sites project can privately publish the exact Git-backed Vinext build once its source branch and archive agree on the commit SHA.
 - Positioning the panel at `left: 50%` with `translateX(-50%)` creates an explicit, scale-independent center relationship to the selected planet.
 - Projected-diameter scaling with a 0.56–1.0 clamp keeps overview labels subordinate while preserving the designed close-focus composition.
 - Wiring OrbitControls `onStart` to stop the camera lerp removes snap-back while the existing frame-delta tracking keeps the planet locked during simulation playback.
@@ -204,6 +213,7 @@
 
 ## Repo-Specific Conventions
 
+- For the configured Sites project, publish the normal Vinext build archive; do not package the Netlify-targeted output.
 - Keep `.callout-panel` centered with percentage positioning; adjust anchor, joint, and leader geometry independently of the panel center.
 - Derive `SciFiCallout` scale from projected `bodyExtent`, clamp it for readability, and update the DOM style only during demand-rendered camera frames.
 - Keep `CameraRig` focus tracking separate from its temporary focus transition; OrbitControls may stop the transition but only selection state may release the focus target.
