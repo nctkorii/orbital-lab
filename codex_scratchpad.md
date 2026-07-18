@@ -1,5 +1,20 @@
 ## Session Log
 
+- 2026-07-18 14:43 EDT — JPL-synchronized planet rotation and clock correction
+  - Changed: Replaced rounded signed periods with JPL NAIF pck00011 J2000 prime-meridian rates for all eight planets, including Mercury/Mars/Neptune periodic terms; normalized retrograde pole rendering to avoid a double inversion.
+  - Changed: Replaced renderer-supplied delta accumulation with a monotonic wall-clock driver, made the driver run before planet updates, and limited playback to alias-safe 1-hour/sec, 6-hours/sec, and 1-day/sec rates.
+  - Mistakes/corrections: The first scientific-rate pass still trusted React Three Fiber's demand-loop delta; live testing showed the visible date advancing too quickly, so the clock was anchored to `performance.now()` instead.
+  - Worked: Default playback advanced one day in roughly four real seconds, maximum playback followed elapsed wall time, pause remained fixed across a wait and a real camera drag, and all six tests/build/lint passed.
+  - Didn't work: Rates such as 16–365 days/sec cannot show correct rotation direction on a 60 Hz display because fast planets cross too much longitude between frames.
+  - Next-time rule: Drive simulation time from a monotonic real-time anchor and keep interactive spin playback below the fastest body's temporal-alias threshold.
+
+- 2026-07-18 14:25 EDT — Clean centered marker and larger planet title
+  - Changed: Replaced the angled left-side leader and corner joint with a centered vertical stem and diamond; increased the planet-name type from 9px/650 to 11px/700 without enlarging the panel.
+  - Mistakes/corrections: Centering only the panel still left the decorative leader visually off-axis. The user correctly called out that the marker remained unclean because its line did not point to the planet center.
+  - Worked: The panel, stem, diamond, reticle, and planet now share one vertical axis; the close Mars view is visibly cleaner; browser logs are clean; lint, five tests, build, private publish, and hosted handoff succeeded.
+  - Didn’t work: A diagonal leader can remain compositionally unbalanced even when its destination panel is mathematically centered.
+  - Next-time rule: Treat the panel, connector, terminal marker, and selected body as one alignment system; all primary geometry must share the same center axis.
+
 - 2026-07-18 13:40 EDT — Published current Orbital Lab site
   - Changed: Committed and published the validated focus, callout, sizing, and performance updates as a private hosted version; opened the live site for review.
   - Mistakes/corrections: The hosting source token uses HTTP Basic header encoding despite its generic header-mode label; the initial Bearer/raw-header attempts were rejected before the supported form succeeded.
@@ -153,6 +168,11 @@
 
 ## Mistakes & Corrections
 
+- [perf] High orbital-fast-forward rates make fast planetary spins strobe, stop, or reverse perceptually; interactive day/night playback must stay below the renderer's temporal-alias threshold.
+- [tests] Do not assume a demand-rendered Three Fiber frame delta matches wall time; verify the displayed simulation rate live and use a monotonic clock anchor when accuracy matters.
+- [assumption] Do not combine a >90° obliquity with a signed retrograde prime-meridian rate without normalizing the displayed pole, or the direction can be inverted twice.
+
+- [style] Centering the label panel alone is insufficient; the connector and terminal marker must point to the same body-center axis.
 - [tooling] When packaging this Vinext project for Sites, rerun the normal build after any Netlify-targeted build so `dist/server/index.js` exists.
 - [style] Centering a callout wrapper does not guarantee the visible panel is centered; make the panel midpoint explicitly coincide with the planet anchor.
 - [style] A fixed-pixel selected callout is still too large at overview distance; scale the complete HUD assembly from projected body size with a readable minimum.
@@ -177,6 +197,11 @@
 
 ## What Worked / What Didn’t
 
+- Absolute J2000 prime-meridian evaluation makes pause, date jumps, and camera-only renders deterministic; no per-frame angle accumulation is needed.
+- A 6-hours/sec default keeps Jupiter under 3.7° per frame at 60 FPS, while a 1-day/sec maximum remains under 15° per frame.
+- Live timing checks caught a renderer delta mismatch that source-level tests could not reveal; `performance.now()` restored the requested clock rate.
+
+- A short vertical stem ending in a centered diamond reads more cleanly than an angled leader for a panel already centered above the planet.
 - The configured Sites project can privately publish the exact Git-backed Vinext build once its source branch and archive agree on the commit SHA.
 - Positioning the panel at `left: 50%` with `translateX(-50%)` creates an explicit, scale-independent center relationship to the selected planet.
 - Projected-diameter scaling with a 0.56–1.0 clamp keeps overview labels subordinate while preserving the designed close-focus composition.
@@ -195,6 +220,10 @@
 - A transparent back-facing scene sphere plus a primary-button movement threshold turns intentional empty-space clicks into deselection without reacting to camera drags.
 ## User Preferences
 
+- Planet rotation must follow the simulation date accurately, preserve retrograde direction, and stop completely whenever playback is paused.
+
+- Keep planet names clearly legible at overview scale by enlarging the title typography independently of the panel footprint.
+- Align the bubble, connector line, terminal marker, reticle, and planet on one centered visual axis.
 - Center the visible bubble panel horizontally over the selected planet; the leader line may extend to the left but must not shift the bubble itself.
 - Bubble tags should respond to camera distance: compact in overview, full-sized near the selected body, and always scaled as one unified graphic.
 - Show planet name tags only for the selected object, using compact sci-fi HUD styling, a leader line, and subtle reveal/dismiss motion that does not cover the body.
@@ -213,6 +242,10 @@
 
 ## Repo-Specific Conventions
 
+- Store planetary rotation as JPL NAIF prime-meridian coefficients and evaluate absolute orientation from J2000; do not restore `rotation.y += delta` or rounded period accumulation.
+- Advance the simulation with the monotonic wall-clock interval in `SimulationFrameDriver`; keep rate controls at or below 1 simulated day per real second unless an explicitly non-rotating orbit-scrub mode is added.
+
+- Keep the selected-object callout stem and diamond at 50% of the planet-anchored wrapper; do not reintroduce an off-axis joint.
 - For the configured Sites project, publish the normal Vinext build archive; do not package the Netlify-targeted output.
 - Keep `.callout-panel` centered with percentage positioning; adjust anchor, joint, and leader geometry independently of the panel center.
 - Derive `SciFiCallout` scale from projected `bodyExtent`, clamp it for readability, and update the DOM style only during demand-rendered camera frames.
@@ -229,4 +262,4 @@
 - Use `CelestialObjectId` for shared planet/Sun selection and focus state; keep stellar education in `data/sun.ts`.
 ## Open Questions / Next Time
 
-- The latest focus/callout and performance changes remain local on `codex/netlify-vinext-deployment`; publish them only when the user asks.
+- If faster orbital exploration is requested later, add a separate date-scrub/orbit-jump control instead of raising live rotational playback above the temporal-alias limit.

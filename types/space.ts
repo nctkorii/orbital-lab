@@ -14,6 +14,18 @@ export type OrbitalElements = {
   longitudeAscendingNode: OrbitalValue;
 };
 
+export type RotationPhaseTerm = {
+  amplitudeDeg: number;
+  phaseAtJ2000Deg: number;
+  rateDegPerCentury: number;
+};
+
+export type PlanetRotationModel = {
+  primeMeridianAtJ2000Deg: number;
+  rateDegPerDay: number;
+  phaseTerms?: RotationPhaseTerm[];
+};
+
 export type Planet = {
   id:
     | "mercury"
@@ -35,7 +47,7 @@ export type Planet = {
   surfaceGravity: number;
   escapeVelocity: number;
   orbitalPeriodDays: number;
-  rotationPeriodHours: number;
+  rotation: PlanetRotationModel;
   meanDistanceAU: number;
   knownMoons: number;
   meanTemperatureC: number;

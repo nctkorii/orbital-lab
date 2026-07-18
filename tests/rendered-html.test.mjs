@@ -189,10 +189,12 @@ test("uses scientific assets, visibility-enhanced body radii, and restrained VFX
   assert.match(scales, /Math\.pow\(radiusKm \/ EARTH_REFERENCE_RADIUS_KM/);
   assert.match(scene, /planetRenderRadius\(planet\.radiusKm\)/);
   assert.match(scene, /SUN_DISPLAY_RADIUS/);
-  assert.match(scene, /axialRotationAngle\(planet\.rotationPeriodHours, date\)/);
+  assert.match(scene, /primeMeridianAngle\(planet\.rotation, date\)/);
   assert.doesNotMatch(scene, /rotation\.y \+= delta/);
   assert.match(mechanics, /const J2000_UNIX_TIME/);
-  assert.match(mechanics, /elapsedHours \/ Math\.abs\(rotationPeriodHours\)/);
+  assert.match(mechanics, /rotation\.rateDegPerDay \* elapsedDays/);
+  assert.match(mechanics, /rotation\.phaseTerms/);
+  assert.match(scene, /visualPoleTiltDeg\(planet\.axialTiltDeg\)/);
   assert.match(scene, /meshStandardMaterial/);
   assert.match(scene, /AtmosphereShell/);
   assert.match(scene, /PlanetaryRings/);
@@ -209,4 +211,63 @@ test("uses scientific assets, visibility-enhanced body radii, and restrained VFX
   assert.match(visuals, /slice\(1, 2501\)/);
   assert.match(gaia, /^source_id,ra,dec,parallax,phot_g_mean_mag,bp_rp/m);
   assert.ok(gaia.split(/\r?\n/).length >= 6000);
+});
+
+test("keeps every planet rotation tied to the authoritative simulation clock", async () => {
+  const [data, mechanics, scene, context, panels] = await Promise.all([
+    readFile(new URL("../data/planets.ts", import.meta.url), "utf8"),
+    readFile(new URL("../lib/orbital-mechanics.ts", import.meta.url), "utf8"),
+    readFile(
+      new URL("../components/solar-system/SolarScene.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../contexts/SimulationContext.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../components/solar-system/WorkspacePanels.tsx", import.meta.url),
+      "utf8",
+    ),
+  ]);
+
+  const expectedRates = {
+    mercury: 6.1385108,
+    venus: -1.4813688,
+    earth: 360.9856235,
+    mars: 350.891982443297,
+    jupiter: 870.536,
+    saturn: 810.7939024,
+    uranus: -501.1600928,
+    neptune: 541.1397757,
+  };
+
+  for (const [id, expectedRate] of Object.entries(expectedRates)) {
+    const start = data.indexOf(`id: "${id}"`);
+    assert.notEqual(start, -1, `${id} must exist in the planet data`);
+    const nextPlanet = data.indexOf("\n  {", start + 1);
+    const planetBlock = data.slice(start, nextPlanet === -1 ? data.length : nextPlanet);
+    const rate = Number(planetBlock.match(/rateDegPerDay: ([+-]?[\d.]+)/)?.[1]);
+    assert.equal(rate, expectedRate, `${id} must use its pck00011 angular rate`);
+  }
+
+  assert.match(data, /primeMeridianAtJ2000Deg/);
+  assert.match(data, /amplitudeDeg: 0\.584542/);
+  assert.match(data, /amplitudeDeg: -0\.48/);
+  assert.match(mechanics, /\(\(angleDeg % 360\) \+ 360\) % 360/);
+  assert.match(scene, /previousFrameTimeMs/);
+  assert.match(scene, /performance\.now\(\)/);
+  assert.match(scene, /advanceSimulation\(elapsedSeconds\)/);
+  assert.match(scene, /\}, -100\);/);
+  assert.match(context, /useState\(0\.25\)/);
+  assert.match(context, /const elapsed = Math\.max\(0, elapsedSeconds\)/);
+  assert.doesNotMatch(context, /Math\.min\(elapsedSeconds/);
+  assert.match(panels, /1 hour \/ sec/);
+  assert.match(panels, /6 hours \/ sec/);
+  assert.match(panels, /1 day \/ sec/);
+  assert.doesNotMatch(panels, /16 days \/ sec|90 days \/ sec|1 year \/ sec/);
+
+  const fastestDegreesPerFrameAtMaxRate =
+    Math.max(...Object.values(expectedRates).map(Math.abs)) / 60;
+  assert.ok(fastestDegreesPerFrameAtMaxRate < 15);
 });

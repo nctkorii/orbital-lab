@@ -47,3 +47,21 @@ educational visibility scale, not a true diameter-and-distance scale.
 Planet radii: <https://science.nasa.gov/resource/solar-system-sizes/>
 
 Sun radius: <https://science.nasa.gov/sun/facts/>
+
+## Planet rotation
+
+Planet surface orientation uses the IAU 2015 prime-meridian models from JPL
+NAIF's `pck00011.tpc`. The scene evaluates each planet's absolute prime
+meridian angle from the simulation date relative to J2000; it does not add a
+screen-frame-dependent spin. Mercury, Mars, and Neptune include the periodic
+prime-meridian terms supplied by the kernel. Signed angular rates preserve the
+retrograde rotation of Venus and Uranus.
+
+The text PCK uses TDB while the browser clock uses UTC. Their small time-scale
+offset is immaterial to this educational day/night visualization, but the scene
+is not intended as a substitute for SPICE in spacecraft navigation or
+sub-degree cartographic targeting.
+
+JPL NAIF generic PCK: <https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/pck00011.tpc>
+
+PCK orientation model documentation: <https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/req/pck.html>

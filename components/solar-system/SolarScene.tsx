@@ -32,10 +32,11 @@ import {
 } from "@/components/solar-system/CelestialVisuals";
 import { planets } from "@/data/planets";
 import {
-  axialRotationAngle,
+  primeMeridianAngle,
   heliocentricPosition,
   orbitPath,
   renderPosition,
+  visualPoleTiltDeg,
 } from "@/lib/orbital-mechanics";
 import { planetRenderRadius, SUN_DISPLAY_RADIUS } from "@/lib/visual-scales";
 import { useSimulation } from "@/contexts/SimulationContext";
@@ -229,8 +230,8 @@ function PlanetMesh({ planet }: { planet: Planet }) {
   );
 
   const rotationAngle = useMemo(
-    () => axialRotationAngle(planet.rotationPeriodHours, date),
-    [date, planet.rotationPeriodHours],
+    () => primeMeridianAngle(planet.rotation, date),
+    [date, planet.rotation],
   );
 
   useFrame(() => {
@@ -243,8 +244,8 @@ function PlanetMesh({ planet }: { planet: Planet }) {
       groupRef.current.position.set(...nextPosition);
     }
     if (surfaceRef.current) {
-      surfaceRef.current.rotation.y = axialRotationAngle(
-        planet.rotationPeriodHours,
+      surfaceRef.current.rotation.y = primeMeridianAngle(
+        planet.rotation,
         currentDate,
       );
     }
@@ -289,7 +290,13 @@ function PlanetMesh({ planet }: { planet: Planet }) {
         }}
       >
         {selected && <SelectionReticle extent={reticleExtent} />}
-        <group rotation={[0, 0, MathUtils.degToRad(planet.axialTiltDeg)]}>
+        <group
+          rotation={[
+            0,
+            0,
+            MathUtils.degToRad(visualPoleTiltDeg(planet.axialTiltDeg)),
+          ]}
+        >
           <mesh ref={surfaceRef} rotation={[0, rotationAngle, 0]}>
             <sphereGeometry args={[radius, 40, 32]} />
             <meshStandardMaterial
@@ -528,16 +535,25 @@ function CameraRig({
 function SimulationFrameDriver() {
   const { isPlaying, advanceSimulation } = useSimulation();
   const invalidate = useThree((state) => state.invalidate);
+  const previousFrameTimeMs = useRef<number | null>(null);
 
   useEffect(() => {
+    previousFrameTimeMs.current = isPlaying ? performance.now() : null;
     if (isPlaying) invalidate();
   }, [invalidate, isPlaying]);
 
-  useFrame((_, delta) => {
+  useFrame(() => {
     if (!isPlaying) return;
-    advanceSimulation(delta);
+    const currentFrameTimeMs = performance.now();
+    const previousTimeMs = previousFrameTimeMs.current ?? currentFrameTimeMs;
+    previousFrameTimeMs.current = currentFrameTimeMs;
+    const elapsedSeconds = Math.max(
+      0,
+      (currentFrameTimeMs - previousTimeMs) / 1000,
+    );
+    advanceSimulation(elapsedSeconds);
     invalidate();
-  });
+  }, -100);
 
   return null;
 }

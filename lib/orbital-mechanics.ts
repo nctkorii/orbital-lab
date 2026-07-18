@@ -1,4 +1,8 @@
-import type { OrbitalElements, Vector3Tuple } from "@/types/space";
+import type {
+  OrbitalElements,
+  PlanetRotationModel,
+  Vector3Tuple,
+} from "@/types/space";
 
 const J2000_JULIAN_DATE = 2451545;
 const DAYS_PER_CENTURY = 36525;
@@ -126,15 +130,43 @@ export function distanceAU(position: Vector3Tuple) {
   return Math.hypot(position[0], position[1], position[2]);
 }
 
-export function axialRotationAngle(
-  rotationPeriodHours: number,
+export function primeMeridianAngle(
+  rotation: PlanetRotationModel,
   date: Date,
 ) {
-  const elapsedHours = (date.getTime() - J2000_UNIX_TIME) / 3_600_000;
-  const turns = elapsedHours / Math.abs(rotationPeriodHours);
-  const normalizedTurn = ((turns % 1) + 1) % 1;
-  const direction = rotationPeriodHours < 0 ? -1 : 1;
-  return normalizedTurn * Math.PI * 2 * direction;
+  // NAIF text PCKs use ephemeris days/centuries past J2000. JavaScript dates
+  // are UTC; the UTC–TDB offset is far below one percent of even Jupiter's
+  // rotation, while keeping the browser clock deterministic and lightweight.
+  const elapsedDays = (date.getTime() - J2000_UNIX_TIME) / 86_400_000;
+  const elapsedCenturies = elapsedDays / DAYS_PER_CENTURY;
+  const periodicCorrectionDeg = (rotation.phaseTerms ?? []).reduce(
+    (correction, term) =>
+      correction +
+      term.amplitudeDeg *
+        Math.sin(
+          (term.phaseAtJ2000Deg +
+            term.rateDegPerCentury * elapsedCenturies) *
+            DEG_TO_RAD,
+        ),
+    0,
+  );
+  const angleDeg =
+    rotation.primeMeridianAtJ2000Deg +
+    rotation.rateDegPerDay * elapsedDays +
+    periodicCorrectionDeg;
+  const normalizedDeg = ((angleDeg % 360) + 360) % 360;
+  return normalizedDeg * DEG_TO_RAD;
+}
+
+export function siderealRotationPeriodHours(rotation: PlanetRotationModel) {
+  return (360 / rotation.rateDegPerDay) * 24;
+}
+
+export function visualPoleTiltDeg(axialTiltDeg: number) {
+  // NASA's >90° obliquities already describe retrograde angular momentum.
+  // pck00011 also carries that direction in the sign of W, so rendering the
+  // same equatorial plane with its nearer pole prevents a double inversion.
+  return axialTiltDeg > 90 ? 180 - axialTiltDeg : axialTiltDeg;
 }
 
 export function renderPosition(

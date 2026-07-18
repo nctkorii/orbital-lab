@@ -739,10 +739,9 @@ export function TimelineControls() {
             value={speedDaysPerSecond}
             onChange={(event) => setSpeedDaysPerSecond(Number(event.target.value))}
           >
+            <option value={1 / 24}>1 hour / sec</option>
+            <option value={0.25}>6 hours / sec</option>
             <option value={1}>1 day / sec</option>
-            <option value={16}>16 days / sec</option>
-            <option value={90}>90 days / sec</option>
-            <option value={365}>1 year / sec</option>
           </select>
         </label>
 

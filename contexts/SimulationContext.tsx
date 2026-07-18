@@ -47,7 +47,7 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
   const [focusedObjectId, setFocusedObjectId] =
     useState<CelestialObjectId | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [speedDaysPerSecond, setSpeedDaysPerSecond] = useState(16);
+  const [speedDaysPerSecond, setSpeedDaysPerSecond] = useState(0.25);
   const [orbitSpacing, setOrbitSpacing] = useState(0.78);
   const [showLabels, setShowLabels] = useState(true);
   const [showOrbits, setShowOrbits] = useState(true);
@@ -67,7 +67,7 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
 
   const advanceSimulation = useCallback(
     (elapsedSeconds: number) => {
-      const elapsed = Math.min(elapsedSeconds, 0.1);
+      const elapsed = Math.max(0, elapsedSeconds);
       simulationDate.current.setTime(
         simulationDate.current.getTime() +
           elapsed * speedDaysPerSecond * 24 * 60 * 60 * 1000,
