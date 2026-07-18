@@ -28,7 +28,8 @@ export type Planet = {
   category: PlanetCategory;
   color: string;
   accentColor: string;
-  displayRadius: number;
+  texturePath: string;
+  axialTiltDeg: number;
   radiusKm: number;
   massKg: number;
   surfaceGravity: number;
@@ -43,5 +44,7 @@ export type Planet = {
   habitabilitySummary: string;
   elements: OrbitalElements;
 };
+
+export type CelestialObjectId = Planet["id"] | "sun";
 
 export type Vector3Tuple = [number, number, number];

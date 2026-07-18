@@ -1,0 +1,165 @@
+## Session Log
+
+- 2026-07-18 12:12 EDT — Published Netlify-ready update to GitHub
+  - Changed: Created and pushed `codex/netlify-vinext-deployment` at `0bba9ad`; opened draft PR #1 targeting `main`.
+  - Worked: GitHub authentication, branch push, and PR creation succeeded after lint/tests and the Netlify-specific build had been verified.
+  - Next-time rule: Use a reviewable branch and draft PR for broad application plus deployment changes; the user must merge it to update Netlify's production branch.
+
+- 2026-07-18 12:07 EDT — Clarified Git deployment requirement
+  - Changed: No project files changed; confirmed Netlify can only build the last commit pushed to its connected repository.
+  - Next-time rule: After changing deployment configuration in a Git-connected project, remind the user to commit and push before retrying the remote deploy.
+
+- 2026-07-18 12:05 EDT — Clarified Netlify environment-variable entry
+  - Changed: No project files changed; clarified the exact Netlify key, value, and deployment scopes.
+  - Next-time rule: When asking a user to add a deployment variable, always state the key and value as separate fields and name the applicable scopes.
+
+- 2026-07-18 12:02 EDT — Configured Vinext for Netlify deployment
+  - Changed: Added a Netlify-only Nitro adapter path, `build:netlify` script, Netlify build configuration, Node 22 pin, and generated-output exclusions. The existing Cloudflare development/production build remains unchanged.
+  - Changed: Removed an unused Tailwind CSS import that prevented the Nitro/Vite build from resolving the CSS package; the app uses no Tailwind directives or utilities.
+  - Mistakes/corrections: Initial Netlify configuration used a generic Nitro `.output/public` publish path. The verified Netlify preset writes public assets to `dist` and its function bundle under `.netlify/functions-internal`, so the publish directory was corrected to `dist`.
+  - Worked: `NETLIFY=true npm run build:netlify` completes and emits the Netlify function bundle; `npm run lint`, `npm test`, and all five tests pass.
+  - Next-time rule: For Vinext on Netlify, use Nitro with the `netlify` preset and explicitly disable Netlify's auto-detected Next.js runtime in the provider UI.
+
+- 2026-07-18 11:42 EDT — Investigated Netlify production plugin failure
+  - Changed: No source or deployment configuration changed; confirmed there is no Netlify configuration in the repository and the Vite build explicitly loads Cloudflare Workers/Vinext plugins.
+  - Worked: Narrowed the likely class of failure to hosting-runtime/plugin incompatibility rather than application code.
+  - Didn’t work: The user-provided error summary does not include the plugin name or failing log line, so a safe compatibility fix cannot be selected yet.
+  - Next-time rule: Never replace a deployment plugin based on an abbreviated dashboard error; first capture the named plugin and its first stack/error line.
+
+- 2026-07-18 11:35 EDT — Netlify deployment guidance
+  - Changed: No project files or deployment state changed; reviewed the app's Vinext/Workers-style build and current Netlify deployment guidance.
+  - Worked: Identified Git-connected continuous deployment as the appropriate path for ongoing development, with automatic builds and pull-request previews.
+  - Next-time rule: For a maintained application, recommend a Git import over repeated folder uploads; validate framework/runtime compatibility before configuring a new hosting provider.
+
+- 2026-07-18 11:27 EDT — Unified body scale and simulation-synchronized rotation
+  - Changed: Replaced the separate planet/Sun display constants with one 140,000-km-per-scene-unit conversion used by every body; updated the scale disclosure and scientific provenance.
+  - Changed: Planet axial phase now derives from simulation date plus each signed rotation period relative to J2000, so rotation stops when the date is paused and responds correctly to timeline play/jumps.
+  - Mistakes/corrections: The prior scene preserved true ratios only among planets and intentionally reduced the Sun; the user correctly identified that this made Jupiter and Saturn appear nearly stellar in size. The latest requirement overrides that earlier overview compromise.
+  - Worked: NASA values produce Sun 5.000, Jupiter 0.499, Saturn 0.416, and Earth 0.0455 scene units—Sun/Jupiter 10.013 and Jupiter/Saturn 1.201. Focus distance and camera near/minimum distances were retuned for the smaller accurate planets. Build, lint, five tests, diff check, and the live HTTP preview pass.
+  - Didn’t work: A separately reduced Sun was educationally misleading even though the planet-to-planet ratios were correct.
+  - Next-time rule: All body diameters must use one shared physical scale; compress orbital distance only and keep small planets usable through hit targets, labels, and closer focus framing.
+
+- 2026-07-18 11:13 EDT — Removed blur and shifted the scene to a 60-FPS rendering budget
+  - Changed: Removed the entire full-screen post-processing chain (depth of field, bloom, SSAO, vignette, and SMAA), restored fixed Retina-density rendering with native WebGL antialiasing, and removed the oversized solar glow.
+  - Changed: Replaced physical materials with lighter standard materials, reduced sphere/ring tessellation and texture anisotropy, simplified the solar shader, limited atmospheric shells to Earth/Venus, and render the 4,000 brightest Gaia rows instead of all 6,000.
+  - Mistakes/corrections: The DPR-1 stability fix caused Retina upscaling blur, while retained cinematic effects still cost multiple full-scene passes. The user clarified that zero blur and maximum FPS are more important than those effects. A context-poor reverse lockfile patch briefly matched repeated sections; it was immediately corrected using unique surrounding context, leaving the lockfile clean.
+  - Worked: Browser measurement confirmed the old canvas buffer was half the display density (745×753 at DPR 2); the new default buffer is native density (1288×1106 for a 644×553 canvas). Large-viewport idle/drag QA is sharp with no browser warnings; build, lint, five tests, and diff check pass.
+  - Didn’t work: Depth of field and bloom were fundamentally incompatible with the requested vector-clean visual language; DPR 1 was stable but visibly soft on Retina.
+  - Next-time rule: For this project, begin with native antialiasing and no full-screen compositor; add an effect only if it preserves edge sharpness and a measured 60-FPS budget.
+
+- 2026-07-18 10:46 EDT — Fixed black canvas and camera-rotation stutter
+  - Changed: Removed runtime DPR switching, fixed the Canvas to DPR 1, disabled full-resolution MSAA in the post-processing composer, halved the normal-pass resolution, and added lightweight SMAA edge smoothing.
+  - Mistakes/corrections: The previous visual pass assumed AdaptiveDpr and four-sample composer MSAA would improve performance; the user’s recording showed that the combination exhausted/reallocated large render targets, blacking the WebGL scene during and after camera movement.
+  - Worked: Reproduced the black canvas at the supplied 2826×1464 size, then verified the fixed idle scene and a real left-button camera drag at that same viewport with no black frame or browser rendering errors. Build, lint, five tests, and diff check pass.
+  - Didn’t work: The original adaptive-resolution approach was unstable when combined with several full-screen post-processing buffers on large/high-DPI canvases.
+  - Next-time rule: Establish and test a deterministic framebuffer budget at the largest supported viewport before adding adaptive DPR or multi-sampled post-processing.
+
+- 2026-07-18 10:35 EDT — Scientific textures, proportional planets, and survey-driven space
+  - Changed: Replaced all eight flat-color planets with NASA/JPL or NASA/GSFC cylindrical surface maps, true inter-planet radius ratios, NASA axial tilts, textured physical materials, restrained atmospheric rims, procedural rings for Saturn and Uranus, and a dynamic granular Sun.
+  - Changed: Replaced random decorative stars with 6,000 Gaia DR3 sources transformed from equatorial to ecliptic coordinates; added subtle SSAO, autofocus depth of field, bloom, vignette, ACES tone mapping, and adaptive pixel ratio.
+  - Mistakes/corrections: The first Earth asset was JPL topography and read too much like a reference map; visual inspection caught it and it was replaced with NASA Blue Marble satellite imagery. A standalone TypeScript check also generated an untracked incremental cache, which was removed. No user correction was needed.
+  - Worked: Build, lint, five tests, local HTTP checks, all eight texture requests, and the Gaia catalog request pass; texture/source provenance is documented in `public/SCIENTIFIC_ASSETS.md`.
+  - Didn’t work: Repository-wide `tsc --noEmit` is still blocked by pre-existing missing Cloudflare Worker ambient types; it reported no errors in the new scene files.
+  - Next-time rule: Inspect scientific imagery for both provenance and production suitability before adopting it as a globe surface.
+
+- 2026-07-18 09:31 EDT — Replaced ring-like planet selection marker
+  - Changed: Removed the continuous selected-object ring and added a cyan, camera-facing four-corner HUD reticle for planets and the Sun; Saturn receives additional clearance around its physical rings.
+  - Mistakes/corrections: The prior selection marker resembled a physical ring and visually conflicted with Saturn; the screenshot also showed how it could make Mars appear ringed.
+  - Worked: The bracket reticle remains visually separate from planetary anatomy, ignores raycasting, and retains the existing emissive and label selection cues. Build, lint, tests, diff check, and the live preview pass.
+  - Didn’t work: A continuous equatorial selection ring was not semantically neutral across differently shaped objects.
+  - Next-time rule: Use screen-facing HUD brackets—not object-like geometry—for universal celestial-object selection feedback.
+
+- 2026-07-18 09:20 EDT — Corrected camera drag, focus persistence, and grid contrast
+  - Changed: Empty-space deselection now requires a primary-button press/release within a four-pixel movement threshold, so camera drags do not hide the inspector.
+  - Changed: Rotation and zoom no longer release camera focus; only selecting elsewhere or clearing selection releases the tracked target. Unselected orbit paths and the reference grid are brighter.
+  - Mistakes/corrections: The earlier implementation assumed manual camera interaction should release focus and relied on a raw background click. The user clarified that focus must persist and only an intentional left click may deselect.
+  - Worked: Decorative orbit/grid raycasting is disabled, the build and lint pass, all four tests pass, and the development preview returns HTTP 200.
+  - Didn’t work: The previous raw background click handler could not distinguish a click from the pointer release after an OrbitControls drag.
+  - Next-time rule: Define selection semantics with an explicit pointer-button and movement threshold before wiring scene-wide click targets.
+
+- 2026-07-18 07:53 EDT — Added tracked focus, deselection, and Sun profile
+  - Changed: Camera focus now follows moving planets, manual orbit input releases the lock smoothly, empty-space clicks clear all selection UI, and the Sun is selectable under a Stars group with NASA-aligned composition, activity, and interactive layer data.
+  - Changed: Added restrained counter-up, meter-fill, composition-fill, focus-status, and inspector-fade effects with reduced-motion support.
+  - Mistakes/corrections: Claiming the stale browser error tab triggered a navigation policy block; opening a fresh in-app tab recovered the preview. No user correction was needed.
+  - Worked: Production build, lint, four tests, diff check, and the live development URL all pass; the in-app preview is left open at port 3000.
+  - Didn’t work: The stale port-3001 error page could not be repurposed directly.
+  - Next-time rule: When an in-app preview tab has become a generated browser error page, open a fresh tab for the active localhost URL.
+
+- 2026-07-18 01:50 EDT — Restarted local development host
+  - Changed: Started the existing development server at `http://localhost:3000/`.
+  - Mistakes/corrections: None.
+  - Worked: The original port was available again; HTTP verification returned 200 and the Orbital Lab title.
+  - Didn’t work: The prior preview process was no longer active.
+  - Next-time rule: Recheck the known local preview URL before starting a replacement server.
+
+- 2026-07-18 01:45 EDT — Expanded planet education inspector
+  - Changed: Added compact NASA-aligned profiles for all eight planets covering composition, day/year length, temperatures, seasons, winds, signature storms, and interactive interior layers.
+  - Mistakes/corrections: None; no user corrections were needed.
+  - Worked: Native HTML/CSS layer diagrams support hover, click, and keyboard focus while matching the existing instrument-panel theme; the production build and all three tests pass.
+  - Didn’t work: The retired NSSDC fact-sheet URLs were unavailable, so current NASA Science world profiles were used as the primary source.
+  - Next-time rule: Keep educational data separate from orbital-mechanics data and label rounded atmospheric composition values explicitly.
+
+- 2026-07-18 01:10 EDT — Started local app preview
+  - Changed: Created the scratchpad and launched the existing vinext development server at `http://localhost:3001/` because port 3000 was occupied.
+  - Mistakes/corrections: None.
+  - Worked: HTTP verification returned 200, and the in-app browser rendered the Orbital Lab interface.
+  - Didn’t work: The preferred port 3000 was unavailable; automatic fallback to 3001 worked.
+  - Next-time rule: Verify the actual bound port from server output before opening a preview.
+
+## Mistakes & Corrections
+
+- [scope] Do not use a separately reduced Sun scale; all celestial-body radii must pass through the same kilometres-to-scene-units conversion.
+- [assumption] Planet axial rotation must derive from simulation date, not elapsed screen time, so pausing the timeline also pauses the planet textures.
+- [style] Do not use depth of field or bloom in the main solar-system view; the user requires zero intentional blur and vector-clean edges.
+- [perf] DPR 1 is not acceptable on Retina even when stable; use a fixed native-density canvas and recover performance by reducing render passes and shader/geometry cost.
+- [tooling] Context-free patch hunks can match the wrong repeated package-lock sections; include unique package context when restoring generated lockfile churn.
+- [tooling] Do not assume Nitro uses its generic `.output/public` directory on every host; inspect the selected provider preset's emitted paths before setting a publish directory.
+- [perf] Do not combine AdaptiveDpr with a multi-sampled full-screen EffectComposer without large-viewport stress testing; prefer fixed DPR, zero composer MSAA, and SMAA for predictable memory use.
+- [assumption] A scientifically sourced map is not automatically a suitable photoreal globe texture; inspect its visual encoding and prefer satellite color imagery when realism is the goal.
+- [scope] Never describe a whole-system browser view as “true scale” when diameter and distance use different mappings; disclose proportional planet radii and compressed distance/Sun separately.
+- [tooling] After a standalone TypeScript check in an incremental project, remove any newly generated `tsconfig.tsbuildinfo` artifact before handoff.
+- [tooling] Do not try to navigate a claimed generated browser-error page; keep the browser binding and create a fresh tab for the active localhost URL.
+- [assumption] Empty-space deselection must require a low-movement primary-button click; a raw scene click can fire after an OrbitControls drag and incorrectly hide the inspector.
+- [assumption] Camera rotation and zoom must preserve the focus lock; only deselecting the focused object should release it.
+- [style] Do not use a continuous ring as a planet-selection marker; it can be mistaken for physical rings on Saturn or make ringless planets appear ringed.
+
+## What Worked / What Didn’t
+
+- A shared body-radius conversion plus closer object-focus framing preserves physical scale without sacrificing inspectability.
+- Computing axial phase from J2000 and the signed rotation period keeps play, pause, date jumps, and retrograde rotation in one consistent time model.
+- Removing the full-screen composer and using native WebGL antialiasing produces sharper output with far less per-frame work.
+- Fixed DPR 1 prevented black frames but was visibly blurry when enlarged on a DPR-2 Retina display.
+- A local Gaia DR3 subset provides reproducible 3D sky positions and color/brightness cues without shipping a fake panorama or requiring runtime API calls.
+- A restrained postprocessing stack adds depth, but adaptive DPR is not safe alongside this project’s multi-pass composer at large viewport sizes.
+- Concentric HTML buttons create an accessible interactive cutaway without adding image assets or a new rendering dependency.
+- Existing `npm run dev` workflow starts a working local preview; allow Vite to select another port when 3000 is occupied.
+- Translating the camera by the focused target’s frame-to-frame delta preserves the user’s viewing offset while simulation time advances.
+- A transparent back-facing scene sphere plus a primary-button movement threshold turns intentional empty-space clicks into deselection without reacting to camera drags.
+## User Preferences
+
+- Require the Sun and all planets to share accurate relative physical sizing sourced from NASA; do not enlarge planets or reduce the Sun for overview legibility.
+- Require zero intentional blur in the main scene; favor clean, vector-like edges and steady 60-FPS interaction over cinematic effects.
+- Prioritize visual realism based on NASA/accredited public data, while optimizing asset size and effects for a smooth user experience.
+- Prefer live geometry, catalog data, and shaders over a decorative image wrapped around the entire space background.
+- Prefer a working preview before continuing development.
+- Keep new educational features visually uniform with the existing global theme.
+- Favor concise teaching copy plus interactive visual explanations.
+- Keep motion effects small and informative; avoid major slides or transitions that compete with the simulation.
+- Camera deselection and focus behavior should feel smooth and avoid surprise resets.
+- Once focused, an object must stay camera-locked through rotation and zoom until the object is deselected.
+- Selection markers should look like HUD interface chrome and must not resemble a planet’s physical features.
+
+## Repo-Specific Conventions
+
+- Route every Sun/planet radius through `bodyRenderRadius` in `lib/visual-scales.ts`; only orbital distance may use a separate compressed mapping.
+- Keep the main Canvas free of depth of field, bloom, and full-screen post-processing unless a later explicit request overrides the sharpness/60-FPS requirement.
+- Keep physical radius data in `data/planets.ts` and visual mapping in `lib/visual-scales.ts`; never restore per-planet hand-tuned display radii.
+- Record scientific asset provenance and scale disclosures in `public/SCIENTIFIC_ASSETS.md`.
+- Use the existing vinext npm scripts for development and builds.
+- Use `npm run build:netlify` plus the Netlify Nitro adapter for Netlify production builds; Netlify publishes `dist` and receives generated functions from `.netlify/functions-internal`.
+- Keep planet educational content in `data/planet-education.ts`, separate from JPL orbital elements.
+- Use `CelestialObjectId` for shared planet/Sun selection and focus state; keep stellar education in `data/sun.ts`.
+## Open Questions / Next Time
+
+- If Netlify is required, add and test the appropriate Netlify runtime/build configuration for Vinext before publishing.
+- In Netlify's environment-variable UI, set `NETLIFY_NEXT_PLUGIN_SKIP=true` so its standard Next.js runtime does not run against Vinext output.
