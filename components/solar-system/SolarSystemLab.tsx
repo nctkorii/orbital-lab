@@ -1,14 +1,27 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { BookOpen, CircleHelp, FlaskConical, Github, Menu, Orbit } from "lucide-react";
 import { SimulationProvider } from "@/contexts/SimulationContext";
-import { SolarScene } from "./SolarScene";
 import {
   ObjectBrowser,
   PlanetInspector,
   SceneHud,
   TimelineControls,
 } from "./WorkspacePanels";
+
+const SolarScene = dynamic(
+  () => import("./SolarScene").then((module) => module.SolarScene),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="scene-loading" role="status" aria-live="polite">
+        <span className="scene-loading-orbit" aria-hidden="true" />
+        <span>Initializing orbital renderer</span>
+      </div>
+    ),
+  },
+);
 
 export function SolarSystemLab() {
   return (

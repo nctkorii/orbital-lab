@@ -500,6 +500,38 @@ select:focus-visible {
   display: block;
 }
 
+.scene-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 13px;
+  color: #70818c;
+  background:
+    radial-gradient(circle at center, rgba(104, 221, 219, 0.08), transparent 28%),
+    #03070c;
+  font-family: var(--font-data);
+  font-size: 8px;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+
+.scene-loading-orbit {
+  width: 42px;
+  height: 42px;
+  border: 1px solid #28404b;
+  border-top-color: var(--cyan);
+  border-radius: 50%;
+  animation: scene-loader-orbit 1.4s linear infinite;
+}
+
+@keyframes scene-loader-orbit {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
 .scene-hud-top {
   pointer-events: none;
   position: absolute;

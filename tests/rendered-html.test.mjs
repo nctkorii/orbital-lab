@@ -38,11 +38,15 @@ test("server-renders the Orbital Lab workspace", async () => {
 });
 
 test("keeps NASA/JPL data and orbital math separated from the scene", async () => {
-  const [data, mechanics, scene] = await Promise.all([
+  const [data, mechanics, scene, lab] = await Promise.all([
     readFile(new URL("../data/planets.ts", import.meta.url), "utf8"),
     readFile(new URL("../lib/orbital-mechanics.ts", import.meta.url), "utf8"),
     readFile(
       new URL("../components/solar-system/SolarScene.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../components/solar-system/SolarSystemLab.tsx", import.meta.url),
       "utf8",
     ),
   ]);
@@ -52,4 +56,6 @@ test("keeps NASA/JPL data and orbital math separated from the scene", async () =
   assert.match(mechanics, /heliocentricPosition/);
   assert.match(scene, /<Canvas/);
   assert.match(scene, /<OrbitControls/);
+  assert.match(lab, /dynamic\(/);
+  assert.match(lab, /ssr:\s*false/);
 });
