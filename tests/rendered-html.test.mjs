@@ -189,8 +189,8 @@ test("uses scientific assets, visibility-enhanced body radii, and restrained VFX
   assert.match(data, /radiusKm: 69911/);
   assert.match(data, /radiusKm: 58232/);
   assert.match(sunData, /radiusKm: 700_000/);
-  assert.match(scales, /DISPLAY_RADIUS_EXPONENT = 0\.47/);
-  assert.match(scales, /EARTH_DISPLAY_RADIUS = 0\.48/);
+  assert.match(scales, /DISPLAY_RADIUS_EXPONENT = 0\.42/);
+  assert.match(scales, /EARTH_DISPLAY_RADIUS = 0\.66/);
   assert.match(scales, /Math\.pow\(radiusKm \/ EARTH_REFERENCE_RADIUS_KM/);
   assert.match(scene, /planetRenderRadius\(planet\.radiusKm\)/);
   assert.match(scene, /SUN_DISPLAY_RADIUS/);
@@ -211,6 +211,10 @@ test("uses scientific assets, visibility-enhanced body radii, and restrained VFX
   assert.match(scene, /dpr=\{\[1, 1\.5\]\}/);
   assert.match(scene, /antialias: true/);
   assert.doesNotMatch(scene, /AdaptiveDpr/);
+  assert.match(scene, /function SunRays/);
+  assert.match(scene, /sunRaysFragmentShader/);
+  assert.match(scene, /blending=\{AdditiveBlending\}/);
+  assert.match(scene, /MathUtils\.smoothstep\(distance, 18, 105\)/);
   assert.match(visuals, /GaiaStarField/);
   assert.match(visuals, /equatorialToEcliptic/);
   assert.match(visuals, /slice\(1, 16001\)/);
@@ -269,15 +273,16 @@ test("keeps every planet rotation tied to the authoritative simulation clock", a
   assert.match(scene, /performance\.now\(\)/);
   assert.match(scene, /advanceSimulation\(elapsedSeconds\)/);
   assert.match(scene, /\}, -100\);/);
-  assert.match(context, /useState\(0\.25\)/);
+  assert.match(context, /useState<SimulationRateId>\("day"\)/);
   assert.match(context, /const elapsed = Math\.max\(0, elapsedSeconds\)/);
   assert.doesNotMatch(context, /Math\.min\(elapsedSeconds/);
-  assert.match(panels, /1 hour \/ sec/);
-  assert.match(panels, /6 hours \/ sec/);
-  assert.match(panels, /1 day \/ sec/);
-  assert.doesNotMatch(panels, /16 days \/ sec|90 days \/ sec|1 year \/ sec/);
-
-  const fastestDegreesPerFrameAtMaxRate =
-    Math.max(...Object.values(expectedRates).map(Math.abs)) / 60;
-  assert.ok(fastestDegreesPerFrameAtMaxRate < 15);
+  assert.match(context, /function addUtcMonthsClamped/);
+  assert.match(context, /monthsPerSecond = rate === "half-year" \? 6 : 12/);
+  assert.match(context, /simulationDateAtElapsed/);
+  assert.match(context, /MAX_SIMULATION_TIMESTAMP = Date\.UTC\(2050/);
+  assert.match(context, /setPlayingState\(false\)/);
+  assert.match(panels, /24 hours \/ sec/);
+  assert.match(panels, /6 months \/ sec/);
+  assert.match(panels, /1 calendar year \/ sec/);
+  assert.doesNotMatch(panels, /1 hour \/ sec|6 hours \/ sec|1 day \/ sec/);
 });

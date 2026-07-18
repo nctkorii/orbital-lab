@@ -18,6 +18,7 @@ import {
 } from "@react-three/drei";
 import {
   ACESFilmicToneMapping,
+  AdditiveBlending,
   BackSide,
   EquirectangularReflectionMapping,
   Euler,
@@ -25,7 +26,7 @@ import {
   SRGBColorSpace,
   Vector3,
 } from "three";
-import type { Group, Mesh } from "three";
+import type { Group, Mesh, ShaderMaterial } from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import {
   AtmosphereShell,
@@ -349,6 +350,83 @@ const sunFragmentShader = /* glsl */ `
   }
 `;
 
+const sunRaysVertexShader = /* glsl */ `
+  varying vec2 vUv;
+
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const sunRaysFragmentShader = /* glsl */ `
+  uniform float farBlend;
+  varying vec2 vUv;
+
+  void main() {
+    vec2 point = (vUv - 0.5) * 2.0;
+    float radius = length(point);
+    if (radius > 1.0) discard;
+
+    float angle = atan(point.y, point.x);
+    float longRays = pow(max(cos(angle * 23.0 + sin(angle * 5.0) * 1.7), 0.0), 22.0);
+    float fineRays = pow(max(cos(angle * 47.0 - sin(angle * 9.0)), 0.0), 34.0);
+    float irregularity = 0.62 + 0.38 * sin(angle * 13.0 + sin(angle * 3.0));
+    float rayEnvelope = pow(max(1.0 - radius, 0.0), 1.18);
+    float rays = (longRays * 0.72 + fineRays * 0.38) * irregularity * rayEnvelope;
+
+    float corona = exp(-radius * 5.4) * (1.0 - smoothstep(0.82, 1.0, radius));
+    float horizontalGlare =
+      pow(max(1.0 - abs(point.y), 0.0), 72.0) *
+      pow(max(1.0 - radius, 0.0), 1.45);
+    float outerFade = 1.0 - smoothstep(0.72, 1.0, radius);
+    float alpha =
+      corona * mix(0.9, 0.58, farBlend) +
+      rays * mix(0.28, 1.0, farBlend) +
+      horizontalGlare * mix(0.08, 0.3, farBlend);
+    alpha *= outerFade;
+    if (alpha < 0.008) discard;
+
+    vec3 warm = vec3(1.0, 0.61, 0.22);
+    vec3 whiteGold = vec3(1.0, 0.91, 0.7);
+    vec3 color = mix(warm, whiteGold, smoothstep(0.44, 0.0, radius));
+    gl_FragColor = vec4(color * (1.08 + farBlend * 0.38), alpha * 0.82);
+  }
+`;
+
+function SunRays() {
+  const raysRef = useRef<Mesh>(null);
+  const materialRef = useRef<ShaderMaterial>(null);
+
+  useFrame(({ camera }) => {
+    const distance = camera.position.length();
+    const farBlend = MathUtils.smoothstep(distance, 18, 105);
+    const extent = MathUtils.clamp(distance * 0.36, 13, 64);
+    raysRef.current?.scale.set(extent, extent, 1);
+    if (materialRef.current) {
+      materialRef.current.uniforms.farBlend.value = farBlend;
+    }
+  });
+
+  return (
+    <Billboard follow>
+      <mesh ref={raysRef} renderOrder={5} raycast={() => null}>
+        <planeGeometry args={[1, 1]} />
+        <shaderMaterial
+          ref={materialRef}
+          vertexShader={sunRaysVertexShader}
+          fragmentShader={sunRaysFragmentShader}
+          uniforms={{ farBlend: { value: 0.75 } }}
+          transparent
+          blending={AdditiveBlending}
+          depthWrite={false}
+          toneMapped={false}
+        />
+      </mesh>
+    </Billboard>
+  );
+}
+
 function SunSurface() {
   return (
     <mesh>
@@ -385,6 +463,7 @@ function Sun() {
     >
       <pointLight color="#fff0c0" intensity={920} distance={190} decay={2} />
       {selected && <SelectionReticle extent={SUN_RENDER_RADIUS * 1.28} />}
+      <SunRays />
       <SunSurface />
       <SciFiCallout
         text="Sun"

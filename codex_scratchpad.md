@@ -1,5 +1,12 @@
 ## Session Log
 
+- 2026-07-18 18:05 EDT — Larger overview planets, calendar playback, and solar rays
+  - Changed: Enlarged all eight overview planets with a monotonic visibility curve that preserves their size order; replaced numeric day-rate playback with exact 24-hour, six-calendar-month, and one-calendar-year options; added a single-plane distance-aware Sun shader for long rays, corona, and restrained glare.
+  - Mistakes/corrections: The prior alias-safe one-day/sec ceiling conflicted with the user's newer request for calendar-scale playback, so the latest instruction now governs while absolute-date orientation remains deterministic.
+  - Worked: Calendar clamping handles leap days and unequal month lengths; the solar effect uses one additive two-triangle draw call instead of a full-screen compositor; lint, build, diff validation, and all six tests pass.
+  - Didn't work: A high-speed calendar rate cannot prevent perceptual spin aliasing on a 60 Hz display, although each rendered orientation remains derived from the correct simulation timestamp.
+  - Next-time rule: Express calendar-scale playback as semantic month interpolation from a monotonic anchor, and implement localized glare in scene geometry rather than blur-heavy post-processing.
+
 - 2026-07-18 16:36 EDT — Infinite NASA/Gaia deep-space background
   - Changed: Removed the Explore grid, replaced the shallow 2,500-star shell with 16,000 Gaia DR3 catalog points in a camera-centered depth volume, and added NASA SVS's 4K Milky Way map as a zero-blur infinite background aligned to the J2000 ecliptic frame.
   - Mistakes/corrections: The catalog contract test still asserted the retired 2,500-row limit and failed once; it was updated to verify the new 16,000-row catalog, infinite-star shader, NASA asset, and absence of the grid. The user corrected the old spherical-room treatment by requesting a space background that cannot reveal its enclosure.
@@ -182,6 +189,7 @@
 
 ## Mistakes & Corrections
 
+- [scope] The prior 1-day/sec playback ceiling is superseded: expose 24-hours/sec, 6-calendar-months/sec, and 1-calendar-year/sec while keeping orientation derived from the absolute simulation date.
 - [assumption] Do not place distant stars in a shallow world-space shell that the camera can traverse; at Solar System scale, render catalog directions as an infinity-anchored field.
 - [tests] When the scientific catalog sample size changes, update the contract test to verify both the new row count and the rendering invariant it enables.
 - [style] Do not scale selected-object callout typography from projected planet diameter; camera pitch and body size must never change HUD readability.
@@ -215,6 +223,8 @@
 
 ## What Worked / What Didn’t
 
+- A camera-facing procedural Sun plane provides long distance rays, a close corona, and horizontal glare in one draw call while keeping the sphere surface sharp and avoiding full-screen bloom.
+- Calendar-month interpolation preserves exact UTC month boundaries, leap-day clamping, and absolute-date planet orientation at every playback rate.
 - A NASA SVS Milky Way-only equirectangular background sampled by view direction supplies real galactic structure without world-space enclosure parallax.
 - Keeping 16,000 Gaia points in one draw call provides denser catalog detail without reintroducing full-screen post-processing or per-star DOM/mesh overhead.
 - Absolute J2000 prime-meridian evaluation makes pause, date jumps, and camera-only renders deterministic; no per-frame angle accumulation is needed.
@@ -240,6 +250,7 @@
 - A transparent back-facing scene sphere plus a primary-button movement threshold turns intentional empty-space clicks into deselection without reacting to camera drags.
 ## User Preferences
 
+- Timeline playback should offer 24 hours/sec, 6 months/sec, and one full calendar year/sec; calendar-scale options should respect real month/year boundaries.
 - Keep the Explore grid hidden; reserve reference-grid treatment for the future Simulate tab.
 - Space must not read as a texture room or nearby spherical shell when rotating or zooming; favor an infinity-anchored NASA/accredited-data sky with live catalog stars.
 - Planet rotation must follow the simulation date accurately, preserve retrograde direction, and stop completely whenever playback is paused.
@@ -264,6 +275,7 @@
 
 ## Repo-Specific Conventions
 
+- Use calendar-aware interpolation for month/year playback rates; planet orientation must still be evaluated from the resulting absolute simulation timestamp.
 - Keep the Explore scene free of `gridHelper`; add any future grid within Simulate-specific scene state instead.
 - Render Gaia stars as one camera-centered shader point volume and keep the NASA Milky Way map on `scene.background`, never on nearby world-space sphere geometry.
 - Store planetary rotation as JPL NAIF prime-meridian coefficients and evaluate absolute orientation from J2000; do not restore `rotation.y += delta` or rounded period accumulation.
@@ -286,4 +298,4 @@
 - Use `CelestialObjectId` for shared planet/Sun selection and focus state; keep stellar education in `data/sun.ts`.
 ## Open Questions / Next Time
 
-- If faster orbital exploration is requested later, add a separate date-scrub/orbit-jump control instead of raising live rotational playback above the temporal-alias limit.
+- High-speed calendar playback is intentionally enabled for orbital exploration; if spin aliasing becomes objectionable, add a separate orbit-focused visualization mode without changing the underlying absolute orientation math.

@@ -30,7 +30,10 @@ import {
   type InteriorLayer,
 } from "@/data/planet-education";
 import { sun, sunEducation } from "@/data/sun";
-import { useSimulation } from "@/contexts/SimulationContext";
+import {
+  useSimulation,
+  type SimulationRateId,
+} from "@/contexts/SimulationContext";
 import type { CelestialObjectId, Planet } from "@/types/space";
 import {
   distanceAU,
@@ -672,8 +675,8 @@ export function TimelineControls() {
     setDate,
     isPlaying,
     setIsPlaying,
-    speedDaysPerSecond,
-    setSpeedDaysPerSecond,
+    simulationRate,
+    setSimulationRate,
     orbitSpacing,
     setOrbitSpacing,
     showLabels,
@@ -736,12 +739,14 @@ export function TimelineControls() {
         <label className="speed-control">
           Rate
           <select
-            value={speedDaysPerSecond}
-            onChange={(event) => setSpeedDaysPerSecond(Number(event.target.value))}
+            value={simulationRate}
+            onChange={(event) =>
+              setSimulationRate(event.target.value as SimulationRateId)
+            }
           >
-            <option value={1 / 24}>1 hour / sec</option>
-            <option value={0.25}>6 hours / sec</option>
-            <option value={1}>1 day / sec</option>
+            <option value="day">24 hours / sec</option>
+            <option value="half-year">6 months / sec</option>
+            <option value="year">1 calendar year / sec</option>
           </select>
         </label>
 

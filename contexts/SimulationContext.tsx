@@ -12,12 +12,14 @@ import {
 } from "react";
 import type { CelestialObjectId } from "@/types/space";
 
+export type SimulationRateId = "day" | "half-year" | "year";
+
 type SimulationContextValue = {
   date: Date;
   selectedObjectId: CelestialObjectId | null;
   focusedObjectId: CelestialObjectId | null;
   isPlaying: boolean;
-  speedDaysPerSecond: number;
+  simulationRate: SimulationRateId;
   orbitSpacing: number;
   showLabels: boolean;
   showOrbits: boolean;
@@ -28,7 +30,7 @@ type SimulationContextValue = {
   selectObject: (id: CelestialObjectId) => void;
   clearSelection: () => void;
   setIsPlaying: (playing: boolean) => void;
-  setSpeedDaysPerSecond: (speed: number) => void;
+  setSimulationRate: (rate: SimulationRateId) => void;
   setOrbitSpacing: (spacing: number) => void;
   setShowLabels: (show: boolean) => void;
   setShowOrbits: (show: boolean) => void;
@@ -40,38 +42,102 @@ type SimulationContextValue = {
 
 const SimulationContext = createContext<SimulationContextValue | null>(null);
 
+const DAY_IN_MS = 24 * 60 * 60 * 1000;
+const MIN_SIMULATION_TIMESTAMP = Date.UTC(1800, 0, 1);
+const MAX_SIMULATION_TIMESTAMP = Date.UTC(2050, 11, 31, 23, 59, 59, 999);
+
+function clampSimulationTimestamp(timestamp: number) {
+  return Math.min(
+    Math.max(timestamp, MIN_SIMULATION_TIMESTAMP),
+    MAX_SIMULATION_TIMESTAMP,
+  );
+}
+
+function addUtcMonthsClamped(date: Date, months: number) {
+  const result = new Date(date.getTime());
+  const originalDay = result.getUTCDate();
+  result.setUTCDate(1);
+  result.setUTCMonth(result.getUTCMonth() + months);
+  const daysInTargetMonth = new Date(
+    Date.UTC(result.getUTCFullYear(), result.getUTCMonth() + 1, 0),
+  ).getUTCDate();
+  result.setUTCDate(Math.min(originalDay, daysInTargetMonth));
+  return result;
+}
+
+function simulationDateAtElapsed(
+  anchorDate: Date,
+  elapsedSeconds: number,
+  rate: SimulationRateId,
+) {
+  if (rate === "day") {
+    return new Date(anchorDate.getTime() + elapsedSeconds * DAY_IN_MS);
+  }
+
+  const monthsPerSecond = rate === "half-year" ? 6 : 12;
+  const elapsedMonths = Math.max(0, elapsedSeconds) * monthsPerSecond;
+  const wholeMonths = Math.floor(elapsedMonths);
+  const monthProgress = elapsedMonths - wholeMonths;
+  const lowerDate = addUtcMonthsClamped(anchorDate, wholeMonths);
+  const upperDate = addUtcMonthsClamped(anchorDate, wholeMonths + 1);
+
+  return new Date(
+    lowerDate.getTime() +
+      (upperDate.getTime() - lowerDate.getTime()) * monthProgress,
+  );
+}
+
 export function SimulationProvider({ children }: { children: ReactNode }) {
   const [date, setDate] = useState(() => new Date());
   const [selectedObjectId, setSelectedObjectId] =
     useState<CelestialObjectId | null>("earth");
   const [focusedObjectId, setFocusedObjectId] =
     useState<CelestialObjectId | null>(null);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [speedDaysPerSecond, setSpeedDaysPerSecond] = useState(0.25);
+  const [isPlaying, setPlayingState] = useState(false);
+  const [simulationRate, setSimulationRateState] =
+    useState<SimulationRateId>("day");
   const [orbitSpacing, setOrbitSpacing] = useState(0.78);
   const [showLabels, setShowLabels] = useState(true);
   const [showOrbits, setShowOrbits] = useState(true);
   const [focusRevision, setFocusRevision] = useState(0);
   const simulationDate = useRef(date);
   const displaySyncElapsed = useRef(0);
+  const playbackAnchorDate = useRef(date);
+  const playbackElapsedSeconds = useRef(0);
 
   const getSimulationDate = useCallback(() => simulationDate.current, []);
 
-  const setSimulationDate = useCallback((nextDate: Date) => {
-    const timestamp = nextDate.getTime();
-    if (Number.isNaN(timestamp)) return;
-    simulationDate.current = new Date(timestamp);
+  const resetPlaybackAnchor = useCallback(() => {
+    playbackAnchorDate.current = new Date(simulationDate.current.getTime());
+    playbackElapsedSeconds.current = 0;
     displaySyncElapsed.current = 0;
-    setDate(new Date(timestamp));
   }, []);
+
+  const setSimulationDate = useCallback(
+    (nextDate: Date) => {
+      const timestamp = nextDate.getTime();
+      if (Number.isNaN(timestamp)) return;
+      simulationDate.current = new Date(clampSimulationTimestamp(timestamp));
+      resetPlaybackAnchor();
+      setDate(new Date(simulationDate.current.getTime()));
+    },
+    [resetPlaybackAnchor],
+  );
 
   const advanceSimulation = useCallback(
     (elapsedSeconds: number) => {
       const elapsed = Math.max(0, elapsedSeconds);
-      simulationDate.current.setTime(
-        simulationDate.current.getTime() +
-          elapsed * speedDaysPerSecond * 24 * 60 * 60 * 1000,
+      playbackElapsedSeconds.current += elapsed;
+      const nextDate = simulationDateAtElapsed(
+        playbackAnchorDate.current,
+        playbackElapsedSeconds.current,
+        simulationRate,
       );
+      const nextTimestamp = clampSimulationTimestamp(nextDate.getTime());
+      simulationDate.current = new Date(nextTimestamp);
+      if (nextTimestamp === MAX_SIMULATION_TIMESTAMP) {
+        setPlayingState(false);
+      }
 
       // The 3D scene reads the clock ref every rendered frame. The surrounding
       // interface only needs a few date updates per second.
@@ -81,7 +147,23 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
         setDate(new Date(simulationDate.current.getTime()));
       }
     },
-    [speedDaysPerSecond],
+    [simulationRate],
+  );
+
+  const setIsPlaying = useCallback(
+    (playing: boolean) => {
+      resetPlaybackAnchor();
+      setPlayingState(playing);
+    },
+    [resetPlaybackAnchor],
+  );
+
+  const setSimulationRate = useCallback(
+    (rate: SimulationRateId) => {
+      resetPlaybackAnchor();
+      setSimulationRateState(rate);
+    },
+    [resetPlaybackAnchor],
   );
 
   const selectObject = useCallback((id: CelestialObjectId) => {
@@ -122,19 +204,28 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [focusObject, selectedObjectId]);
 
-  const jumpDays = useCallback((days: number) => {
-    const nextDate = new Date(simulationDate.current.getTime() + days * 86400000);
-    simulationDate.current = nextDate;
-    displaySyncElapsed.current = 0;
-    setDate(new Date(nextDate.getTime()));
-  }, []);
+  const jumpDays = useCallback(
+    (days: number) => {
+      const nextDate = new Date(
+        clampSimulationTimestamp(
+          simulationDate.current.getTime() + days * DAY_IN_MS,
+        ),
+      );
+      simulationDate.current = nextDate;
+      resetPlaybackAnchor();
+      setDate(new Date(nextDate.getTime()));
+    },
+    [resetPlaybackAnchor],
+  );
 
   const resetToNow = useCallback(() => {
     const now = new Date();
     simulationDate.current = now;
+    playbackAnchorDate.current = new Date(now.getTime());
+    playbackElapsedSeconds.current = 0;
     displaySyncElapsed.current = 0;
     setDate(new Date(now.getTime()));
-    setIsPlaying(false);
+    setPlayingState(false);
   }, []);
 
   const value = useMemo(
@@ -143,7 +234,7 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
       selectedObjectId,
       focusedObjectId,
       isPlaying,
-      speedDaysPerSecond,
+      simulationRate,
       orbitSpacing,
       showLabels,
       showOrbits,
@@ -154,7 +245,7 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
       selectObject,
       clearSelection,
       setIsPlaying,
-      setSpeedDaysPerSecond,
+      setSimulationRate,
       setOrbitSpacing,
       setShowLabels,
       setShowOrbits,
@@ -168,7 +259,7 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
       selectedObjectId,
       focusedObjectId,
       isPlaying,
-      speedDaysPerSecond,
+      simulationRate,
       orbitSpacing,
       showLabels,
       showOrbits,
@@ -176,6 +267,8 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
       getSimulationDate,
       advanceSimulation,
       setSimulationDate,
+      setIsPlaying,
+      setSimulationRate,
       requestFocus,
       selectObject,
       clearSelection,

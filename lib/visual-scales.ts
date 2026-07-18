@@ -4,8 +4,8 @@
  * order is preserved. Earth is the visual reference point.
  */
 export const EARTH_REFERENCE_RADIUS_KM = 6_371;
-export const EARTH_DISPLAY_RADIUS = 0.48;
-export const DISPLAY_RADIUS_EXPONENT = 0.47;
+export const EARTH_DISPLAY_RADIUS = 0.66;
+export const DISPLAY_RADIUS_EXPONENT = 0.42;
 export const SUN_DISPLAY_RADIUS = 2.4;
 
 export function planetRenderRadius(radiusKm: number) {

@@ -877,7 +877,7 @@ select:focus-visible {
 
 .speed-control select {
   display: block;
-  min-width: 105px;
+  min-width: 142px;
   margin-top: 4px;
   padding: 5px 23px 5px 7px;
   border: 1px solid var(--line);
