@@ -805,7 +805,7 @@ export function SceneHud() {
         <Sparkles size={13} aria-hidden="true" />
         <span>
           Display scale
-          <strong>True relative body radii · compressed orbital distance</strong>
+          <strong>Visibility-enhanced radii · correct size order</strong>
         </span>
       </div>
       <div className="scene-help">

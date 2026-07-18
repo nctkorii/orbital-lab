@@ -37,10 +37,12 @@ Gaia Archive: <https://gea.esac.esa.int/archive/>
 
 ## Display-scale disclosure
 
-Every planet and the Sun uses the same kilometres-to-scene-units radius scale.
-Orbital distances alone use a documented power compression because a single
-true scale for both diameter and distance would make the planets effectively
-invisible in an interactive whole-system view.
+Scientific radii remain in the data model and the inspector. The 3D overview
+uses a documented monotonic power curve for planet radii so Mercury and the
+other terrestrial worlds remain visible while the correct smallest-to-largest
+order is preserved. The Sun uses a separate reduced overview radius, and
+orbital distance uses a power compression. The 3D overview is therefore an
+educational visibility scale, not a true diameter-and-distance scale.
 
 Planet radii: <https://science.nasa.gov/resource/solar-system-sizes/>
 

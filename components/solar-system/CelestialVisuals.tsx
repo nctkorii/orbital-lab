@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useEffect, useMemo, useState } from "react";
 import {
   AdditiveBlending,
   BackSide,
@@ -10,7 +9,7 @@ import {
   MathUtils,
   SRGBColorSpace,
 } from "three";
-import type { ShaderMaterial, Texture } from "three";
+import type { Texture } from "three";
 
 const atmosphereVertexShader = /* glsl */ `
   varying vec3 vNormal;
@@ -38,7 +37,7 @@ const atmosphereFragmentShader = /* glsl */ `
 
 export function preparePlanetTexture(texture: Texture) {
   texture.colorSpace = SRGBColorSpace;
-  texture.anisotropy = 4;
+  texture.anisotropy = 2;
   return texture;
 }
 
@@ -63,7 +62,7 @@ export function AtmosphereShell({
 
   return (
     <mesh scale={scale} renderOrder={4} raycast={() => null}>
-      <sphereGeometry args={[radius, 48, 48]} />
+      <sphereGeometry args={[radius, 32, 24]} />
       <shaderMaterial
         vertexShader={atmosphereVertexShader}
         fragmentShader={atmosphereFragmentShader}
@@ -150,7 +149,7 @@ export function PlanetaryRings({
 
   return (
     <mesh rotation={[-Math.PI / 2, 0, 0]} renderOrder={3} raycast={() => null}>
-      <ringGeometry args={[innerRadius, outerRadius, 192, 1]} />
+      <ringGeometry args={[innerRadius, outerRadius, 128, 1]} />
       <shaderMaterial
         vertexShader={ringVertexShader}
         fragmentShader={ringFragmentShader}
@@ -165,30 +164,23 @@ export function PlanetaryRings({
 
 const pointVertexShader = /* glsl */ `
   attribute float aSize;
-  attribute float aPhase;
-  uniform float time;
   varying vec3 vColor;
-  varying float vPulse;
 
   void main() {
     vColor = color;
-    float pulse = 0.94 + 0.06 * sin(time * 0.55 + aPhase);
-    vPulse = pulse;
     vec4 viewPosition = modelViewMatrix * vec4(position, 1.0);
     gl_Position = projectionMatrix * viewPosition;
-    gl_PointSize = aSize * pulse * (220.0 / max(1.0, -viewPosition.z));
+    gl_PointSize = aSize * (220.0 / max(1.0, -viewPosition.z));
   }
 `;
 
 const pointFragmentShader = /* glsl */ `
   varying vec3 vColor;
-  varying float vPulse;
-
   void main() {
     float distanceToCenter = length(gl_PointCoord - vec2(0.5));
     float alpha = 1.0 - smoothstep(0.43, 0.5, distanceToCenter);
     float core = 1.0 - smoothstep(0.0, 0.13, distanceToCenter);
-    gl_FragColor = vec4(vColor * (1.0 + core * 0.32), alpha * vPulse);
+    gl_FragColor = vec4(vColor * (1.0 + core * 0.32), alpha);
   }
 `;
 
@@ -196,7 +188,6 @@ type StarBuffers = {
   positions: Float32Array;
   colors: Float32Array;
   sizes: Float32Array;
-  phases: Float32Array;
 };
 
 function equatorialToEcliptic(raDeg: number, decDeg: number) {
@@ -227,13 +218,12 @@ function stellarColor(bpRp: number) {
 }
 
 function parseGaiaCatalog(csv: string): StarBuffers {
-  // The 4,000 brightest catalog rows keep the sky informative and uncluttered
-  // while reducing point-fragment work on high-density displays.
-  const rows = csv.trim().split(/\r?\n/).slice(1, 4001);
+  // The brightest 2,500 rows preserve the survey-driven sky while limiting
+  // fragment work during camera motion on high-density displays.
+  const rows = csv.trim().split(/\r?\n/).slice(1, 2501);
   const positions = new Float32Array(rows.length * 3);
   const colors = new Float32Array(rows.length * 3);
   const sizes = new Float32Array(rows.length);
-  const phases = new Float32Array(rows.length);
 
   rows.forEach((row, index) => {
     const [, rawRa, rawDec, rawParallax, rawMagnitude, rawBpRp] = row.split(",");
@@ -251,34 +241,22 @@ function parseGaiaCatalog(csv: string): StarBuffers {
     colors[base + 1] = color.g;
     colors[base + 2] = color.b;
     sizes[index] = MathUtils.clamp(5.7 - Number(rawMagnitude) * 0.43, 1.35, 5.2);
-    phases[index] = (index * 2.399963) % (Math.PI * 2);
   });
 
-  return { positions, colors, sizes, phases };
+  return { positions, colors, sizes };
 }
 
 function SurveyPoints({ buffers }: { buffers: StarBuffers }) {
-  const materialRef = useRef<ShaderMaterial>(null);
-
-  useFrame(({ clock }) => {
-    if (materialRef.current) {
-      materialRef.current.uniforms.time.value = clock.elapsedTime;
-    }
-  });
-
   return (
     <points frustumCulled={false} raycast={() => null}>
       <bufferGeometry>
         <bufferAttribute attach="attributes-position" args={[buffers.positions, 3]} />
         <bufferAttribute attach="attributes-color" args={[buffers.colors, 3]} />
         <bufferAttribute attach="attributes-aSize" args={[buffers.sizes, 1]} />
-        <bufferAttribute attach="attributes-aPhase" args={[buffers.phases, 1]} />
       </bufferGeometry>
       <shaderMaterial
-        ref={materialRef}
         vertexShader={pointVertexShader}
         fragmentShader={pointFragmentShader}
-        uniforms={{ time: { value: 0 } }}
         vertexColors
         transparent
         blending={AdditiveBlending}

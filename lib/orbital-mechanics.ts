@@ -107,7 +107,7 @@ export function heliocentricPosition(
 export function orbitPath(
   elements: OrbitalElements,
   date: Date,
-  samples = 160,
+  samples = 96,
 ): Vector3Tuple[] {
   const current = getElementsAtDate(elements, date);
   return Array.from({ length: samples + 1 }, (_, index) =>
@@ -144,8 +144,8 @@ export function renderPosition(
   const distance = distanceAU(position);
   if (!distance) return [0, 0, 0];
 
-  // A power curve keeps the inner worlds legible without crowding the now
-  // physically proportional gas giants. Angles remain true; distances do not.
+  // A power curve keeps the inner worlds legible without crowding the
+  // visibility-scaled planets. Angles remain true; distances do not.
   const normalized = Math.pow(distance / 30.1, 0.58);
   const renderedDistance = 5 + normalized * 68 * spacing;
   const multiplier = renderedDistance / distance;

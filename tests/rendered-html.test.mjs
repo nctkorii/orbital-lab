@@ -118,6 +118,8 @@ test("tracks focus through camera controls and clears only on an empty click", a
   assert.match(context, /focusedObjectId/);
   assert.match(context, /clearSelection/);
   assert.match(scene, /trackingDelta/);
+  assert.match(scene, /cancelTransitionRef\.current/);
+  assert.match(scene, /onStart=\{\(\) => cancelFocusTransition\.current\?\.\(\)\}/);
   assert.doesNotMatch(scene, /onStart=\{releaseFocus\}/);
   assert.match(scene, /event\.button !== 0/);
   assert.match(scene, /pointerTravel <= 4/);
@@ -130,9 +132,18 @@ test("tracks focus through camera controls and clears only on an empty click", a
   assert.match(lab, /workspace\$\{selectedObjectId \? " has-inspector"/);
   assert.match(styles, /@keyframes meter-fill/);
   assert.match(styles, /@keyframes composition-fill/);
+  assert.match(scene, /function SciFiCallout/);
+  assert.match(scene, /visible=\{showLabels && selected\}/);
+  assert.match(scene, /projectedDiameter/);
+  assert.match(scene, /bodyExtent=\{reticleExtent\}/);
+  assert.match(styles, /--callout-scale/);
+  assert.match(styles, /\.callout-panel\s*\{[\s\S]*?left: 50%/);
+  assert.match(styles, /transform: translateX\(-50%\)/);
+  assert.match(styles, /@keyframes callout-reveal/);
+  assert.match(styles, /@keyframes callout-dismiss/);
 });
 
-test("uses scientific surface assets, true relative body radii, and restrained VFX", async () => {
+test("uses scientific assets, visibility-enhanced body radii, and restrained VFX", async () => {
   const [data, sunData, scene, visuals, scales, mechanics, gaia] = await Promise.all([
     readFile(new URL("../data/planets.ts", import.meta.url), "utf8"),
     readFile(new URL("../data/sun.ts", import.meta.url), "utf8"),
@@ -170,9 +181,11 @@ test("uses scientific surface assets, true relative body radii, and restrained V
   assert.match(data, /radiusKm: 69911/);
   assert.match(data, /radiusKm: 58232/);
   assert.match(sunData, /radiusKm: 700_000/);
-  assert.match(scales, /radiusKm \/ KILOMETERS_PER_SCENE_UNIT/);
-  assert.match(scene, /bodyRenderRadius\(planet\.radiusKm\)/);
-  assert.match(scene, /bodyRenderRadius\(sun\.radiusKm\)/);
+  assert.match(scales, /DISPLAY_RADIUS_EXPONENT = 0\.47/);
+  assert.match(scales, /EARTH_DISPLAY_RADIUS = 0\.48/);
+  assert.match(scales, /Math\.pow\(radiusKm \/ EARTH_REFERENCE_RADIUS_KM/);
+  assert.match(scene, /planetRenderRadius\(planet\.radiusKm\)/);
+  assert.match(scene, /SUN_DISPLAY_RADIUS/);
   assert.match(scene, /axialRotationAngle\(planet\.rotationPeriodHours, date\)/);
   assert.doesNotMatch(scene, /rotation\.y \+= delta/);
   assert.match(mechanics, /const J2000_UNIX_TIME/);
@@ -184,12 +197,13 @@ test("uses scientific surface assets, true relative body radii, and restrained V
   assert.doesNotMatch(scene, /<SSAO/);
   assert.doesNotMatch(scene, /<Autofocus/);
   assert.doesNotMatch(scene, /<Bloom/);
-  assert.match(scene, /dpr=\{\[1, 2\]\}/);
+  assert.match(scene, /frameloop="demand"/);
+  assert.match(scene, /dpr=\{\[1, 1\.5\]\}/);
   assert.match(scene, /antialias: true/);
   assert.doesNotMatch(scene, /AdaptiveDpr/);
   assert.match(visuals, /GaiaStarField/);
   assert.match(visuals, /equatorialToEcliptic/);
-  assert.match(visuals, /slice\(1, 4001\)/);
+  assert.match(visuals, /slice\(1, 2501\)/);
   assert.match(gaia, /^source_id,ra,dec,parallax,phot_g_mean_mag,bp_rp/m);
   assert.ok(gaia.split(/\r?\n/).length >= 6000);
 });

@@ -1,5 +1,43 @@
 ## Session Log
 
+- 2026-07-18 13:31 EDT — Centered selected-object callout panel
+  - Changed: Centered the callout panel at 50% of the planet-anchored wrapper and rebuilt the left leader geometry to meet the centered panel cleanly.
+  - Mistakes/corrections: The previous distance-scale fix preserved the original 37-pixel rightward panel offset. The user clarified that the bubble itself should be centered over the planet.
+  - Worked: Panel centering is now expressed directly with `left: 50%` and `translateX(-50%)`; scaling and reveal/dismiss behavior remain unchanged; lint, five tests, standard build, and Netlify build pass.
+  - Didn’t work: Centering the wrapper was insufficient because the panel had an additional internal left offset and the assembly translation shifted it right.
+  - Next-time rule: Center the visible panel—not merely its containing HUD assembly—on the selected body, then route decorative leader geometry around that invariant.
+
+- 2026-07-18 13:20 EDT — Distance-aware selected callout scale
+  - Changed: The selected-object callout now measures the body’s projected screen diameter and scales the complete panel/leader/anchor between 56% and 100%, staying compact in the overview and full-sized during close focus.
+  - Mistakes/corrections: The first selected-only callout used one fixed screen size, so it looked correct close up but overwhelmed a distant planet. The first adaptive pass also needed an explicit invalidation after its DOM mounted under demand rendering.
+  - Worked: Live comparison measured 0.560 scale in the overview and 0.996 during Earth focus; the close composition remains intact, browser logs are clean, and lint, five tests, standard build, and Netlify build pass.
+  - Didn’t work: Relying only on the initial demand-render frame left the newly mounted HTML callout at its default scale until the next camera interaction.
+  - Next-time rule: Size world-space HUD elements from projected object extent with readable clamps, and explicitly invalidate once when demand-rendered DOM overlays mount.
+
+- 2026-07-18 13:31 EDT — Interruptible focus transition and selected-only sci-fi callouts
+  - Changed: OrbitControls now cancels only the automatic camera lerp on the first manual rotate/zoom input, preserving the focused object and its ongoing positional tracking.
+  - Changed: Replaced always-visible planet name sprites with one compact selected-object HUD callout, including a leader line, anchor diamond, scan/reveal treatment, and a restrained dismiss animation.
+  - Mistakes/corrections: The first callout phase effect updated React state synchronously and failed the hooks lint rule; moving the phase update into managed timers preserved the exit animation and passed lint.
+  - Worked: Immediate rotation after Focus remained “Camera locked” both immediately and after three seconds; only the selected Mars callout remained; browser logs were clean; lint, five tests, standard build, and Netlify build passed.
+  - Didn’t work: The initial synchronous effect implementation was functionally plausible but violated the repository’s hook discipline.
+  - Next-time rule: Make automatic camera framing interruptible by manual input without clearing selection or target tracking, and keep world-space labels selected-only.
+
+- 2026-07-18 13:04 EDT — Visibility scale and demand-render performance pass
+  - Changed: Replaced true relative overview radii with a monotonic 0.47-power visibility curve (Mercury 0.306 through Jupiter 1.480) and a reduced 2.4-unit Sun while preserving NASA radii in the data/inspector.
+  - Changed: Switched the 3D canvas to demand rendering, moved simulation-time advancement into the render loop with UI date synchronization at 4 Hz, capped DPR at 1.5, replaced HTML labels with cached canvas-texture sprites, made Sun/stars static, reduced Gaia points, orbit samples, geometry segments, and texture anisotropy.
+  - Mistakes/corrections: The previous session treated true relative body radii as a permanent requirement. The user explicitly reversed that decision to prioritize overview visibility; the latest instruction now governs the display scale.
+  - Worked: Canvas workload fell from 2,243,940 to 1,261,093 pixels per frame (43.8% fewer), HTML scene labels fell from 9 to 0, playback advanced correctly at 16 days/sec, pause worked, Netlify and standard builds passed, lint passed, and all five tests passed.
+  - Didn’t work: The first sprite-label pass still used distance attenuation, making labels effectively invisible in the overview; switching to fixed-screen-size sprites corrected it.
+  - Next-time rule: Preserve scientific values in data, but use a clearly disclosed monotonic visibility scale when whole-system legibility is the explicit priority.
+
+- 2026-07-18 12:31 EDT — Reviewed Netlify runtime-skip variable
+  - Changed: No source changes; verified `NETLIFY_NEXT_PLUGIN_SKIP=true` is correctly set for all scopes and deployment contexts.
+  - Next-time rule: For a build-time framework override, confirm the variable is not secret and applies to production plus previews.
+
+- 2026-07-18 12:27 EDT — Diagnosed repeated Netlify `.next` deployment
+  - Changed: No source changes; confirmed the repeated `.next` error is expected while Netlify deploys `main`, because the Netlify configuration currently exists only in the unmerged draft PR branch.
+  - Next-time rule: Verify the deployed Git branch contains the hosting configuration before interpreting a repeated provider error as a failed fix.
+
 - 2026-07-18 12:12 EDT — Published Netlify-ready update to GitHub
   - Changed: Created and pushed `codex/netlify-vinext-deployment` at `0bba9ad`; opened draft PR #1 targeting `main`.
   - Worked: GitHub authentication, branch push, and PR creation succeeded after lint/tests and the Netlify-specific build had been verified.
@@ -108,7 +146,13 @@
 
 ## Mistakes & Corrections
 
-- [scope] Do not use a separately reduced Sun scale; all celestial-body radii must pass through the same kilometres-to-scene-units conversion.
+- [style] Centering a callout wrapper does not guarantee the visible panel is centered; make the panel midpoint explicitly coincide with the planet anchor.
+- [style] A fixed-pixel selected callout is still too large at overview distance; scale the complete HUD assembly from projected body size with a readable minimum.
+- [perf] Demand-rendered HTML overlays may mount after the initial frame; request one explicit invalidation so imperative camera-dependent styling initializes without enabling a continuous render loop.
+- [assumption] Manual input during the focus lerp must cancel only that lerp; never clear `focusedObjectId` or disable subsequent target tracking.
+- [tests] Avoid synchronous React state changes inside effects; schedule animation phase changes through controlled callbacks and verify lint before visual QA.
+- [scope] The earlier true-relative-radius rule is superseded: the overview must use a disclosed visibility-enhanced radius curve with correct planet size order, while inspectors retain scientific radii.
+- [perf] Demand-render the scene when idle; advance the simulation clock inside the 3D frame loop and throttle surrounding React UI synchronization.
 - [assumption] Planet axial rotation must derive from simulation date, not elapsed screen time, so pausing the timeline also pauses the planet textures.
 - [style] Do not use depth of field or bloom in the main solar-system view; the user requires zero intentional blur and vector-clean edges.
 - [perf] DPR 1 is not acceptable on Retina even when stable; use a fixed native-density canvas and recover performance by reducing render passes and shader/geometry cost.
@@ -125,7 +169,12 @@
 
 ## What Worked / What Didn’t
 
-- A shared body-radius conversion plus closer object-focus framing preserves physical scale without sacrificing inspectability.
+- Positioning the panel at `left: 50%` with `translateX(-50%)` creates an explicit, scale-independent center relationship to the selected planet.
+- Projected-diameter scaling with a 0.56–1.0 clamp keeps overview labels subordinate while preserving the designed close-focus composition.
+- Wiring OrbitControls `onStart` to stop the camera lerp removes snap-back while the existing frame-delta tracking keeps the planet locked during simulation playback.
+- A single selected-object HTML callout with a leader line is more legible than nine persistent labels and does not cover the selected planet.
+- A monotonic visibility curve plus closer object-focus framing preserves size order without sacrificing small-world inspectability.
+- Demand rendering, a 1.5 DPR ceiling, static survey/Sun shaders, and non-DOM labels materially reduce idle and interactive rendering cost without reintroducing blur effects.
 - Computing axial phase from J2000 and the signed rotation period keeps play, pause, date jumps, and retrograde rotation in one consistent time model.
 - Removing the full-screen composer and using native WebGL antialiasing produces sharper output with far less per-frame work.
 - Fixed DPR 1 prevented black frames but was visibly blurry when enlarged on a DPR-2 Retina display.
@@ -137,7 +186,11 @@
 - A transparent back-facing scene sphere plus a primary-button movement threshold turns intentional empty-space clicks into deselection without reacting to camera drags.
 ## User Preferences
 
-- Require the Sun and all planets to share accurate relative physical sizing sourced from NASA; do not enlarge planets or reduce the Sun for overview legibility.
+- Center the visible bubble panel horizontally over the selected planet; the leader line may extend to the left but must not shift the bubble itself.
+- Bubble tags should respond to camera distance: compact in overview, full-sized near the selected body, and always scaled as one unified graphic.
+- Show planet name tags only for the selected object, using compact sci-fi HUD styling, a leader line, and subtle reveal/dismiss motion that does not cover the body.
+- Allow rotate and zoom input immediately after Focus camera is pressed; user input must interrupt automatic framing without releasing the lock.
+- Preserve NASA physical radii in educational data, but enlarge overview planets with the correct size order so Mercury and other small worlds remain noticeable; the Sun may use a reduced display radius.
 - Require zero intentional blur in the main scene; favor clean, vector-like edges and steady 60-FPS interaction over cinematic effects.
 - Prioritize visual realism based on NASA/accredited public data, while optimizing asset size and effects for a smooth user experience.
 - Prefer live geometry, catalog data, and shaders over a decorative image wrapped around the entire space background.
@@ -151,7 +204,12 @@
 
 ## Repo-Specific Conventions
 
-- Route every Sun/planet radius through `bodyRenderRadius` in `lib/visual-scales.ts`; only orbital distance may use a separate compressed mapping.
+- Keep `.callout-panel` centered with percentage positioning; adjust anchor, joint, and leader geometry independently of the panel center.
+- Derive `SciFiCallout` scale from projected `bodyExtent`, clamp it for readability, and update the DOM style only during demand-rendered camera frames.
+- Keep `CameraRig` focus tracking separate from its temporary focus transition; OrbitControls may stop the transition but only selection state may release the focus target.
+- Render world-space object-name callouts through `SciFiCallout` only when that object is selected and labels are enabled.
+- Route planet overview radii through `planetRenderRadius` in `lib/visual-scales.ts`; keep NASA radii in `data/planets.ts` and disclose the nonphysical overview scale.
+- Keep the main Canvas on demand rendering with a 1.5 DPR ceiling unless measured evidence supports a higher budget.
 - Keep the main Canvas free of depth of field, bloom, and full-screen post-processing unless a later explicit request overrides the sharpness/60-FPS requirement.
 - Keep physical radius data in `data/planets.ts` and visual mapping in `lib/visual-scales.ts`; never restore per-planet hand-tuned display radii.
 - Record scientific asset provenance and scale disclosures in `public/SCIENTIFIC_ASSETS.md`.
@@ -161,5 +219,4 @@
 - Use `CelestialObjectId` for shared planet/Sun selection and focus state; keep stellar education in `data/sun.ts`.
 ## Open Questions / Next Time
 
-- If Netlify is required, add and test the appropriate Netlify runtime/build configuration for Vinext before publishing.
-- In Netlify's environment-variable UI, set `NETLIFY_NEXT_PLUGIN_SKIP=true` so its standard Next.js runtime does not run against Vinext output.
+- The latest focus/callout and performance changes remain local on `codex/netlify-vinext-deployment`; publish them only when the user asks.

@@ -1,6 +1,13 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Suspense,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   Billboard,
@@ -12,11 +19,10 @@ import {
 import {
   ACESFilmicToneMapping,
   BackSide,
-  Color,
   MathUtils,
   Vector3,
 } from "three";
-import type { ShaderMaterial } from "three";
+import type { Group, Mesh, PerspectiveCamera } from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import {
   AtmosphereShell,
@@ -25,14 +31,13 @@ import {
   preparePlanetTexture,
 } from "@/components/solar-system/CelestialVisuals";
 import { planets } from "@/data/planets";
-import { sun } from "@/data/sun";
 import {
   axialRotationAngle,
   heliocentricPosition,
   orbitPath,
   renderPosition,
 } from "@/lib/orbital-mechanics";
-import { bodyRenderRadius } from "@/lib/visual-scales";
+import { planetRenderRadius, SUN_DISPLAY_RADIUS } from "@/lib/visual-scales";
 import { useSimulation } from "@/contexts/SimulationContext";
 import type { Planet, Vector3Tuple } from "@/types/space";
 
@@ -43,7 +48,106 @@ const atmosphereByPlanet: Partial<
   earth: { color: "#56bfff", strength: 0.66, scale: 1.06 },
 };
 
-const SUN_RENDER_RADIUS = bodyRenderRadius(sun.radiusKm);
+const SUN_RENDER_RADIUS = SUN_DISPLAY_RADIUS;
+
+function SciFiCallout({
+  text,
+  accent,
+  visible,
+  bodyExtent,
+}: {
+  text: string;
+  accent: string;
+  visible: boolean;
+  bodyExtent: number;
+}) {
+  const invalidate = useThree((state) => state.invalidate);
+  const anchorRef = useRef<Group>(null);
+  const scaleRef = useRef<HTMLDivElement>(null);
+  const worldPosition = useRef(new Vector3());
+  const previousScale = useRef(1);
+  const [phase, setPhase] = useState<"hidden" | "visible" | "exiting">(
+    visible ? "visible" : "hidden",
+  );
+
+  useFrame(({ camera, size }) => {
+    if (!visible || !anchorRef.current || !scaleRef.current) return;
+
+    anchorRef.current.getWorldPosition(worldPosition.current);
+    const distance = Math.max(
+      camera.position.distanceTo(worldPosition.current),
+      bodyExtent * 1.1,
+    );
+    const verticalFov = MathUtils.degToRad(
+      (camera as PerspectiveCamera).fov,
+    );
+    const pixelsPerWorldUnit =
+      size.height / (2 * Math.tan(verticalFov / 2) * distance);
+    const projectedDiameter = bodyExtent * 2 * pixelsPerWorldUnit;
+    const nextScale = MathUtils.clamp(
+      Math.sqrt(projectedDiameter / 160),
+      0.56,
+      1,
+    );
+
+    if (Math.abs(nextScale - previousScale.current) < 0.006) return;
+    previousScale.current = nextScale;
+    scaleRef.current.style.setProperty("--callout-scale", nextScale.toFixed(3));
+  });
+
+  useEffect(() => {
+    const phaseTimer = window.setTimeout(() => {
+      setPhase((current) => {
+        if (visible) return "visible";
+        return current === "hidden" ? "hidden" : "exiting";
+      });
+    }, 0);
+    const hideTimer = visible
+      ? null
+      : window.setTimeout(() => setPhase("hidden"), 180);
+
+    return () => {
+      window.clearTimeout(phaseTimer);
+      if (hideTimer !== null) window.clearTimeout(hideTimer);
+    };
+  }, [visible]);
+
+  useEffect(() => {
+    if (phase !== "hidden") invalidate();
+  }, [invalidate, phase]);
+
+  if (phase === "hidden") return null;
+
+  const scaleStyle = {
+    "--callout-accent": accent,
+    "--callout-scale": 1,
+  } as CSSProperties;
+
+  return (
+    <group ref={anchorRef}>
+      <Html
+        center
+        position={[0, 0, 0]}
+        zIndexRange={[8, 0]}
+        style={{ pointerEvents: "none" }}
+      >
+        <div ref={scaleRef} className="celestial-callout-scale" style={scaleStyle}>
+          <div
+            className={`celestial-callout ${phase === "exiting" ? "is-exiting" : "is-visible"}`}
+          >
+            <span className="callout-anchor" />
+            <span className="callout-leader" />
+            <span className="callout-joint" />
+            <span className="callout-panel">
+              <small>Orbital lock</small>
+              <strong>{text}</strong>
+            </span>
+          </div>
+        </div>
+      </Html>
+    </group>
+  );
+}
 
 function SelectionReticle({ extent }: { extent: number }) {
   const arm = extent * 0.34;
@@ -99,10 +203,13 @@ function PlanetMesh({ planet }: { planet: Planet }) {
     focusObject,
     showLabels,
     showOrbits,
+    getSimulationDate,
   } = useSimulation();
+  const groupRef = useRef<Group>(null);
+  const surfaceRef = useRef<Mesh>(null);
   const [hovered, setHovered] = useState(false);
   const selected = selectedObjectId === planet.id;
-  const radius = bodyRenderRadius(planet.radiusKm);
+  const radius = planetRenderRadius(planet.radiusKm);
   const sourceTexture = useTexture(planet.texturePath);
   const texture = useMemo(
     () => preparePlanetTexture(sourceTexture),
@@ -127,6 +234,23 @@ function PlanetMesh({ planet }: { planet: Planet }) {
     [date, planet.rotationPeriodHours],
   );
 
+  useFrame(() => {
+    const currentDate = getSimulationDate();
+    if (groupRef.current) {
+      const nextPosition = renderPosition(
+        heliocentricPosition(planet.elements, currentDate),
+        orbitSpacing,
+      );
+      groupRef.current.position.set(...nextPosition);
+    }
+    if (surfaceRef.current) {
+      surfaceRef.current.rotation.y = axialRotationAngle(
+        planet.rotationPeriodHours,
+        currentDate,
+      );
+    }
+  });
+
   const reticleExtent = Math.max(
     0.42,
     radius * (planet.id === "saturn" ? 2.68 : planet.id === "uranus" ? 2.22 : 1.42),
@@ -145,6 +269,7 @@ function PlanetMesh({ planet }: { planet: Planet }) {
         />
       )}
       <group
+        ref={groupRef}
         position={position}
         onClick={(event) => {
           event.stopPropagation();
@@ -166,12 +291,12 @@ function PlanetMesh({ planet }: { planet: Planet }) {
       >
         {selected && <SelectionReticle extent={reticleExtent} />}
         <group rotation={[0, 0, MathUtils.degToRad(planet.axialTiltDeg)]}>
-          <mesh rotation={[0, rotationAngle, 0]}>
-            <sphereGeometry args={[radius, 48, 48]} />
+          <mesh ref={surfaceRef} rotation={[0, rotationAngle, 0]}>
+            <sphereGeometry args={[radius, 40, 32]} />
             <meshStandardMaterial
               map={texture}
               color="#ffffff"
-              emissive={selected || hovered ? new Color(planet.accentColor) : "#000000"}
+              emissive={selected || hovered ? planet.accentColor : "#000000"}
               emissiveIntensity={selected ? 0.032 : hovered ? 0.018 : 0}
               roughness={planet.category === "terrestrial" ? 0.76 : 0.88}
               metalness={0}
@@ -185,7 +310,7 @@ function PlanetMesh({ planet }: { planet: Planet }) {
           )}
         </group>
         <mesh>
-          <sphereGeometry args={[Math.max(radius * 1.08, 0.2), 20, 20]} />
+          <sphereGeometry args={[Math.max(radius * 1.08, 0.2), 12, 8]} />
           <meshBasicMaterial
             transparent
             opacity={0}
@@ -193,22 +318,12 @@ function PlanetMesh({ planet }: { planet: Planet }) {
             colorWrite={false}
           />
         </mesh>
-        {showLabels && (
-          <Html
-            center
-            position={[0, Math.max(radius + 0.54, 0.74), 0]}
-            distanceFactor={36}
-            style={{ pointerEvents: "none" }}
-          >
-            <div className={`scene-label${selected ? " is-selected" : ""}`}>
-              <span
-                className="scene-label-dot"
-                style={{ background: planet.accentColor }}
-              />
-              {planet.name}
-            </div>
-          </Html>
-        )}
+        <SciFiCallout
+          text={planet.name}
+          accent={planet.accentColor}
+          visible={showLabels && selected}
+          bodyExtent={reticleExtent}
+        />
       </group>
     </>
   );
@@ -226,7 +341,6 @@ const sunVertexShader = /* glsl */ `
 `;
 
 const sunFragmentShader = /* glsl */ `
-  uniform float time;
   varying vec3 vPosition;
   varying vec3 vNormal;
 
@@ -248,8 +362,8 @@ const sunFragmentShader = /* glsl */ `
   }
 
   void main() {
-    vec3 flow = normalize(vPosition) * 7.2 + vec3(time * 0.032, -time * 0.018, time * 0.023);
-    float granulation = noise(flow) * 0.72 + noise(flow * 2.6) * 0.28;
+    vec3 flow = normalize(vPosition) * 7.2;
+    float granulation = noise(flow);
     float limb = pow(max(dot(normalize(vNormal), vec3(0.0, 0.0, 1.0)), 0.0), 0.22);
     vec3 amber = vec3(1.0, 0.28, 0.015);
     vec3 gold = vec3(1.0, 0.62, 0.10);
@@ -260,22 +374,12 @@ const sunFragmentShader = /* glsl */ `
 `;
 
 function SunSurface() {
-  const materialRef = useRef<ShaderMaterial>(null);
-
-  useFrame(({ clock }) => {
-    if (materialRef.current) {
-      materialRef.current.uniforms.time.value = clock.elapsedTime;
-    }
-  });
-
   return (
     <mesh>
-      <sphereGeometry args={[SUN_RENDER_RADIUS, 72, 72]} />
+      <sphereGeometry args={[SUN_RENDER_RADIUS, 48, 32]} />
       <shaderMaterial
-        ref={materialRef}
         vertexShader={sunVertexShader}
         fragmentShader={sunFragmentShader}
-        uniforms={{ time: { value: 0 } }}
       />
     </mesh>
   );
@@ -306,26 +410,31 @@ function Sun() {
       <pointLight color="#fff0c0" intensity={920} distance={190} decay={2} />
       {selected && <SelectionReticle extent={SUN_RENDER_RADIUS * 1.28} />}
       <SunSurface />
-      {showLabels && (
-        <Html
-          center
-          position={[0, SUN_RENDER_RADIUS + 1.08, 0]}
-          distanceFactor={38}
-          style={{ pointerEvents: "none" }}
-        >
-          <div className={`scene-label sun-label${selected ? " is-selected" : ""}`}>
-            <span className="scene-label-dot" />
-            SUN
-          </div>
-        </Html>
-      )}
+      <SciFiCallout
+        text="Sun"
+        accent="#ffb64d"
+        visible={showLabels && selected}
+        bodyExtent={SUN_RENDER_RADIUS * 1.28}
+      />
     </group>
   );
 }
 
-function CameraRig({ controls }: { controls: React.RefObject<OrbitControlsImpl | null> }) {
-  const { camera } = useThree();
-  const { date, orbitSpacing, focusedObjectId, focusRevision } = useSimulation();
+function CameraRig({
+  controls,
+  cancelTransitionRef,
+}: {
+  controls: React.RefObject<OrbitControlsImpl | null>;
+  cancelTransitionRef: React.MutableRefObject<(() => void) | null>;
+}) {
+  const { camera, invalidate } = useThree();
+  const {
+    date,
+    orbitSpacing,
+    focusedObjectId,
+    focusRevision,
+    getSimulationDate,
+  } = useSimulation();
   const targetPosition = useRef(new Vector3());
   const cameraDestination = useRef(new Vector3());
   const controlsDestination = useRef(new Vector3());
@@ -333,6 +442,16 @@ function CameraRig({ controls }: { controls: React.RefObject<OrbitControlsImpl |
   const previousTarget = useRef(new Vector3());
   const trackingDelta = useRef(new Vector3());
   const isTransitioning = useRef(false);
+
+  useEffect(() => {
+    cancelTransitionRef.current = () => {
+      isTransitioning.current = false;
+      previousTarget.current.copy(targetPosition.current);
+    };
+    return () => {
+      cancelTransitionRef.current = null;
+    };
+  }, [cancelTransitionRef]);
 
   const focusedPlanet = planets.find((planet) => planet.id === focusedObjectId);
   const renderedPosition = useMemo<Vector3Tuple>(
@@ -358,7 +477,7 @@ function CameraRig({ controls }: { controls: React.RefObject<OrbitControlsImpl |
     controlsDestination.current.copy(targetPosition.current);
     previousTarget.current.copy(targetPosition.current);
     const visualRadius = focusedPlanet
-      ? bodyRenderRadius(focusedPlanet.radiusKm)
+      ? planetRenderRadius(focusedPlanet.radiusKm)
       : SUN_RENDER_RADIUS;
     const distance = Math.max(0.35, visualRadius * 5.5);
     focusOffset.current.set(distance, distance * 0.58, distance);
@@ -368,6 +487,17 @@ function CameraRig({ controls }: { controls: React.RefObject<OrbitControlsImpl |
 
   useFrame(() => {
     if (!focusedObjectId || !controls.current) return;
+
+    if (focusedPlanet) {
+      targetPosition.current.set(
+        ...renderPosition(
+          heliocentricPosition(focusedPlanet.elements, getSimulationDate()),
+          orbitSpacing,
+        ),
+      );
+    } else {
+      targetPosition.current.set(0, 0, 0);
+    }
 
     if (isTransitioning.current) {
       controlsDestination.current.copy(targetPosition.current);
@@ -390,6 +520,24 @@ function CameraRig({ controls }: { controls: React.RefObject<OrbitControlsImpl |
     ) {
       isTransitioning.current = false;
     }
+    if (isTransitioning.current) invalidate();
+  });
+
+  return null;
+}
+
+function SimulationFrameDriver() {
+  const { isPlaying, advanceSimulation } = useSimulation();
+  const invalidate = useThree((state) => state.invalidate);
+
+  useEffect(() => {
+    if (isPlaying) invalidate();
+  }, [invalidate, isPlaying]);
+
+  useFrame((_, delta) => {
+    if (!isPlaying) return;
+    advanceSimulation(delta);
+    invalidate();
   });
 
   return null;
@@ -397,6 +545,7 @@ function CameraRig({ controls }: { controls: React.RefObject<OrbitControlsImpl |
 
 function SceneContents() {
   const controlsRef = useRef<OrbitControlsImpl>(null);
+  const cancelFocusTransition = useRef<(() => void) | null>(null);
   const emptyPointerStart = useRef<{
     pointerId: number;
     x: number;
@@ -424,13 +573,18 @@ function SceneContents() {
       <OrbitControls
         ref={controlsRef}
         makeDefault
+        onStart={() => cancelFocusTransition.current?.()}
         enableDamping
         dampingFactor={0.065}
         minDistance={0.18}
         maxDistance={175}
         maxPolarAngle={MathUtils.degToRad(86)}
       />
-      <CameraRig controls={controlsRef} />
+      <CameraRig
+        controls={controlsRef}
+        cancelTransitionRef={cancelFocusTransition}
+      />
+      <SimulationFrameDriver />
       <mesh
         onPointerDown={(event) => {
           const isBackgroundHit = event.intersections[0]?.object === event.object;
@@ -467,7 +621,7 @@ function SceneContents() {
           emptyPointerStart.current = null;
         }}
       >
-        <sphereGeometry args={[290, 32, 32]} />
+        <sphereGeometry args={[290, 16, 12]} />
         <meshBasicMaterial transparent opacity={0} side={BackSide} depthWrite={false} />
       </mesh>
     </>
@@ -477,12 +631,15 @@ function SceneContents() {
 export function SolarScene() {
   return (
     <Canvas
-      // Fixed native-density rendering keeps Retina output sharp without the
-      // camera-motion reallocations caused by adaptive DPR.
-      dpr={[1, 2]}
+      frameloop="demand"
+      // A fixed 1.5x ceiling stays crisp on Retina while rendering 44% fewer
+      // fragments than a 2x backing buffer.
+      dpr={[1, 1.5]}
       camera={{ position: [0, 60, 82], fov: 48, near: 0.015, far: 420 }}
       gl={{
         antialias: true,
+        alpha: false,
+        stencil: false,
         powerPreference: "high-performance",
         toneMapping: ACESFilmicToneMapping,
       }}

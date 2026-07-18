@@ -22,6 +22,8 @@ type SimulationContextValue = {
   showLabels: boolean;
   showOrbits: boolean;
   focusRevision: number;
+  getSimulationDate: () => Date;
+  advanceSimulation: (elapsedSeconds: number) => void;
   setDate: (date: Date) => void;
   selectObject: (id: CelestialObjectId) => void;
   clearSelection: () => void;
@@ -50,31 +52,37 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
   const [showLabels, setShowLabels] = useState(true);
   const [showOrbits, setShowOrbits] = useState(true);
   const [focusRevision, setFocusRevision] = useState(0);
-  const lastFrame = useRef<number | null>(null);
+  const simulationDate = useRef(date);
+  const displaySyncElapsed = useRef(0);
 
-  useEffect(() => {
-    if (!isPlaying) {
-      lastFrame.current = null;
-      return;
-    }
+  const getSimulationDate = useCallback(() => simulationDate.current, []);
 
-    let animationFrame = 0;
-    const tick = (timestamp: number) => {
-      const previous = lastFrame.current ?? timestamp;
-      const elapsedSeconds = Math.min((timestamp - previous) / 1000, 0.1);
-      lastFrame.current = timestamp;
-      setDate(
-        (current) =>
-          new Date(
-            current.getTime() +
-              elapsedSeconds * speedDaysPerSecond * 24 * 60 * 60 * 1000,
-          ),
+  const setSimulationDate = useCallback((nextDate: Date) => {
+    const timestamp = nextDate.getTime();
+    if (Number.isNaN(timestamp)) return;
+    simulationDate.current = new Date(timestamp);
+    displaySyncElapsed.current = 0;
+    setDate(new Date(timestamp));
+  }, []);
+
+  const advanceSimulation = useCallback(
+    (elapsedSeconds: number) => {
+      const elapsed = Math.min(elapsedSeconds, 0.1);
+      simulationDate.current.setTime(
+        simulationDate.current.getTime() +
+          elapsed * speedDaysPerSecond * 24 * 60 * 60 * 1000,
       );
-      animationFrame = requestAnimationFrame(tick);
-    };
-    animationFrame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(animationFrame);
-  }, [isPlaying, speedDaysPerSecond]);
+
+      // The 3D scene reads the clock ref every rendered frame. The surrounding
+      // interface only needs a few date updates per second.
+      displaySyncElapsed.current += elapsed;
+      if (displaySyncElapsed.current >= 0.25) {
+        displaySyncElapsed.current = 0;
+        setDate(new Date(simulationDate.current.getTime()));
+      }
+    },
+    [speedDaysPerSecond],
+  );
 
   const selectObject = useCallback((id: CelestialObjectId) => {
     setSelectedObjectId(id);
@@ -115,11 +123,17 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
   }, [focusObject, selectedObjectId]);
 
   const jumpDays = useCallback((days: number) => {
-    setDate((current) => new Date(current.getTime() + days * 86400000));
+    const nextDate = new Date(simulationDate.current.getTime() + days * 86400000);
+    simulationDate.current = nextDate;
+    displaySyncElapsed.current = 0;
+    setDate(new Date(nextDate.getTime()));
   }, []);
 
   const resetToNow = useCallback(() => {
-    setDate(new Date());
+    const now = new Date();
+    simulationDate.current = now;
+    displaySyncElapsed.current = 0;
+    setDate(new Date(now.getTime()));
     setIsPlaying(false);
   }, []);
 
@@ -134,7 +148,9 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
       showLabels,
       showOrbits,
       focusRevision,
-      setDate,
+      getSimulationDate,
+      advanceSimulation,
+      setDate: setSimulationDate,
       selectObject,
       clearSelection,
       setIsPlaying,
@@ -157,6 +173,9 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
       showLabels,
       showOrbits,
       focusRevision,
+      getSimulationDate,
+      advanceSimulation,
+      setSimulationDate,
       requestFocus,
       selectObject,
       clearSelection,
