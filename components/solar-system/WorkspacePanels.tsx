@@ -1,16 +1,20 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowUpRight,
+  Atom,
   CalendarDays,
   ChevronDown,
+  Clock3,
   Crosshair,
   Eye,
   EyeOff,
   Gauge,
   Info,
+  Layers3,
   Minus,
+  MousePointer2,
   Orbit,
   Pause,
   Play,
@@ -20,7 +24,14 @@ import {
   Sparkles,
 } from "lucide-react";
 import { planets, planetById } from "@/data/planets";
+import {
+  planetEducation,
+  type CompositionItem,
+  type InteriorLayer,
+} from "@/data/planet-education";
+import { sun, sunEducation } from "@/data/sun";
 import { useSimulation } from "@/contexts/SimulationContext";
+import type { CelestialObjectId, Planet } from "@/types/space";
 import {
   distanceAU,
   formatCompactNumber,
@@ -35,11 +46,13 @@ const categoryLabels = {
 } as const;
 
 export function ObjectBrowser() {
-  const { selectedPlanetId, setSelectedPlanetId, requestFocus } = useSimulation();
+  const { selectedObjectId, selectObject, focusObject } = useSimulation();
   const [query, setQuery] = useState("");
+  const normalizedQuery = query.trim().toLowerCase();
   const filteredPlanets = planets.filter((planet) =>
-    planet.name.toLowerCase().includes(query.trim().toLowerCase()),
+    planet.name.toLowerCase().includes(normalizedQuery),
   );
+  const showSun = sun.name.toLowerCase().includes(normalizedQuery);
 
   return (
     <aside className="side-panel object-browser" aria-label="Solar system objects">
@@ -48,12 +61,12 @@ export function ObjectBrowser() {
           <span className="eyebrow">Object browser</span>
           <h2>Solar system</h2>
         </div>
-        <span className="count-badge">08</span>
+        <span className="count-badge">09</span>
       </div>
 
       <label className="search-box">
         <Search size={15} aria-hidden="true" />
-        <span className="sr-only">Search planets</span>
+        <span className="sr-only">Search solar system objects</span>
         <input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
@@ -63,6 +76,37 @@ export function ObjectBrowser() {
       </label>
 
       <div className="object-groups">
+        {showSun && (
+          <section className="object-group">
+            <h3>
+              <ChevronDown size={13} aria-hidden="true" />
+              Stars
+              <span>1</span>
+            </h3>
+            <div className="object-list">
+              <button
+                type="button"
+                className={`object-row${selectedObjectId === "sun" ? " is-selected" : ""}`}
+                onClick={() => selectObject("sun")}
+                onDoubleClick={() => focusObject("sun")}
+                aria-pressed={selectedObjectId === "sun"}
+              >
+                <span
+                  className="planet-swatch sun-swatch"
+                  style={{
+                    background:
+                      "radial-gradient(circle at 35% 30%, #fff2a3, #ffb522 48%, #e76f18 92%)",
+                  }}
+                />
+                <span className="object-name">
+                  {sun.name}
+                  <small>G2 V · central star</small>
+                </span>
+                <span className="object-status" aria-label="Dataset available" />
+              </button>
+            </div>
+          </section>
+        )}
         {Object.entries(categoryLabels).map(([category, label]) => {
           const categoryPlanets = filteredPlanets.filter(
             (planet) => planet.category === category,
@@ -77,17 +121,14 @@ export function ObjectBrowser() {
               </h3>
               <div className="object-list">
                 {categoryPlanets.map((planet) => {
-                  const selected = planet.id === selectedPlanetId;
+                  const selected = planet.id === selectedObjectId;
                   return (
                     <button
                       key={planet.id}
                       type="button"
                       className={`object-row${selected ? " is-selected" : ""}`}
-                      onClick={() => setSelectedPlanetId(planet.id)}
-                      onDoubleClick={() => {
-                        setSelectedPlanetId(planet.id);
-                        requestFocus();
-                      }}
+                      onClick={() => selectObject(planet.id)}
+                      onDoubleClick={() => focusObject(planet.id)}
                       aria-pressed={selected}
                     >
                       <span
@@ -133,17 +174,194 @@ export function ObjectBrowser() {
   );
 }
 
-export function PlanetInspector() {
-  const { selectedPlanetId, date, requestFocus } = useSimulation();
-  const planet = planetById[selectedPlanetId];
+function AnimatedNumber({
+  value,
+  decimals = 0,
+  suffix = "",
+}: {
+  value: number;
+  decimals?: number;
+  suffix?: string;
+}) {
+  const [displayValue, setDisplayValue] = useState(0);
+
+  useEffect(() => {
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    if (reducedMotion) {
+      const animationFrame = requestAnimationFrame(() => setDisplayValue(value));
+      return () => cancelAnimationFrame(animationFrame);
+    }
+
+    let animationFrame = 0;
+    const startAt = performance.now() + 160;
+    const duration = 760;
+    const animate = (now: number) => {
+      const progress = Math.min(Math.max((now - startAt) / duration, 0), 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setDisplayValue(value * eased);
+      if (progress < 1) animationFrame = requestAnimationFrame(animate);
+    };
+    animationFrame = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(animationFrame);
+  }, [value]);
+
+  return (
+    <span aria-label={`${value.toFixed(decimals)}${suffix}`}>
+      <span aria-hidden="true">
+        {displayValue.toFixed(decimals)}
+        {suffix}
+      </span>
+    </span>
+  );
+}
+
+function FocusButton({ objectId }: { objectId: CelestialObjectId }) {
+  const { focusedObjectId, requestFocus } = useSimulation();
+  const isLocked = focusedObjectId === objectId;
+
+  return (
+    <button
+      type="button"
+      className={`focus-button${isLocked ? " is-locked" : ""}`}
+      onClick={requestFocus}
+      aria-pressed={isLocked}
+    >
+      <Crosshair size={15} aria-hidden="true" />
+      {isLocked ? "Camera locked" : "Focus camera"}
+      <span>F</span>
+    </button>
+  );
+}
+
+function CompositionSection({
+  label,
+  note,
+  items,
+}: {
+  label: string;
+  note: string;
+  items: CompositionItem[];
+}) {
+  return (
+    <section className="stat-section composition-section">
+      <h3 className="section-heading">
+        <Atom size={13} aria-hidden="true" />
+        Composition
+      </h3>
+      <div className="composition-card">
+        <div className="composition-head">
+          <span>{label}</span>
+          <small>Approx. %</small>
+        </div>
+        <div className="composition-bar" aria-hidden="true">
+          {items.map((item, index) => (
+            <span
+              key={item.label}
+              style={{
+                width: `${item.value}%`,
+                backgroundColor: item.color,
+                animationDelay: `${160 + index * 80}ms`,
+              }}
+            />
+          ))}
+        </div>
+        <ul className="composition-list">
+          {items.map((item) => {
+            const decimals = Number.isInteger(item.value)
+              ? 0
+              : item.value < 1
+                ? 3
+                : 2;
+            return (
+              <li key={item.label}>
+                <span className="composition-name">
+                  <i style={{ backgroundColor: item.color }} aria-hidden="true" />
+                  {item.label}
+                </span>
+                <strong>
+                  <AnimatedNumber
+                    value={item.value}
+                    decimals={decimals}
+                    suffix="%"
+                  />
+                </strong>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="data-note">{note}</p>
+      </div>
+    </section>
+  );
+}
+
+function ObjectInterior({
+  layers,
+  ariaLabel,
+}: {
+  layers: InteriorLayer[];
+  ariaLabel: string;
+}) {
+  const [activeLayerIndex, setActiveLayerIndex] = useState(0);
+  const activeLayer = layers[activeLayerIndex];
+
+  return (
+    <div className="interior-card">
+      <div
+        className="interior-model"
+        role="group"
+        aria-label={ariaLabel}
+      >
+        <span className="interior-axis" aria-hidden="true" />
+        {layers.map((layer, index) => (
+          <button
+            key={layer.name}
+            type="button"
+            className={`interior-layer${index === activeLayerIndex ? " is-active" : ""}`}
+            style={{
+              width: `${layer.size}%`,
+              height: `${layer.size}%`,
+              backgroundColor: layer.color,
+              zIndex: index + 1,
+            }}
+            onPointerEnter={() => setActiveLayerIndex(index)}
+            onFocus={() => setActiveLayerIndex(index)}
+            onClick={() => setActiveLayerIndex(index)}
+            aria-label={`${layer.name}: ${layer.description}`}
+            aria-pressed={index === activeLayerIndex}
+          >
+            <span className="sr-only">{layer.name}</span>
+          </button>
+        ))}
+      </div>
+
+      <div className="layer-detail" aria-live="polite">
+        <span>
+          Layer {activeLayerIndex + 1} / {layers.length}
+        </span>
+        <strong>{activeLayer.name}</strong>
+        <p>{activeLayer.description}</p>
+      </div>
+    </div>
+  );
+}
+
+function PlanetInspector({ planet }: { planet: Planet }) {
+  const { date } = useSimulation();
   const position = useMemo(
     () => heliocentricPosition(planet.elements, date),
     [date, planet.elements],
   );
   const currentDistance = distanceAU(position);
+  const education = planetEducation[planet.id];
 
   return (
-    <aside className="side-panel inspector" aria-label="Selected object details">
+    <aside
+      className="side-panel inspector"
+      aria-label={`${planet.name} details`}
+    >
       <div className="inspector-hero">
         <div className="inspector-orbit-mark" aria-hidden="true">
           <span style={{ background: planet.accentColor }} />
@@ -155,18 +373,18 @@ export function PlanetInspector() {
         </div>
       </div>
 
-      <button type="button" className="focus-button" onClick={requestFocus}>
-        <Crosshair size={15} aria-hidden="true" />
-        Focus camera
-        <span>F</span>
-      </button>
+      <p className="planet-summary">{education.summary}</p>
+
+      <FocusButton objectId={planet.id} />
 
       <section className="metric-feature">
         <div className="metric-feature-head">
           <span>Habitability index</span>
           <Info size={14} aria-label="Educational heuristic, not a NASA probability" />
         </div>
-        <strong>{planet.habitabilityIndex}%</strong>
+        <strong>
+          <AnimatedNumber value={planet.habitabilityIndex} suffix="%" />
+        </strong>
         <div className="meter-track" aria-hidden="true">
           <span style={{ width: `${planet.habitabilityIndex}%` }} />
         </div>
@@ -216,6 +434,64 @@ export function PlanetInspector() {
         </div>
       </section>
 
+      <CompositionSection
+        label={education.compositionLabel}
+        note={education.compositionNote}
+        items={education.composition}
+      />
+
+      <section className="stat-section climate-section">
+        <h3 className="section-heading">
+          <Clock3 size={13} aria-hidden="true" />
+          Time & climate
+        </h3>
+        <dl className="time-grid">
+          <div>
+            <dt>Year length</dt>
+            <dd>{education.yearLength}</dd>
+          </div>
+          <div>
+            <dt>Day length</dt>
+            <dd>{education.dayLength}</dd>
+          </div>
+        </dl>
+        <div className="climate-facts">
+          <article>
+            <span>Temperature</span>
+            <p>{education.temperature}</p>
+          </article>
+          <article>
+            <span>Seasons</span>
+            <p>{education.seasons}</p>
+          </article>
+          <article>
+            <span>Peak winds</span>
+            <p>{education.winds}</p>
+          </article>
+          <article>
+            <span>Signature weather</span>
+            <p>{education.stormSystem}</p>
+          </article>
+        </div>
+      </section>
+
+      <section className="stat-section interior-section">
+        <h3 className="section-heading">
+          <Layers3 size={13} aria-hidden="true" />
+          Interior layers
+        </h3>
+        <div className="interior-kicker">
+          <MousePointer2 size={13} aria-hidden="true" />
+          Hover or focus a layer to inspect it
+        </div>
+        <ObjectInterior
+          key={planet.id}
+          layers={education.interior}
+          ariaLabel={`Interactive simplified ${planet.name} interior`}
+        />
+        <p className="data-note interior-note">Simplified cutaway · not to scale</p>
+      </section>
+
       <a
         className="source-link"
         href={`https://science.nasa.gov/${planet.id}/facts/`}
@@ -226,6 +502,167 @@ export function PlanetInspector() {
         <ArrowUpRight size={14} aria-hidden="true" />
       </a>
     </aside>
+  );
+}
+
+function SunInspector() {
+  return (
+    <aside
+      className="side-panel inspector sun-inspector"
+      aria-label="Sun details"
+    >
+      <div className="inspector-hero">
+        <div className="inspector-orbit-mark sun-mark" aria-hidden="true">
+          <span />
+        </div>
+        <div>
+          <span className="eyebrow">Selected object</span>
+          <h2>{sun.name}</h2>
+          <p>{sun.classification}</p>
+        </div>
+      </div>
+
+      <p className="planet-summary">{sunEducation.summary}</p>
+
+      <FocusButton objectId="sun" />
+
+      <section className="metric-feature solar-mass-feature">
+        <div className="metric-feature-head">
+          <span>Solar system mass</span>
+          <Info size={14} aria-label="Share of solar system mass held by the Sun" />
+        </div>
+        <strong>
+          <AnimatedNumber
+            value={sun.solarSystemMassPercent}
+            decimals={1}
+            suffix="%"
+          />
+        </strong>
+        <div className="meter-track" aria-hidden="true">
+          <span style={{ width: `${sun.solarSystemMassPercent}%` }} />
+        </div>
+        <p>The Sun contains nearly all of the solar system’s mass.</p>
+        <small>NASA estimate · rounded</small>
+      </section>
+
+      <section className="stat-section">
+        <h3>Stellar profile</h3>
+        <dl className="stat-grid">
+          <div>
+            <dt>Classification</dt>
+            <dd>G2 V yellow dwarf</dd>
+          </div>
+          <div>
+            <dt>Age</dt>
+            <dd>≈4.5 billion years</dd>
+          </div>
+          <div>
+            <dt>Mean radius</dt>
+            <dd>≈700,000 km</dd>
+          </div>
+          <div>
+            <dt>Mass</dt>
+            <dd>1.989 × 10³⁰ kg</dd>
+          </div>
+          <div>
+            <dt>Surface gravity</dt>
+            <dd>{sun.surfaceGravity} m/s²</dd>
+          </div>
+          <div>
+            <dt>Galactic orbit</dt>
+            <dd>{sunEducation.galacticYear}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section className="stat-section atmosphere-section">
+        <h3>Thermal environment</h3>
+        <div className="atmosphere-row">
+          <span>Photosphere</span>
+          <strong>{sunEducation.photosphereTemperature}</strong>
+        </div>
+        <div className="atmosphere-row">
+          <span>Core</span>
+          <strong>{sunEducation.coreTemperature}</strong>
+        </div>
+        <div className="atmosphere-row">
+          <span>Corona</span>
+          <strong>{sunEducation.coronaTemperature}</strong>
+        </div>
+      </section>
+
+      <CompositionSection
+        label={sunEducation.compositionLabel}
+        note={sunEducation.compositionNote}
+        items={sunEducation.composition}
+      />
+
+      <section className="stat-section climate-section">
+        <h3 className="section-heading">
+          <Clock3 size={13} aria-hidden="true" />
+          Rotation & activity
+        </h3>
+        <dl className="time-grid">
+          <div>
+            <dt>Differential rotation</dt>
+            <dd>{sunEducation.rotation}</dd>
+          </div>
+          <div>
+            <dt>Solar cycle</dt>
+            <dd>{sunEducation.solarCycle}</dd>
+          </div>
+        </dl>
+        <div className="climate-facts sun-activity-facts">
+          <article>
+            <span>Magnetic activity</span>
+            <p>{sunEducation.activity}</p>
+          </article>
+          <article>
+            <span>Space weather</span>
+            <p>{sunEducation.solarWeather}</p>
+          </article>
+        </div>
+      </section>
+
+      <section className="stat-section interior-section sun-interior-section">
+        <h3 className="section-heading">
+          <Layers3 size={13} aria-hidden="true" />
+          Solar layers
+        </h3>
+        <div className="interior-kicker">
+          <MousePointer2 size={13} aria-hidden="true" />
+          Hover or focus a layer to inspect it
+        </div>
+        <ObjectInterior
+          layers={sunEducation.interior}
+          ariaLabel="Interactive simplified Sun interior"
+        />
+        <p className="data-note interior-note">Simplified cutaway · not to scale</p>
+      </section>
+
+      <a
+        className="source-link"
+        href={sun.sourceUrl}
+        target="_blank"
+        rel="noreferrer"
+      >
+        NASA Sun profile
+        <ArrowUpRight size={14} aria-hidden="true" />
+      </a>
+    </aside>
+  );
+}
+
+export function SelectedObjectInspector() {
+  const { selectedObjectId } = useSimulation();
+
+  if (!selectedObjectId) return null;
+  if (selectedObjectId === "sun") return <SunInspector key="sun" />;
+  return (
+    <PlanetInspector
+      key={selectedObjectId}
+      planet={planetById[selectedObjectId]}
+    />
   );
 }
 
@@ -362,15 +799,18 @@ export function SceneHud() {
           Heliocentric model
         </span>
         <span className="scene-chip subtle">J2000 ecliptic</span>
+        <span className="scene-chip subtle">Gaia DR3 stars · NASA/JPL surfaces</span>
       </div>
       <div className="scene-scale-note">
         <Sparkles size={13} aria-hidden="true" />
         <span>
           Display scale
-          <strong>Log-compressed distance · exaggerated radii</strong>
+          <strong>True relative body radii · compressed orbital distance</strong>
         </span>
       </div>
-      <div className="scene-help">Drag to orbit · Scroll to zoom · Select any world</div>
+      <div className="scene-help">
+        Drag to orbit · Scroll to zoom · Select an object · Click empty space to clear
+      </div>
     </>
   );
 }

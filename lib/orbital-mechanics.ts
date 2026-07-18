@@ -3,6 +3,7 @@ import type { OrbitalElements, Vector3Tuple } from "@/types/space";
 const J2000_JULIAN_DATE = 2451545;
 const DAYS_PER_CENTURY = 36525;
 const DEG_TO_RAD = Math.PI / 180;
+const J2000_UNIX_TIME = Date.UTC(2000, 0, 1, 12);
 
 function julianDate(date: Date) {
   return date.getTime() / 86400000 + 2440587.5;
@@ -125,6 +126,17 @@ export function distanceAU(position: Vector3Tuple) {
   return Math.hypot(position[0], position[1], position[2]);
 }
 
+export function axialRotationAngle(
+  rotationPeriodHours: number,
+  date: Date,
+) {
+  const elapsedHours = (date.getTime() - J2000_UNIX_TIME) / 3_600_000;
+  const turns = elapsedHours / Math.abs(rotationPeriodHours);
+  const normalizedTurn = ((turns % 1) + 1) % 1;
+  const direction = rotationPeriodHours < 0 ? -1 : 1;
+  return normalizedTurn * Math.PI * 2 * direction;
+}
+
 export function renderPosition(
   position: Vector3Tuple,
   spacing: number,
@@ -132,8 +144,10 @@ export function renderPosition(
   const distance = distanceAU(position);
   if (!distance) return [0, 0, 0];
 
-  const normalized = Math.log10(1 + distance * 5) / Math.log10(1 + 30.1 * 5);
-  const renderedDistance = 4.4 + normalized * 56 * spacing;
+  // A power curve keeps the inner worlds legible without crowding the now
+  // physically proportional gas giants. Angles remain true; distances do not.
+  const normalized = Math.pow(distance / 30.1, 0.58);
+  const renderedDistance = 5 + normalized * 68 * spacing;
   const multiplier = renderedDistance / distance;
   return [
     position[0] * multiplier,
