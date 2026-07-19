@@ -809,6 +809,10 @@ function SmallBodyInspector({ body }: { body: SmallBody }) {
       <section className="stat-section atmosphere-section">
         <h3>Material profile</h3>
         <div className="atmosphere-row">
+          <span>Surface visual</span>
+          <strong>{body.surfaceVisualBasis}</strong>
+        </div>
+        <div className="atmosphere-row">
           <span>Composition</span>
           <strong>{body.composition}</strong>
         </div>
@@ -829,6 +833,12 @@ function SmallBodyInspector({ body }: { body: SmallBody }) {
           JPL orbital solution
           <ArrowUpRight size={14} aria-hidden="true" />
         </a>
+        {body.textureSourceUrl && (
+          <a className="source-link" href={body.textureSourceUrl} target="_blank" rel="noreferrer">
+            NASA surface visual
+            <ArrowUpRight size={14} aria-hidden="true" />
+          </a>
+        )}
       </div>
     </aside>
   );

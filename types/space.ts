@@ -74,8 +74,12 @@ export type SmallBody = {
   summary: string;
   color: string;
   accentColor: string;
+  texturePath?: string;
   texturePalette: [string, string, string, string];
   textureSeed: number;
+  textureFeature?: "haumea-dark-red-region";
+  surfaceVisualBasis: string;
+  textureSourceUrl?: string;
   radiusKm: number;
   meanDistanceAU: number;
   orbitalPeriodDays: number;

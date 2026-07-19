@@ -26,10 +26,25 @@ published solution epoch to J2000 and advanced with the solution's mean motion;
 this is a fast educational two-body propagation, not a mission-navigation
 N-body ephemeris.
 
-Where complete global color coverage is unavailable, the renderer wraps a
-deterministic low-memory surface derived from the body's measured albedo,
-spectral class, and NASA surface description. These maps communicate surface
-class and relief without claiming photographic coverage of unseen terrain.
+`textures/small-bodies/ceres.jpg`, `pluto.jpg`, and `vesta.jpg` are 2048 × 1024
+browser derivatives of the equirectangular diffuse maps in NASA VTAD's official
+Ceres, Pluto, and Vesta glTF models. Ceres and Vesta are based on Dawn mission
+mapping; Pluto is based on New Horizons mapping. These three bodies therefore
+use mapped global imagery rather than generated terrain.
+
+- NASA Ceres 3D model: <https://science.nasa.gov/resource/ceres-3d-model/>
+- NASA Pluto global color map: <https://science.nasa.gov/resource/pluto-global-color-map/>
+- NASA Pluto 3D model: <https://science.nasa.gov/resource/pluto-3d-model/>
+- NASA Vesta 3D model: <https://science.nasa.gov/resource/vesta-3d-model/>
+
+Haumea, Makemake, Eris, Pallas, and Hygiea have not received comparable
+spacecraft global imaging. Their renderer therefore avoids invented mapped
+craters and uses a seamless, low-contrast surface constrained by measured
+albedo, spectral class, and NASA's surface description. Continuous 3D noise is
+sampled on a unit sphere, so longitude seams and polar pinwheels cannot form.
+Haumea includes its observed darker red region; its placement is illustrative,
+not a cartographic longitude claim. The inspector labels each visual as either
+a NASA mission mosaic or an observation-constrained illustration.
 
 NASA dwarf planets: <https://science.nasa.gov/dwarf-planets/>
 

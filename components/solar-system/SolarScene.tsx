@@ -25,7 +25,7 @@ import {
   SRGBColorSpace,
   Vector3,
 } from "three";
-import type { Group, Mesh, MeshStandardMaterial } from "three";
+import type { Group, Mesh, MeshStandardMaterial, Texture } from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import {
   AtmosphereShell,
@@ -351,6 +351,49 @@ function PlanetMesh({ planet }: { planet: Planet }) {
 }
 
 function SmallBodyMesh({ body }: { body: SmallBody }) {
+  return body.texturePath ? (
+    <MappedSmallBodyMesh body={body} texturePath={body.texturePath} />
+  ) : (
+    <GeneratedSmallBodyMesh body={body} />
+  );
+}
+
+function MappedSmallBodyMesh({
+  body,
+  texturePath,
+}: {
+  body: SmallBody;
+  texturePath: string;
+}) {
+  const sourceTexture = useTexture(texturePath);
+  const texture = useMemo(
+    () => preparePlanetTexture(sourceTexture),
+    [sourceTexture],
+  );
+  return <SmallBodyMeshContent body={body} texture={texture} />;
+}
+
+function GeneratedSmallBodyMesh({ body }: { body: SmallBody }) {
+  const texture = useMemo(
+    () =>
+      createSmallBodyTexture(
+        body.texturePalette,
+        body.textureSeed,
+        body.textureFeature,
+      ),
+    [body.textureFeature, body.texturePalette, body.textureSeed],
+  );
+  useEffect(() => () => texture.dispose(), [texture]);
+  return <SmallBodyMeshContent body={body} texture={texture} />;
+}
+
+function SmallBodyMeshContent({
+  body,
+  texture,
+}: {
+  body: SmallBody;
+  texture: Texture;
+}) {
   const invalidate = useThree((state) => state.invalidate);
   const {
     date,
@@ -376,11 +419,6 @@ function SmallBodyMesh({ body }: { body: SmallBody }) {
   const highlighted =
     highlightedObjectId === body.id || highlightedGroup === groupName;
   const radius = smallBodyRenderRadius(body.radiusKm);
-  const texture = useMemo(
-    () => createSmallBodyTexture(body.texturePalette, body.textureSeed),
-    [body.texturePalette, body.textureSeed],
-  );
-  useEffect(() => () => texture.dispose(), [texture]);
   useEffect(() => {
     if (!highlighted) return;
     highlightStartedAt.current = performance.now();

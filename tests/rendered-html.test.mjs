@@ -295,7 +295,7 @@ test("keeps every planet rotation tied to the authoritative simulation clock", a
 });
 
 test("adds source-backed dwarf planets, major asteroids, and an optimized belt", async () => {
-  const [smallBodies, scene, visuals, panels] = await Promise.all([
+  const [smallBodies, scene, visuals, panels, ceresTexture, plutoTexture, vestaTexture] = await Promise.all([
     readFile(new URL("../data/small-bodies.ts", import.meta.url), "utf8"),
     readFile(
       new URL("../components/solar-system/SolarScene.tsx", import.meta.url),
@@ -309,6 +309,9 @@ test("adds source-backed dwarf planets, major asteroids, and an optimized belt",
       new URL("../components/solar-system/WorkspacePanels.tsx", import.meta.url),
       "utf8",
     ),
+    readFile(new URL("../public/textures/small-bodies/ceres.jpg", import.meta.url)),
+    readFile(new URL("../public/textures/small-bodies/pluto.jpg", import.meta.url)),
+    readFile(new URL("../public/textures/small-bodies/vesta.jpg", import.meta.url)),
   ]);
 
   for (const id of ["ceres", "pluto", "haumea", "makemake", "eris"]) {
@@ -320,15 +323,30 @@ test("adds source-backed dwarf planets, major asteroids, and an optimized belt",
   assert.match(smallBodies, /function fromSbdb/);
   assert.match(smallBodies, /meanMotionDegPerDay/);
   assert.match(smallBodies, /ssd-api\.jpl\.nasa\.gov\/sbdb\.api/);
+  assert.match(smallBodies, /\/textures\/small-bodies\/ceres\.jpg/);
+  assert.match(smallBodies, /\/textures\/small-bodies\/pluto\.jpg/);
+  assert.match(smallBodies, /\/textures\/small-bodies\/vesta\.jpg/);
+  assert.match(smallBodies, /surfaceVisualBasis/);
+  assert.ok(ceresTexture.byteLength > 100_000);
+  assert.ok(plutoTexture.byteLength > 100_000);
+  assert.ok(vestaTexture.byteLength > 100_000);
   assert.match(scene, /dwarfPlanets\.map/);
   assert.match(scene, /representativeAsteroids\.map/);
+  assert.match(scene, /MappedSmallBodyMesh/);
+  assert.match(scene, /GeneratedSmallBodyMesh/);
   assert.match(scene, /AsteroidBeltField/);
+  assert.match(visuals, /function fractalNoise3d/);
+  assert.match(visuals, /const sphereX = cosLatitude \* Math\.cos\(longitude\)/);
+  assert.doesNotMatch(visuals, /Math\.floor\(x \/ 11\)/);
+  assert.match(visuals, /haumea-dark-red-region/);
   assert.match(visuals, /buildAsteroidBelt\(count = 1400\)/);
   assert.match(visuals, /Math\.abs\(a - 2\.5\)/);
   assert.match(visuals, /<points frustumCulled=\{false\}/);
   assert.match(panels, /SceneLayerMenu/);
   assert.match(panels, /setSceneGroupVisible/);
   assert.match(panels, /highlightGroup/);
+  assert.match(panels, /Surface visual/);
+  assert.match(panels, /NASA surface visual/);
 });
 
 test("keeps small bodies visible and scopes the locating pulse to the browser", async () => {

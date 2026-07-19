@@ -1,5 +1,12 @@
 ## Session Log
 
+- 2026-07-18 22:56 EDT — Source-appropriate small-body surfaces
+  - Changed: Replaced the tiled small-body texture generator with continuous sphere-space noise; added optimized NASA mission-derived global maps for Ceres, Pluto, and Vesta; constrained unmapped bodies to low-contrast observed color/albedo, including Haumea's known dark-red region; and labeled the visual basis in the inspector.
+  - Mistakes/corrections: The earlier 256×128 generator sampled fixed 11×9 pixel blocks and invented crater locations, producing rectangular wrapping and polar pinwheels that the user correctly identified as unrealistic.
+  - Worked: Unit-sphere sampling closes the longitude seam and converges at the poles by construction; using mapped imagery only where it exists avoids overstating scientific knowledge; lint, production build, and all eight tests pass.
+  - Didn't work: Treating every small body as if it had a detailed global surface map created false precision and unattractive repeated panels.
+  - Next-time rule: Separate mission-mapped surfaces from unresolved observation-constrained illustrations, and never generate equirectangular terrain from screen-aligned pixel blocks.
+
 - 2026-07-18 22:32 EDT — Larger irregular close-up asteroid sprites
   - Changed: Enlarged nearby representative belt particles, replaced circular point sprites with deterministic irregular rocky silhouettes, and added directional surface shading plus a restrained crater cue while preserving the single GPU draw call.
   - Mistakes/corrections: The previous visibility fix kept particles present at close range, but the user clarified that their small round appearance still blended with the star field.
@@ -224,6 +231,7 @@
 
 ## Mistakes & Corrections
 
+- [style] [assumption] Do not simulate spherical surfaces with fixed 2D pixel blocks or invented high-contrast craters; use mission maps where available and seamless low-contrast sphere-space variation where the surface is unresolved.
 - [style] A visible asteroid point can still read as a star when it remains small, circular, and glow-like; close belt samples need larger opaque irregular silhouettes with surface shading.
 - [assumption] `THREE.Color` values are linear; before writing them into an sRGB-tagged `DataTexture`, encode them back to sRGB or the renderer will decode twice and make generated surfaces too dark.
 - [scope] The three-second object glow must be triggered only by an Object Browser row click; direct scene selection, double-click focus, and the Focus camera button must not start it.
@@ -264,6 +272,7 @@
 
 ## What Worked / What Didn’t
 
+- NASA mission diffuse maps work for Ceres, Pluto, and Vesta; continuous 3D noise on unit-sphere coordinates prevents seams and polar pinwheels for bodies without global imaging.
 - Procedural silhouette, directional rock shading, and a crater cue make close asteroid particles read as bodies while retaining one draw call; thousands of individual meshes are unnecessary here.
 - Distance-aware shader point size keeps the representative belt visible both in the overview and at close range without increasing draw calls.
 - A low emissive-map floor preserves texture detail on nightsides while leaving the Sun-driven terminator and directional shading intact.
@@ -296,6 +305,7 @@
 - A transparent back-facing scene sphere plus a primary-button movement threshold turns intentional empty-space clicks into deselection without reacting to camera drags.
 ## User Preferences
 
+- Small-body surfaces must avoid visibly tiled texture wrapping and should distinguish real mission maps from scientifically constrained illustrations.
 - Close asteroid-belt particles should be visibly larger and read as irregular rocky bodies rather than blending with the background stars.
 - Fix the primary realistic-lighting view before adding a Blender-style unshaded mode; add a separate shading mode only if the corrected view still cannot keep bodies readable.
 - Trigger the three-second dark-to-bright locating glow only from the Object Browser; ordinary 3D scene selection should immediately show only the persistent selection reticle.
@@ -329,6 +339,7 @@
 
 ## Repo-Specific Conventions
 
+- Use local 2048×1024 NASA mission derivatives for Ceres, Pluto, and Vesta; keep unresolved small-body surfaces seamless, low-contrast, and explicitly labeled as observation-constrained illustrations.
 - Keep belt particles shader-generated with distance-aware size, irregular opaque silhouettes, and restrained rock shading; do not introduce per-rock meshes without a measured performance justification.
 - Generated small-body `DataTexture` bytes must be sRGB-encoded before applying `SRGBColorSpace`; retain a regression check for this conversion.
 - Store dwarf-planet and representative-asteroid physical/orbital data in `data/small-bodies.ts`; use JPL SBDB epoch elements and label the browser propagation as a lightweight two-body model.

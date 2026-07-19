@@ -52,47 +52,145 @@ function seededUnit(seed: number) {
   return value - Math.floor(value);
 }
 
+function smoothstep(edge0: number, edge1: number, value: number) {
+  const t = MathUtils.clamp((value - edge0) / (edge1 - edge0), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
+function smoothNoise3d(
+  x: number,
+  y: number,
+  z: number,
+  seed: number,
+  cache: Map<string, number>,
+) {
+  const x0 = Math.floor(x);
+  const y0 = Math.floor(y);
+  const z0 = Math.floor(z);
+  const tx = smoothstep(0, 1, x - x0);
+  const ty = smoothstep(0, 1, y - y0);
+  const tz = smoothstep(0, 1, z - z0);
+
+  const sample = (dx: number, dy: number, dz: number) => {
+    const ix = x0 + dx;
+    const iy = y0 + dy;
+    const iz = z0 + dz;
+    const key = `${ix}:${iy}:${iz}`;
+    const cached = cache.get(key);
+    if (cached !== undefined) return cached;
+    const value = seededUnit(seed + ix * 157.1 + iy * 311.7 + iz * 911.3);
+    cache.set(key, value);
+    return value;
+  };
+
+  const x00 = MathUtils.lerp(sample(0, 0, 0), sample(1, 0, 0), tx);
+  const x10 = MathUtils.lerp(sample(0, 1, 0), sample(1, 1, 0), tx);
+  const x01 = MathUtils.lerp(sample(0, 0, 1), sample(1, 0, 1), tx);
+  const x11 = MathUtils.lerp(sample(0, 1, 1), sample(1, 1, 1), tx);
+  const y0Mix = MathUtils.lerp(x00, x10, ty);
+  const y1Mix = MathUtils.lerp(x01, x11, ty);
+  return MathUtils.lerp(y0Mix, y1Mix, tz);
+}
+
+function fractalNoise3d(
+  x: number,
+  y: number,
+  z: number,
+  seed: number,
+  caches: Array<Map<string, number>>,
+) {
+  let amplitude = 0.58;
+  let frequency = 1.7;
+  let value = 0;
+  let weight = 0;
+
+  for (let octave = 0; octave < caches.length; octave += 1) {
+    value +=
+      smoothNoise3d(
+        x * frequency,
+        y * frequency,
+        z * frequency,
+        seed + octave * 103.7,
+        caches[octave],
+      ) * amplitude;
+    weight += amplitude;
+    amplitude *= 0.48;
+    frequency *= 2.15;
+  }
+
+  return value / weight;
+}
+
 export function createSmallBodyTexture(
   palette: [string, string, string, string],
   seed: number,
+  feature?: "haumea-dark-red-region",
 ) {
-  const width = 256;
-  const height = 128;
+  const width = 512;
+  const height = 256;
   const data = new Uint8Array(width * height * 4);
   const colors = palette.map((value) => new Color(value));
-  const craters = Array.from({ length: 22 }, (_, index) => ({
-    x: seededUnit(seed + index * 31.7),
-    y: seededUnit(seed + index * 47.3),
-    radius: 0.012 + seededUnit(seed + index * 59.9) * 0.055,
-  }));
+  const redRegionColor = new Color("#70443f");
+  const sampledColor = new Color();
+  const redRegionCenter = { x: -0.64, y: 0.18, z: 0.75 };
+  const noiseCaches = [
+    new Map<string, number>(),
+    new Map<string, number>(),
+    new Map<string, number>(),
+  ];
 
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
-      const u = x / width;
-      const v = y / height;
-      const coarse = seededUnit(
-        seed + Math.floor(x / 11) * 7.1 + Math.floor(y / 9) * 13.7,
+      // Sample continuous noise in 3D unit-sphere space. The first and last
+      // longitude columns therefore meet exactly, and every longitude
+      // converges to one value at each pole. This avoids rectangular patches,
+      // UV seams, and the polar pinwheel produced by the previous 2D blocks.
+      const u = x / (width - 1);
+      const v = y / (height - 1);
+      const longitude = u * Math.PI * 2;
+      const latitude = (0.5 - v) * Math.PI;
+      const cosLatitude = Math.cos(latitude);
+      const sphereX = cosLatitude * Math.cos(longitude);
+      const sphereY = Math.sin(latitude);
+      const sphereZ = cosLatitude * Math.sin(longitude);
+      const surfaceNoise = fractalNoise3d(
+        sphereX,
+        sphereY,
+        sphereZ,
+        seed,
+        noiseCaches,
       );
-      const fine = seededUnit(seed + x * 0.71 + y * 4.13);
-      let value = coarse * 0.62 + fine * 0.25 + Math.sin(v * Math.PI * 8) * 0.035;
-
-      for (const crater of craters) {
-        const dx = Math.min(Math.abs(u - crater.x), 1 - Math.abs(u - crater.x));
-        const dy = v - crater.y;
-        const distance = Math.hypot(dx, dy);
-        if (distance < crater.radius) {
-          const rim = distance / crater.radius;
-          value += rim > 0.72 ? 0.2 : -0.2 * (1 - rim);
-        }
-      }
-
-      const normalized = MathUtils.clamp(value, 0, 0.999);
+      const broadVariation =
+        Math.sin(
+          (sphereX * 1.7 + sphereY * 2.3 - sphereZ * 1.2) * Math.PI +
+            seed * 0.013,
+        ) * 0.035;
+      const normalized = MathUtils.clamp(
+        0.19 + surfaceNoise * 0.62 + broadVariation,
+        0.08,
+        0.92,
+      );
       const scaled = normalized * (colors.length - 1);
       const lowerIndex = Math.floor(scaled);
       const mixAmount = scaled - lowerIndex;
-      const color = colors[lowerIndex]
-        .clone()
+      const color = sampledColor
+        .copy(colors[lowerIndex])
         .lerp(colors[Math.min(lowerIndex + 1, colors.length - 1)], mixAmount);
+
+      if (feature === "haumea-dark-red-region") {
+        const angularDistance = Math.acos(
+          MathUtils.clamp(
+            sphereX * redRegionCenter.x +
+              sphereY * redRegionCenter.y +
+              sphereZ * redRegionCenter.z,
+            -1,
+            1,
+          ),
+        );
+        const spot = 1 - smoothstep(0.22, 0.48, angularDistance);
+        color.lerp(redRegionColor, spot * 0.68);
+      }
+
       // THREE.Color stores values in the linear working space. DataTexture is
       // tagged sRGB, so encode the bytes back to sRGB before upload; otherwise
       // the renderer decodes them a second time and the surface becomes dark.
