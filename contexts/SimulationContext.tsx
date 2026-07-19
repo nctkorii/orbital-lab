@@ -116,7 +116,7 @@ function simulationDateAtElapsed(
 export function SimulationProvider({ children }: { children: ReactNode }) {
   const [date, setDate] = useState(() => new Date());
   const [selectedObjectId, setSelectedObjectId] =
-    useState<CelestialObjectId | null>("earth");
+    useState<CelestialObjectId | null>(null);
   const [focusedObjectId, setFocusedObjectId] =
     useState<CelestialObjectId | null>(null);
   const [isPlaying, setPlayingState] = useState(false);

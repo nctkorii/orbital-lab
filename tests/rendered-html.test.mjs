@@ -37,6 +37,46 @@ test("server-renders the Orbital Lab workspace", async () => {
   assert.doesNotMatch(html, /codex-preview|Your site is taking shape/i);
 });
 
+test("gates startup on the complete scene and begins with no selected object", async () => {
+  const [lab, scene, visuals, context, styles] = await Promise.all([
+    readFile(
+      new URL("../components/solar-system/SolarSystemLab.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../components/solar-system/SolarScene.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../components/solar-system/CelestialVisuals.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../contexts/SimulationContext.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
+  ]);
+
+  assert.match(context, /useState<CelestialObjectId \| null>\(null\)/);
+  assert.match(lab, /function StartupScreen/);
+  assert.match(lab, /role="progressbar"/);
+  assert.match(lab, /onProgress=\{handleSceneProgress\}/);
+  assert.match(lab, /onReady=\{handleSceneReady\}/);
+  assert.match(scene, /SCENE_TEXTURE_PATHS/);
+  assert.match(scene, /useTexture\.preload\(path\)/);
+  assert.match(scene, /function TextureAssetsReady/);
+  assert.match(scene, /function SceneRenderReady/);
+  assert.match(scene, /renderedFrames\.current < 3/);
+  assert.match(scene, /<GaiaStarField onReady=\{handleCatalogReady\}/);
+  assert.match(visuals, /export function GaiaStarField\(\{ onReady \}/);
+  assert.match(visuals, /onReady\?\.\(\)/);
+  assert.match(styles, /\.startup-screen\s*\{/);
+  assert.match(styles, /--startup-progress/);
+  assert.match(styles, /@keyframes startup-scan/);
+  assert.doesNotMatch(lab, /Initializing orbital renderer/);
+});
+
 test("keeps NASA/JPL data and orbital math separated from the scene", async () => {
   const [data, mechanics, scene, lab] = await Promise.all([
     readFile(new URL("../data/planets.ts", import.meta.url), "utf8"),

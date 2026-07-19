@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useCallback,
   Suspense,
   useEffect,
   useMemo,
@@ -14,6 +15,7 @@ import {
   Html,
   Line,
   OrbitControls,
+  useProgress,
   useTexture,
 } from "@react-three/drei";
 import {
@@ -64,6 +66,16 @@ const atmosphereByPlanet: Partial<
 };
 
 const SUN_RENDER_RADIUS = SUN_DISPLAY_RADIUS;
+const SCENE_TEXTURE_PATHS = [
+  ...planets.map((planet) => planet.texturePath),
+  ...smallBodies.flatMap((body) => (body.texturePath ? [body.texturePath] : [])),
+  "/textures/space/nasa-milky-way-2020.jpg",
+];
+
+// Start all remote image work as soon as the scene bundle arrives. This avoids
+// a Suspense waterfall where each celestial surface begins loading only after
+// a previous texture has completed.
+SCENE_TEXTURE_PATHS.forEach((path) => useTexture.preload(path));
 
 function SciFiCallout({
   text,
@@ -829,7 +841,72 @@ function DeepSpaceBackdrop() {
   );
 }
 
-function SceneContents() {
+function SceneLoadProgress({
+  onProgress,
+}: {
+  onProgress?: (progress: number) => void;
+}) {
+  const { active, loaded, progress, total } = useProgress();
+
+  useEffect(() => {
+    if (!onProgress || total === 0) return;
+    const textureProgress = active || loaded < total ? progress : 100;
+    onProgress(18 + textureProgress * 0.68);
+  }, [active, loaded, onProgress, progress, total]);
+
+  return null;
+}
+
+function TextureAssetsReady({ onReady }: { onReady: () => void }) {
+  useEffect(() => {
+    onReady();
+  }, [onReady]);
+  return null;
+}
+
+function SceneRenderReady({
+  assetsReady,
+  catalogReady,
+  onProgress,
+  onReady,
+}: {
+  assetsReady: boolean;
+  catalogReady: boolean;
+  onProgress?: (progress: number) => void;
+  onReady?: () => void;
+}) {
+  const invalidate = useThree((state) => state.invalidate);
+  const renderedFrames = useRef(0);
+  const reportedReady = useRef(false);
+
+  useEffect(() => {
+    if (!assetsReady || !catalogReady || reportedReady.current) return;
+    renderedFrames.current = 0;
+    onProgress?.(96);
+    invalidate();
+  }, [assetsReady, catalogReady, invalidate, onProgress]);
+
+  useFrame(() => {
+    if (!assetsReady || !catalogReady || reportedReady.current) return;
+    renderedFrames.current += 1;
+    if (renderedFrames.current < 3) {
+      invalidate();
+      return;
+    }
+    reportedReady.current = true;
+    window.setTimeout(() => onReady?.(), 0);
+  });
+
+  return null;
+}
+
+function SceneContents({
+  onProgress,
+  onReady,
+}: {
+  onProgress?: (progress: number) => void;
+  onReady?: () => void;
+}) {
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const cancelFocusTransition = useRef<(() => void) | null>(null);
   const emptyPointerStart = useRef<{
@@ -837,6 +914,8 @@ function SceneContents() {
     x: number;
     y: number;
   } | null>(null);
+  const [textureAssetsReady, setTextureAssetsReady] = useState(false);
+  const [catalogReady, setCatalogReady] = useState(false);
   const {
     clearSelection,
     sceneVisibility,
@@ -844,18 +923,23 @@ function SceneContents() {
     getSimulationDate,
     orbitSpacing,
   } = useSimulation();
+  const handleTextureAssetsReady = useCallback(() => {
+    setTextureAssetsReady(true);
+    onProgress?.(88);
+  }, [onProgress]);
+  const handleCatalogReady = useCallback(() => {
+    setCatalogReady(true);
+    onProgress?.(92);
+  }, [onProgress]);
 
   return (
     <>
+      <SceneLoadProgress onProgress={onProgress} />
       <color attach="background" args={["#010409"]} />
       <fog attach="fog" args={["#010409", 145, 330]} />
       <ambientLight color="#9db4c2" intensity={0.22} />
       <Suspense fallback={null}>
         <DeepSpaceBackdrop />
-      </Suspense>
-      <GaiaStarField />
-      <Sun />
-      <Suspense fallback={null}>
         {sceneVisibility.planets &&
           planets.map((planet) => (
             <PlanetMesh key={planet.id} planet={planet} />
@@ -868,7 +952,10 @@ function SceneContents() {
           representativeAsteroids.map((body) => (
             <SmallBodyMesh key={body.id} body={body} />
           ))}
+        <TextureAssetsReady onReady={handleTextureAssetsReady} />
       </Suspense>
+      <GaiaStarField onReady={handleCatalogReady} />
+      <Sun />
       {sceneVisibility["asteroid-belt"] && (
         <AsteroidBeltField
           getSimulationDate={getSimulationDate}
@@ -891,6 +978,12 @@ function SceneContents() {
         cancelTransitionRef={cancelFocusTransition}
       />
       <SimulationFrameDriver />
+      <SceneRenderReady
+        assetsReady={textureAssetsReady}
+        catalogReady={catalogReady}
+        onProgress={onProgress}
+        onReady={onReady}
+      />
       <mesh
         onPointerDown={(event) => {
           const isBackgroundHit = event.intersections[0]?.object === event.object;
@@ -934,7 +1027,13 @@ function SceneContents() {
   );
 }
 
-export function SolarScene() {
+export function SolarScene({
+  onProgress,
+  onReady,
+}: {
+  onProgress?: (progress: number) => void;
+  onReady?: () => void;
+}) {
   return (
     <Canvas
       frameloop="demand"
@@ -950,7 +1049,7 @@ export function SolarScene() {
         toneMapping: ACESFilmicToneMapping,
       }}
     >
-      <SceneContents />
+      <SceneContents onProgress={onProgress} onReady={onReady} />
     </Canvas>
   );
 }

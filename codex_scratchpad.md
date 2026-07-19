@@ -1,5 +1,12 @@
 ## Session Log
 
+- 2026-07-19 01:43 EDT — Readiness-gated sci-fi startup sequence
+  - Changed: Added a full-screen, responsive Orbital Lab loading interface based on the supplied sci-fi reference; preloads every image surface in parallel; waits for texture completion, Gaia catalog parsing, and three rendered WebGL frames; and starts the workspace deselected at its overview camera.
+  - Mistakes/corrections: The first timing ref called `performance.now()` during render and failed React's purity rule; timing capture was moved into an effect before the final validation pass.
+  - Worked: The loader remains compositor-animated while scene work completes, reports real texture stages, blocks interaction until the scene is assembled, honors reduced motion, and passes lint, production build, and all nine tests.
+  - Didn't work: Treating dynamic import completion as scene readiness would still reveal the Sun and belt before mapped bodies and the Gaia field.
+  - Next-time rule: A WebGL startup screen may exit only after network assets, synchronous scene preparation, catalog parsing, and multiple complete render frames have all finished.
+
 - 2026-07-18 23:07 EDT — Published finalized small-body texture update to GitHub
   - Changed: Pushed the already-validated commit `54ae458` (mission-derived Ceres/Pluto/Vesta maps plus seamless observation-constrained small-body surfaces) to `origin/codex/netlify-vinext-deployment`.
   - Mistakes/corrections: None; the user explicitly requested the final GitHub update.
@@ -238,6 +245,7 @@
 
 ## Mistakes & Corrections
 
+- [tests] [perf] Do not read `performance.now()` while rendering a React component; capture startup timing in an effect so the render stays pure and hydration-safe.
 - [style] [assumption] Do not simulate spherical surfaces with fixed 2D pixel blocks or invented high-contrast craters; use mission maps where available and seamless low-contrast sphere-space variation where the surface is unresolved.
 - [style] A visible asteroid point can still read as a star when it remains small, circular, and glow-like; close belt samples need larger opaque irregular silhouettes with surface shading.
 - [assumption] `THREE.Color` values are linear; before writing them into an sRGB-tagged `DataTexture`, encode them back to sRGB or the renderer will decode twice and make generated surfaces too dark.
@@ -312,6 +320,7 @@
 - A transparent back-facing scene sphere plus a primary-button movement threshold turns intentional empty-space clicks into deselection without reacting to camera drags.
 ## User Preferences
 
+- Startup should feel like a detailed, high-quality sci-fi systems sequence while serving as a real readiness gate; never reveal a partially assembled solar system behind it.
 - Small-body surfaces must avoid visibly tiled texture wrapping and should distinguish real mission maps from scientifically constrained illustrations.
 - Close asteroid-belt particles should be visibly larger and read as irregular rocky bodies rather than blending with the background stars.
 - Fix the primary realistic-lighting view before adding a Blender-style unshaded mode; add a separate shading mode only if the corrected view still cannot keep bodies readable.
@@ -346,6 +355,7 @@
 
 ## Repo-Specific Conventions
 
+- Preload all scene image paths at bundle initialization, keep the full body/background set under one Suspense boundary, and dismiss startup only after Gaia parsing plus three demand-rendered frames.
 - Use local 2048×1024 NASA mission derivatives for Ceres, Pluto, and Vesta; keep unresolved small-body surfaces seamless, low-contrast, and explicitly labeled as observation-constrained illustrations.
 - Keep belt particles shader-generated with distance-aware size, irregular opaque silhouettes, and restrained rock shading; do not introduce per-rock meshes without a measured performance justification.
 - Generated small-body `DataTexture` bytes must be sRGB-encoded before applying `SRGBColorSpace`; retain a regression check for this conversion.

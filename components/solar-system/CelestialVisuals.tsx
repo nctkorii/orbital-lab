@@ -474,7 +474,7 @@ function SurveyPoints({ buffers }: { buffers: StarBuffers }) {
   );
 }
 
-export function GaiaStarField() {
+export function GaiaStarField({ onReady }: { onReady?: () => void }) {
   const [buffers, setBuffers] = useState<StarBuffers | null>(null);
 
   useEffect(() => {
@@ -486,16 +486,20 @@ export function GaiaStarField() {
         return response.text();
       })
       .then((csv) => {
-        if (active) setBuffers(parseGaiaCatalog(csv));
+        if (active) {
+          setBuffers(parseGaiaCatalog(csv));
+          onReady?.();
+        }
       })
       .catch(() => {
         // The simulation remains usable if a static asset host omits the catalog.
+        if (active) onReady?.();
       });
 
     return () => {
       active = false;
     };
-  }, []);
+  }, [onReady]);
 
   return buffers ? <SurveyPoints buffers={buffers} /> : null;
 }
