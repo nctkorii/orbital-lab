@@ -318,7 +318,6 @@ const sunVertexShader = /* glsl */ `
 `;
 
 const sunFragmentShader = /* glsl */ `
-  uniform float farBlend;
   varying vec3 vPosition;
   varying vec3 vNormal;
 
@@ -341,20 +340,12 @@ const sunFragmentShader = /* glsl */ `
 
   void main() {
     vec3 flow = normalize(vPosition) * 7.2;
-    float granulation =
-      noise(flow) * 0.54 +
-      noise(flow * 2.13 + vec3(3.2, 7.1, 1.4)) * 0.3 +
-      noise(flow * 4.27 + vec3(5.7, 2.9, 8.3)) * 0.16;
+    float granulation = noise(flow);
     float limb = pow(max(dot(normalize(vNormal), vec3(0.0, 0.0, 1.0)), 0.0), 0.22);
-    float cellLight = smoothstep(0.34, 0.72, granulation);
-    float brightCells = smoothstep(0.58, 0.82, granulation);
-    vec3 amber = vec3(0.98, 0.24, 0.012);
-    vec3 gold = vec3(1.0, 0.64, 0.12);
-    vec3 hot = vec3(1.0, 0.94, 0.72);
-    vec3 color = mix(amber, gold, cellLight);
-    color = mix(color, hot, brightCells * 0.72);
-    color *= 0.66 + limb * 0.34;
-    color = mix(color, vec3(1.58, 1.48, 1.31), farBlend * 0.9);
+    vec3 amber = vec3(1.0, 0.28, 0.015);
+    vec3 gold = vec3(1.0, 0.62, 0.10);
+    vec3 color = mix(amber, gold, smoothstep(0.28, 0.78, granulation));
+    color *= 0.76 + limb * 0.24;
     gl_FragColor = vec4(color, 1.0);
   }
 `;
@@ -372,131 +363,49 @@ const sunRaysFragmentShader = /* glsl */ `
   uniform float farBlend;
   varying vec2 vUv;
 
-  const float TAU = 6.28318530718;
-
-  float hash11(float value) {
-    return fract(sin(value * 127.1) * 43758.5453123);
-  }
-
-  float rayLayer(
-    float angle,
-    float radius,
-    float count,
-    float seed,
-    float minimumReach,
-    float maximumReach
-  ) {
-    float sector = (angle / TAU + 0.5) * count;
-    float cell = floor(sector);
-    float offset = abs(fract(sector) - 0.5) * 2.0;
-    float width = mix(0.055, 0.42, hash11(cell + seed));
-    float sharpness = mix(2.4, 9.5, hash11(cell + seed * 2.17));
-    float beam = pow(max(1.0 - offset / width, 0.0), sharpness);
-    float reach = mix(
-      minimumReach,
-      maximumReach,
-      pow(hash11(cell + seed * 4.31), 0.72)
-    );
-    float radialFade = 1.0 - smoothstep(reach * 0.54, reach, radius);
-    return beam * radialFade;
-  }
-
-  void main() {
-    vec2 point = (vUv - 0.5) * 2.0;
-    float radius = length(point);
-    if (radius > 1.08) discard;
-
-    float angle = atan(point.y, point.x);
-    float broadRays = rayLayer(angle, radius, 27.0, 11.3, 0.32, 1.04);
-    float mediumRays = rayLayer(angle, radius, 61.0, 37.9, 0.22, 0.86);
-    float needleRays = rayLayer(angle, radius, 127.0, 73.1, 0.12, 0.7);
-    float angularVariation =
-      0.72 +
-      0.18 * sin(angle * 7.0 + 0.8) +
-      0.1 * sin(angle * 19.0 - 1.7);
-    float rays =
-      (broadRays * 1.2 + mediumRays * 0.78 + needleRays * 0.42) *
-      angularVariation;
-
-    float diffuseCorona = exp(-radius * 4.35);
-    float horizontalGlare =
-      exp(-abs(point.y) * 185.0) *
-      pow(max(1.0 - abs(point.x), 0.0), 0.42);
-    float verticalGlare =
-      exp(-abs(point.x) * 210.0) *
-      pow(max(1.0 - abs(point.y), 0.0), 0.68);
-    float hotCore = exp(-radius * 18.0);
-    float outerFade = 1.0 - smoothstep(0.88, 1.04, radius);
-
-    float alpha =
-      rays * mix(0.46, 1.48, farBlend) +
-      diffuseCorona * mix(0.72, 1.05, farBlend) +
-      horizontalGlare * mix(0.24, 1.6, farBlend) +
-      verticalGlare * mix(0.08, 0.38, farBlend) +
-      hotCore * mix(0.34, 1.5, farBlend);
-    alpha *= outerFade;
-    if (alpha < 0.006) discard;
-
-    vec3 warm = vec3(1.0, 0.47, 0.13);
-    vec3 pearl = vec3(1.0, 0.91, 0.75);
-    vec3 distantWhite = vec3(0.84, 0.91, 1.0);
-    vec3 color = mix(warm, pearl, exp(-radius * 4.2));
-    color = mix(color, distantWhite, farBlend * smoothstep(0.06, 0.78, radius));
-    gl_FragColor = vec4(color * mix(1.55, 2.45, farBlend), alpha);
-  }
-`;
-
-const sunCoronaFragmentShader = /* glsl */ `
-  uniform float farBlend;
-  varying vec2 vUv;
-
   void main() {
     vec2 point = (vUv - 0.5) * 2.0;
     float radius = length(point);
     if (radius > 1.0) discard;
 
     float angle = atan(point.y, point.x);
-    float turbulence =
-      0.72 +
-      0.16 * sin(angle * 9.0 + sin(angle * 3.0) * 1.8) +
-      0.12 * sin(angle * 23.0 - 0.7);
-    float plumeReach =
-      0.48 +
-      0.18 * sin(angle * 5.0 + 1.1) +
-      0.1 * sin(angle * 13.0);
-    float plume = 1.0 - smoothstep(plumeReach * 0.42, plumeReach, radius);
-    float innerHalo = exp(-radius * 5.7);
-    float middleHalo = exp(-radius * 2.7) * 0.32;
+    float longRays = pow(max(cos(angle * 23.0 + sin(angle * 5.0) * 1.7), 0.0), 22.0);
+    float fineRays = pow(max(cos(angle * 47.0 - sin(angle * 9.0)), 0.0), 34.0);
+    float irregularity = 0.62 + 0.38 * sin(angle * 13.0 + sin(angle * 3.0));
+    float rayEnvelope = pow(max(1.0 - radius, 0.0), 1.18);
+    float rays = (longRays * 0.72 + fineRays * 0.38) * irregularity * rayEnvelope;
+
+    float corona = exp(-radius * 5.4) * (1.0 - smoothstep(0.82, 1.0, radius));
+    float horizontalGlare =
+      pow(max(1.0 - abs(point.y), 0.0), 72.0) *
+      pow(max(1.0 - radius, 0.0), 1.45);
+    float outerFade = 1.0 - smoothstep(0.72, 1.0, radius);
     float alpha =
-      (innerHalo * 1.34 + middleHalo + plume * turbulence * 0.48) *
-      mix(1.22, 0.72, farBlend) *
-      (1.0 - smoothstep(0.82, 1.0, radius));
+      corona * mix(0.9, 0.58, farBlend) +
+      rays * mix(0.28, 1.0, farBlend) +
+      horizontalGlare * mix(0.08, 0.3, farBlend);
+    alpha *= outerFade;
     if (alpha < 0.008) discard;
 
-    vec3 copper = vec3(1.0, 0.34, 0.08);
-    vec3 cream = vec3(1.0, 0.84, 0.61);
-    vec3 color = mix(copper, cream, exp(-radius * 4.6));
-    gl_FragColor = vec4(color * 1.65, alpha);
+    vec3 warm = vec3(1.0, 0.61, 0.22);
+    vec3 whiteGold = vec3(1.0, 0.91, 0.7);
+    vec3 color = mix(warm, whiteGold, smoothstep(0.44, 0.0, radius));
+    gl_FragColor = vec4(color * (1.08 + farBlend * 0.38), alpha * 0.82);
   }
 `;
 
 function SunRays() {
   const raysRef = useRef<Mesh>(null);
-  const coronaRef = useRef<Mesh>(null);
-  const raysMaterialRef = useRef<ShaderMaterial>(null);
-  const coronaMaterialRef = useRef<ShaderMaterial>(null);
+  const materialRef = useRef<ShaderMaterial>(null);
 
   useFrame(({ camera }) => {
     const distance = camera.position.length();
-    const farBlend = MathUtils.smoothstep(distance, 24, 96);
-    const rayExtent = MathUtils.clamp(distance * 0.68, 24, 118);
-    const coronaExtent = MathUtils.clamp(9.5 + distance * 0.11, 10.5, 24);
-    raysRef.current?.scale.set(rayExtent, rayExtent, 1);
-    coronaRef.current?.scale.set(coronaExtent, coronaExtent, 1);
-    if (raysMaterialRef.current)
-      raysMaterialRef.current.uniforms.farBlend.value = farBlend;
-    if (coronaMaterialRef.current)
-      coronaMaterialRef.current.uniforms.farBlend.value = farBlend;
+    const farBlend = MathUtils.smoothstep(distance, 18, 105);
+    const extent = MathUtils.clamp(distance * 0.36, 13, 64);
+    raysRef.current?.scale.set(extent, extent, 1);
+    if (materialRef.current) {
+      materialRef.current.uniforms.farBlend.value = farBlend;
+    }
   });
 
   return (
@@ -504,22 +413,9 @@ function SunRays() {
       <mesh ref={raysRef} renderOrder={5} raycast={() => null}>
         <planeGeometry args={[1, 1]} />
         <shaderMaterial
-          ref={raysMaterialRef}
+          ref={materialRef}
           vertexShader={sunRaysVertexShader}
           fragmentShader={sunRaysFragmentShader}
-          uniforms={{ farBlend: { value: 0.75 } }}
-          transparent
-          blending={AdditiveBlending}
-          depthWrite={false}
-          toneMapped={false}
-        />
-      </mesh>
-      <mesh ref={coronaRef} renderOrder={6} raycast={() => null}>
-        <planeGeometry args={[1, 1]} />
-        <shaderMaterial
-          ref={coronaMaterialRef}
-          vertexShader={sunRaysVertexShader}
-          fragmentShader={sunCoronaFragmentShader}
           uniforms={{ farBlend: { value: 0.75 } }}
           transparent
           blending={AdditiveBlending}
@@ -532,26 +428,12 @@ function SunRays() {
 }
 
 function SunSurface() {
-  const materialRef = useRef<ShaderMaterial>(null);
-
-  useFrame(({ camera }) => {
-    if (materialRef.current) {
-      materialRef.current.uniforms.farBlend.value = MathUtils.smoothstep(
-        camera.position.length(),
-        24,
-        96,
-      );
-    }
-  });
-
   return (
     <mesh>
       <sphereGeometry args={[SUN_RENDER_RADIUS, 48, 32]} />
       <shaderMaterial
-        ref={materialRef}
         vertexShader={sunVertexShader}
         fragmentShader={sunFragmentShader}
-        uniforms={{ farBlend: { value: 0.75 } }}
       />
     </mesh>
   );

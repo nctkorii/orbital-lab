@@ -1,11 +1,11 @@
 ## Session Log
 
-- 2026-07-18 18:26 EDT — Space Engine-style layered Sun correction
-  - Changed: Replaced the restrained single glare plane with separate irregular white ray and turbulent warm-corona layers; expanded the distant angular footprint, added pronounced horizontal and secondary vertical glare, whitened the distant solar core, and added multi-scale close surface granulation.
-  - Mistakes/corrections: The previous implementation interpreted the supplied references too subtly and therefore did not reproduce their defining visual weight. The user explicitly corrected it as unrealistic and asked for direct reproduction of the images.
-  - Worked: The stronger effect still uses only two camera-facing planes (four triangles), preserves the compositor-free sharp scene, and passes lint, production build, diff validation, and all six tests.
-  - Didn't work: A regular low-opacity amber starburst was visually unlike the references even though it was lightweight and distance-aware.
-  - Next-time rule: When a user supplies a strong visual reference, first reproduce its dominant silhouette, brightness hierarchy, scale, and color separation before applying restraint.
+- 2026-07-18 20:17 EDT — Rolled back intensified solar graphics
+  - Changed: Reverted the complete Space Engine-style two-layer Sun revision and restored the immediately preceding published single-plane solar glare implementation; larger planet visibility and calendar playback rates were preserved.
+  - Mistakes/corrections: The intensified follow-up still did not satisfy the user, who asked to remove the changes and return to the original prior state rather than continue tuning.
+  - Worked: A source-control revert restored the exact previous implementation without manually reconstructing shader code or disturbing unrelated features.
+  - Didn't work: Iterating further on an explicitly rejected visual direction would have compounded the mismatch.
+  - Next-time rule: When the user asks to revert a just-delivered visual revision, restore the exact preceding published state first and do not reinterpret the rejected design.
 
 - 2026-07-18 18:05 EDT — Larger overview planets, calendar playback, and solar rays
   - Changed: Enlarged all eight overview planets with a monotonic visibility curve that preserves their size order; replaced numeric day-rate playback with exact 24-hour, six-calendar-month, and one-calendar-year options; added a single-plane distance-aware Sun shader for long rays, corona, and restrained glare.
@@ -196,7 +196,7 @@
 
 ## Mistakes & Corrections
 
-- [style] The restrained single-plane Sun glare is not a sufficient match for the supplied Space Engine references; reproduce their dominant white-hot core, long irregular rays, layered corona, and pronounced horizontal flare rather than interpreting them subtly.
+- [scope] When the user rejects the latest visual revision and asks to revert, restore the exact immediately preceding published state unless they identify an older target.
 - [scope] The prior 1-day/sec playback ceiling is superseded: expose 24-hours/sec, 6-calendar-months/sec, and 1-calendar-year/sec while keeping orientation derived from the absolute simulation date.
 - [assumption] Do not place distant stars in a shallow world-space shell that the camera can traverse; at Solar System scale, render catalog directions as an infinity-anchored field.
 - [tests] When the scientific catalog sample size changes, update the contract test to verify both the new row count and the rendering invariant it enables.
@@ -231,7 +231,7 @@
 
 ## What Worked / What Didn’t
 
-- One restrained Sun plane preserved performance but failed the visual reference; separating long white rays from the warm turbulent corona creates the required brightness hierarchy without a full-screen compositor.
+- A camera-facing procedural Sun plane provides long distance rays, a close corona, and horizontal glare in one draw call while keeping the sphere surface sharp and avoiding full-screen bloom.
 - Calendar-month interpolation preserves exact UTC month boundaries, leap-day clamping, and absolute-date planet orientation at every playback rate.
 - A NASA SVS Milky Way-only equirectangular background sampled by view direction supplies real galactic structure without world-space enclosure parallax.
 - Keeping 16,000 Gaia points in one draw call provides denser catalog detail without reintroducing full-screen post-processing or per-star DOM/mesh overhead.
@@ -258,7 +258,7 @@
 - A transparent back-facing scene sphere plus a primary-button movement threshold turns intentional empty-space clicks into deselection without reacting to camera drags.
 ## User Preferences
 
-- Match the supplied Space Engine Sun references visibly and directly; realism here requires an intense distance-dependent white core, long radial spikes, layered warm corona, and glare—not merely a restrained halo.
+- After rejecting a visual revision, prefer a complete rollback to the prior working version over another unsolicited tuning pass.
 - Timeline playback should offer 24 hours/sec, 6 months/sec, and one full calendar year/sec; calendar-scale options should respect real month/year boundaries.
 - Keep the Explore grid hidden; reserve reference-grid treatment for the future Simulate tab.
 - Space must not read as a texture room or nearby spherical shell when rotating or zooming; favor an infinity-anchored NASA/accredited-data sky with live catalog stars.
