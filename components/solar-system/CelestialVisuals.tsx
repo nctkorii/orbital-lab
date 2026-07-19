@@ -1,15 +1,21 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useFrame } from "@react-three/fiber";
 import {
   AdditiveBlending,
   BackSide,
   Color,
+  DataTexture,
   DoubleSide,
+  LinearMipmapLinearFilter,
   MathUtils,
+  RGBAFormat,
+  RepeatWrapping,
   SRGBColorSpace,
+  UnsignedByteType,
 } from "three";
-import type { Texture } from "three";
+import type { ShaderMaterial, Texture } from "three";
 
 const atmosphereVertexShader = /* glsl */ `
   varying vec3 vNormal;
@@ -38,6 +44,75 @@ const atmosphereFragmentShader = /* glsl */ `
 export function preparePlanetTexture(texture: Texture) {
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 2;
+  return texture;
+}
+
+function seededUnit(seed: number) {
+  const value = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
+  return value - Math.floor(value);
+}
+
+export function createSmallBodyTexture(
+  palette: [string, string, string, string],
+  seed: number,
+) {
+  const width = 256;
+  const height = 128;
+  const data = new Uint8Array(width * height * 4);
+  const colors = palette.map((value) => new Color(value));
+  const craters = Array.from({ length: 22 }, (_, index) => ({
+    x: seededUnit(seed + index * 31.7),
+    y: seededUnit(seed + index * 47.3),
+    radius: 0.012 + seededUnit(seed + index * 59.9) * 0.055,
+  }));
+
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const u = x / width;
+      const v = y / height;
+      const coarse = seededUnit(
+        seed + Math.floor(x / 11) * 7.1 + Math.floor(y / 9) * 13.7,
+      );
+      const fine = seededUnit(seed + x * 0.71 + y * 4.13);
+      let value = coarse * 0.62 + fine * 0.25 + Math.sin(v * Math.PI * 8) * 0.035;
+
+      for (const crater of craters) {
+        const dx = Math.min(Math.abs(u - crater.x), 1 - Math.abs(u - crater.x));
+        const dy = v - crater.y;
+        const distance = Math.hypot(dx, dy);
+        if (distance < crater.radius) {
+          const rim = distance / crater.radius;
+          value += rim > 0.72 ? 0.2 : -0.2 * (1 - rim);
+        }
+      }
+
+      const normalized = MathUtils.clamp(value, 0, 0.999);
+      const scaled = normalized * (colors.length - 1);
+      const lowerIndex = Math.floor(scaled);
+      const mixAmount = scaled - lowerIndex;
+      const color = colors[lowerIndex]
+        .clone()
+        .lerp(colors[Math.min(lowerIndex + 1, colors.length - 1)], mixAmount);
+      const index = (y * width + x) * 4;
+      data[index] = Math.round(color.r * 255);
+      data[index + 1] = Math.round(color.g * 255);
+      data[index + 2] = Math.round(color.b * 255);
+      data[index + 3] = 255;
+    }
+  }
+
+  const texture = new DataTexture(
+    data,
+    width,
+    height,
+    RGBAFormat,
+    UnsignedByteType,
+  );
+  texture.colorSpace = SRGBColorSpace;
+  texture.wrapS = RepeatWrapping;
+  texture.minFilter = LinearMipmapLinearFilter;
+  texture.generateMipmaps = true;
+  texture.needsUpdate = true;
   return texture;
 }
 
@@ -321,4 +396,140 @@ export function GaiaStarField() {
   }, []);
 
   return buffers ? <SurveyPoints buffers={buffers} /> : null;
+}
+
+const beltVertexShader = /* glsl */ `
+  attribute vec4 aOrbitA;
+  attribute vec4 aOrbitB;
+  uniform float uDaysSinceJ2000;
+  uniform float uOrbitSpacing;
+  uniform float uHighlight;
+  varying float vShade;
+  varying float vHighlight;
+
+  void main() {
+    float a = aOrbitA.x;
+    float e = aOrbitA.y;
+    float inclination = aOrbitA.z;
+    float node = aOrbitA.w;
+    float argumentPerihelion = aOrbitB.x;
+    float meanAnomaly = aOrbitB.y + 0.01720209895 * uDaysSinceJ2000 / pow(a, 1.5);
+    float eccentricAnomaly = meanAnomaly + e * sin(meanAnomaly) * (1.0 + e * cos(meanAnomaly));
+    float xPrime = a * (cos(eccentricAnomaly) - e);
+    float yPrime = a * sqrt(1.0 - e * e) * sin(eccentricAnomaly);
+    float cosW = cos(argumentPerihelion);
+    float sinW = sin(argumentPerihelion);
+    float cosO = cos(node);
+    float sinO = sin(node);
+    float cosI = cos(inclination);
+    float sinI = sin(inclination);
+    float x = (cosW * cosO - sinW * sinO * cosI) * xPrime + (-sinW * cosO - cosW * sinO * cosI) * yPrime;
+    float y = (cosW * sinO + sinW * cosO * cosI) * xPrime + (-sinW * sinO + cosW * cosO * cosI) * yPrime;
+    float z = sinW * sinI * xPrime + cosW * sinI * yPrime;
+    vec3 positionAU = vec3(x, z, -y);
+    float distanceAU = length(positionAU);
+    float renderedDistance = 5.0 + pow(distanceAU / 30.1, 0.58) * 68.0 * uOrbitSpacing;
+    vec3 renderedPosition = positionAU * (renderedDistance / distanceAU);
+    vec4 viewPosition = modelViewMatrix * vec4(renderedPosition, 1.0);
+    gl_Position = projectionMatrix * viewPosition;
+    gl_PointSize = aOrbitB.z * (1.0 + uHighlight * 0.8);
+    vShade = aOrbitB.w;
+    vHighlight = uHighlight;
+  }
+`;
+
+const beltFragmentShader = /* glsl */ `
+  varying float vShade;
+  varying float vHighlight;
+
+  void main() {
+    float radius = length(gl_PointCoord - vec2(0.5)) * 2.0;
+    if (radius > 1.0) discard;
+    float alpha = (1.0 - smoothstep(0.35, 1.0, radius)) * (0.38 + vHighlight * 0.45);
+    vec3 rock = mix(vec3(0.34, 0.32, 0.29), vec3(0.72, 0.67, 0.58), vShade);
+    vec3 color = mix(rock, vec3(0.40, 0.94, 0.92), vHighlight * 0.65);
+    gl_FragColor = vec4(color, alpha);
+  }
+`;
+
+function buildAsteroidBelt(count = 1400) {
+  const orbitA = new Float32Array(count * 4);
+  const orbitB = new Float32Array(count * 4);
+  let accepted = 0;
+  let attempt = 0;
+
+  while (accepted < count) {
+    const a = 2.08 + seededUnit(4100 + attempt * 11.31) * 1.32;
+    const inKirkwoodGap =
+      Math.abs(a - 2.5) < 0.018 ||
+      Math.abs(a - 2.82) < 0.014 ||
+      Math.abs(a - 2.96) < 0.012;
+    attempt += 1;
+    if (inKirkwoodGap) continue;
+
+    const base = accepted * 4;
+    orbitA[base] = a;
+    orbitA[base + 1] = seededUnit(5500 + attempt * 17.13) * 0.22;
+    orbitA[base + 2] = MathUtils.degToRad(
+      Math.pow(seededUnit(6200 + attempt * 19.71), 2.2) * 28,
+    );
+    orbitA[base + 3] = seededUnit(7100 + attempt * 23.41) * Math.PI * 2;
+    orbitB[base] = seededUnit(8100 + attempt * 29.17) * Math.PI * 2;
+    orbitB[base + 1] = seededUnit(9100 + attempt * 31.73) * Math.PI * 2;
+    orbitB[base + 2] = 1.2 + seededUnit(10100 + attempt * 37.7) * 1.4;
+    orbitB[base + 3] = seededUnit(11100 + attempt * 41.9);
+    accepted += 1;
+  }
+
+  return { orbitA, orbitB };
+}
+
+export function AsteroidBeltField({
+  getSimulationDate,
+  orbitSpacing,
+  highlighted,
+}: {
+  getSimulationDate: () => Date;
+  orbitSpacing: number;
+  highlighted: boolean;
+}) {
+  const materialRef = useRef<ShaderMaterial>(null);
+  const buffers = useMemo(() => buildAsteroidBelt(), []);
+  const uniforms = useMemo(
+    () => ({
+      uDaysSinceJ2000: {
+        value:
+          (getSimulationDate().getTime() - Date.UTC(2000, 0, 1, 12)) /
+          86_400_000,
+      },
+      uOrbitSpacing: { value: orbitSpacing },
+      uHighlight: { value: highlighted ? 1 : 0 },
+    }),
+    [getSimulationDate, highlighted, orbitSpacing],
+  );
+
+  useFrame(() => {
+    if (!materialRef.current) return;
+    materialRef.current.uniforms.uDaysSinceJ2000.value =
+      (getSimulationDate().getTime() - Date.UTC(2000, 0, 1, 12)) / 86_400_000;
+  });
+
+  return (
+    <points frustumCulled={false} raycast={() => null}>
+      <bufferGeometry>
+        <bufferAttribute attach="attributes-position" args={[new Float32Array(1400 * 3), 3]} />
+        <bufferAttribute attach="attributes-aOrbitA" args={[buffers.orbitA, 4]} />
+        <bufferAttribute attach="attributes-aOrbitB" args={[buffers.orbitB, 4]} />
+      </bufferGeometry>
+      <shaderMaterial
+        ref={materialRef}
+        vertexShader={beltVertexShader}
+        fragmentShader={beltFragmentShader}
+        uniforms={uniforms}
+        transparent
+        depthWrite={false}
+        toneMapped={false}
+      />
+    </points>
+  );
 }

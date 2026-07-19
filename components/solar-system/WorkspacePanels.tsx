@@ -23,7 +23,12 @@ import {
   Search,
   Sparkles,
 } from "lucide-react";
-import { planets, planetById } from "@/data/planets";
+import { planets } from "@/data/planets";
+import {
+  dwarfPlanets,
+  representativeAsteroids,
+  smallBodies,
+} from "@/data/small-bodies";
 import {
   planetEducation,
   type CompositionItem,
@@ -34,7 +39,12 @@ import {
   useSimulation,
   type SimulationRateId,
 } from "@/contexts/SimulationContext";
-import type { CelestialObjectId, Planet } from "@/types/space";
+import type {
+  CelestialObjectId,
+  Planet,
+  SceneObjectGroup,
+  SmallBody,
+} from "@/types/space";
 import {
   distanceAU,
   formatCompactNumber,
@@ -55,6 +65,12 @@ export function ObjectBrowser() {
   const filteredPlanets = planets.filter((planet) =>
     planet.name.toLowerCase().includes(normalizedQuery),
   );
+  const filteredDwarfPlanets = dwarfPlanets.filter((body) =>
+    body.name.toLowerCase().includes(normalizedQuery),
+  );
+  const filteredAsteroids = representativeAsteroids.filter((body) =>
+    body.name.toLowerCase().includes(normalizedQuery),
+  );
   const showSun = sun.name.toLowerCase().includes(normalizedQuery);
 
   return (
@@ -64,7 +80,7 @@ export function ObjectBrowser() {
           <span className="eyebrow">Object browser</span>
           <h2>Solar system</h2>
         </div>
-        <span className="count-badge">09</span>
+        <span className="count-badge">17</span>
       </div>
 
       <label className="search-box">
@@ -152,6 +168,20 @@ export function ObjectBrowser() {
             </section>
           );
         })}
+        <SmallBodyBrowserGroup
+          title="Dwarf planets"
+          bodies={filteredDwarfPlanets}
+          selectedObjectId={selectedObjectId}
+          selectObject={selectObject}
+          focusObject={focusObject}
+        />
+        <SmallBodyBrowserGroup
+          title="Major asteroids"
+          bodies={filteredAsteroids}
+          selectedObjectId={selectedObjectId}
+          selectObject={selectObject}
+          focusObject={focusObject}
+        />
       </div>
 
       <div className="module-roadmap">
@@ -174,6 +204,59 @@ export function ObjectBrowser() {
         </button>
       </div>
     </aside>
+  );
+}
+
+function SmallBodyBrowserGroup({
+  title,
+  bodies,
+  selectedObjectId,
+  selectObject,
+  focusObject,
+}: {
+  title: string;
+  bodies: SmallBody[];
+  selectedObjectId: CelestialObjectId | null;
+  selectObject: (id: CelestialObjectId) => void;
+  focusObject: (id: CelestialObjectId) => void;
+}) {
+  if (!bodies.length) return null;
+
+  return (
+    <section className="object-group">
+      <h3>
+        <ChevronDown size={13} aria-hidden="true" />
+        {title}
+        <span>{bodies.length}</span>
+      </h3>
+      <div className="object-list">
+        {bodies.map((body) => {
+          const selected = body.id === selectedObjectId;
+          return (
+            <button
+              key={body.id}
+              type="button"
+              className={`object-row${selected ? " is-selected" : ""}`}
+              onClick={() => selectObject(body.id)}
+              onDoubleClick={() => focusObject(body.id)}
+              aria-pressed={selected}
+            >
+              <span
+                className={`planet-swatch${body.kind === "asteroid" ? " asteroid-swatch" : ""}`}
+                style={{
+                  background: `radial-gradient(circle at 35% 30%, ${body.accentColor}, ${body.color} 58%, #111 130%)`,
+                }}
+              />
+              <span className="object-name">
+                {body.name}
+                <small>{body.meanDistanceAU.toFixed(1)} AU</small>
+              </span>
+              <span className="object-status" aria-label="JPL solution available" />
+            </button>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 
@@ -656,17 +739,116 @@ function SunInspector() {
   );
 }
 
+function SmallBodyInspector({ body }: { body: SmallBody }) {
+  const { date } = useSimulation();
+  const position = useMemo(
+    () => heliocentricPosition(body.elements, date),
+    [body.elements, date],
+  );
+  const currentDistance = distanceAU(position);
+
+  return (
+    <aside className="side-panel inspector" aria-label={`${body.name} details`}>
+      <div className="inspector-hero">
+        <div className="inspector-orbit-mark" aria-hidden="true">
+          <span style={{ background: body.accentColor }} />
+        </div>
+        <div>
+          <span className="eyebrow">Selected object</span>
+          <h2>{body.name}</h2>
+          <p>{body.classification}</p>
+        </div>
+      </div>
+
+      <p className="planet-summary">{body.summary}</p>
+      <FocusButton objectId={body.id} />
+
+      <section className="metric-feature small-body-feature">
+        <div className="metric-feature-head">
+          <span>{body.kind === "dwarf-planet" ? "Small world profile" : "Main-belt profile"}</span>
+          <Info size={14} aria-label="Scientific values use NASA and JPL sources" />
+        </div>
+        <strong className="small-body-class">
+          {body.kind === "dwarf-planet" ? "DWARF" : "ASTEROID"}
+        </strong>
+        <p>{body.surface}</p>
+        <small>Render radius is visibility-enhanced · values below are physical</small>
+      </section>
+
+      <section className="stat-section">
+        <h3>Physical & orbital profile</h3>
+        <dl className="stat-grid">
+          <div>
+            <dt>Distance now</dt>
+            <dd>{formatDistanceAU(currentDistance)}</dd>
+          </div>
+          <div>
+            <dt>Mean radius</dt>
+            <dd>{formatCompactNumber(body.radiusKm)} km</dd>
+          </div>
+          <div>
+            <dt>Mean distance</dt>
+            <dd>{body.meanDistanceAU.toFixed(3)} AU</dd>
+          </div>
+          <div>
+            <dt>Orbital period</dt>
+            <dd>{formatCompactNumber(body.orbitalPeriodDays)} d</dd>
+          </div>
+          <div>
+            <dt>Geometric albedo</dt>
+            <dd>{body.albedo === null ? "Unknown" : body.albedo.toFixed(3)}</dd>
+          </div>
+          <div>
+            <dt>Known moons</dt>
+            <dd>{body.knownMoons}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section className="stat-section atmosphere-section">
+        <h3>Material profile</h3>
+        <div className="atmosphere-row">
+          <span>Composition</span>
+          <strong>{body.composition}</strong>
+        </div>
+        <div className="atmosphere-row">
+          <span>Bulk density</span>
+          <strong>
+            {body.densityGcm3 === null ? "Unknown" : `${body.densityGcm3.toFixed(2)} g/cm³`}
+          </strong>
+        </div>
+      </section>
+
+      <div className="source-link-stack">
+        <a className="source-link" href={body.sourceUrl} target="_blank" rel="noreferrer">
+          NASA object profile
+          <ArrowUpRight size={14} aria-hidden="true" />
+        </a>
+        <a className="source-link" href={body.orbitSourceUrl} target="_blank" rel="noreferrer">
+          JPL orbital solution
+          <ArrowUpRight size={14} aria-hidden="true" />
+        </a>
+      </div>
+    </aside>
+  );
+}
+
 export function SelectedObjectInspector() {
   const { selectedObjectId } = useSimulation();
 
-  if (!selectedObjectId) return null;
+  if (!selectedObjectId) {
+    return (
+      <aside
+        className="side-panel inspector inspector-empty"
+        aria-label="Object details"
+      />
+    );
+  }
   if (selectedObjectId === "sun") return <SunInspector key="sun" />;
-  return (
-    <PlanetInspector
-      key={selectedObjectId}
-      planet={planetById[selectedObjectId]}
-    />
-  );
+  const planet = planets.find((candidate) => candidate.id === selectedObjectId);
+  if (planet) return <PlanetInspector key={planet.id} planet={planet} />;
+  const smallBody = smallBodies.find((candidate) => candidate.id === selectedObjectId);
+  return smallBody ? <SmallBodyInspector key={smallBody.id} body={smallBody} /> : null;
 }
 
 export function TimelineControls() {
@@ -744,7 +926,11 @@ export function TimelineControls() {
               setSimulationRate(event.target.value as SimulationRateId)
             }
           >
+            <option value="hour">1 hour / sec</option>
+            <option value="six-hours">6 hours / sec</option>
             <option value="day">24 hours / sec</option>
+            <option value="week">7 days / sec</option>
+            <option value="month">1 calendar month / sec</option>
             <option value="half-year">6 months / sec</option>
             <option value="year">1 calendar year / sec</option>
           </select>
@@ -794,6 +980,93 @@ export function TimelineControls() {
   );
 }
 
+const layerRows: Array<{
+  group: SceneObjectGroup;
+  label: string;
+  detail: string;
+}> = [
+  { group: "planets", label: "Planets", detail: "8 worlds" },
+  { group: "dwarf-planets", label: "Dwarf planets", detail: "5 worlds" },
+  { group: "asteroid-belt", label: "Asteroid belt", detail: "1,400 samples" },
+  {
+    group: "representative-asteroids",
+    label: "Major asteroids",
+    detail: "Vesta · Pallas · Hygiea",
+  },
+];
+
+function SceneLayerMenu() {
+  const [open, setOpen] = useState(false);
+  const {
+    sceneVisibility,
+    setSceneGroupVisible,
+    highlightGroup,
+    highlightedGroup,
+  } = useSimulation();
+
+  return (
+    <div className={`scene-layer-menu${open ? " is-open" : ""}`}>
+      <button
+        type="button"
+        className="scene-layer-trigger"
+        onClick={() => setOpen((current) => !current)}
+        aria-label="Open scene object visibility"
+        aria-expanded={open}
+      >
+        <Layers3 size={16} aria-hidden="true" />
+      </button>
+      {open && (
+        <div className="scene-layer-popover">
+          <div className="layer-popover-heading">
+            <span>
+              <small>Viewport</small>
+              Scene objects
+            </span>
+            <button type="button" onClick={() => setOpen(false)} aria-label="Close scene objects">
+              <ChevronDown size={14} />
+            </button>
+          </div>
+          <div className="scene-layer-list">
+            {layerRows.map((row) => {
+              const visible = sceneVisibility[row.group];
+              const highlighted = highlightedGroup === row.group;
+              return (
+                <div
+                  key={row.group}
+                  className={`scene-layer-row${highlighted ? " is-locating" : ""}`}
+                >
+                  <button
+                    type="button"
+                    className="scene-layer-locate"
+                    onClick={() => highlightGroup(row.group)}
+                    title={`Locate ${row.label}`}
+                  >
+                    <Crosshair size={13} aria-hidden="true" />
+                    <span>
+                      {row.label}
+                      <small>{row.detail}</small>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className="scene-layer-visibility"
+                    onClick={() => setSceneGroupVisible(row.group, !visible)}
+                    aria-label={`${visible ? "Hide" : "Show"} ${row.label}`}
+                    aria-pressed={visible}
+                  >
+                    {visible ? <Eye size={14} /> : <EyeOff size={14} />}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+          <p>Click a name to locate it · cyan pulse lasts 3 seconds</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function SceneHud() {
   return (
     <>
@@ -813,8 +1086,9 @@ export function SceneHud() {
         </span>
       </div>
       <div className="scene-help">
-        Drag to orbit · Scroll to zoom · Select an object · Click empty space to clear
+        Drag to orbit · Scroll to zoom · Space to play/pause · Click empty space to clear
       </div>
+      <SceneLayerMenu />
     </>
   );
 }

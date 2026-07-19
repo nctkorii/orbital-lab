@@ -129,7 +129,8 @@ test("tracks focus through camera controls and clears only on an empty click", a
   assert.match(scene, /<Billboard follow>/);
   assert.match(scene, /planet\.id === "saturn" \? 2\.68/);
   assert.doesNotMatch(scene, /planet\.displayRadius \* 1\.55/);
-  assert.match(lab, /workspace\$\{selectedObjectId \? " has-inspector"/);
+  assert.match(lab, /className="workspace has-inspector"/);
+  assert.match(styles, /\.inspector-empty/);
   assert.match(styles, /@keyframes meter-fill/);
   assert.match(styles, /@keyframes composition-fill/);
   assert.match(scene, /function SciFiCallout/);
@@ -276,12 +277,56 @@ test("keeps every planet rotation tied to the authoritative simulation clock", a
   assert.match(context, /const elapsed = Math\.max\(0, elapsedSeconds\)/);
   assert.doesNotMatch(context, /Math\.min\(elapsedSeconds/);
   assert.match(context, /function addUtcMonthsClamped/);
-  assert.match(context, /monthsPerSecond = rate === "half-year" \? 6 : 12/);
+  assert.match(
+    context,
+    /rate === "month" \? 1 : rate === "half-year" \? 6 : 12/,
+  );
   assert.match(context, /simulationDateAtElapsed/);
   assert.match(context, /MAX_SIMULATION_TIMESTAMP = Date\.UTC\(2050/);
   assert.match(context, /setPlayingState\(false\)/);
   assert.match(panels, /24 hours \/ sec/);
+  assert.match(panels, /1 hour \/ sec/);
+  assert.match(panels, /6 hours \/ sec/);
+  assert.match(panels, /7 days \/ sec/);
+  assert.match(panels, /1 calendar month \/ sec/);
   assert.match(panels, /6 months \/ sec/);
   assert.match(panels, /1 calendar year \/ sec/);
-  assert.doesNotMatch(panels, /1 hour \/ sec|6 hours \/ sec|1 day \/ sec/);
+  assert.match(context, /event\.code === "Space"/);
+});
+
+test("adds source-backed dwarf planets, major asteroids, and an optimized belt", async () => {
+  const [smallBodies, scene, visuals, panels] = await Promise.all([
+    readFile(new URL("../data/small-bodies.ts", import.meta.url), "utf8"),
+    readFile(
+      new URL("../components/solar-system/SolarScene.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../components/solar-system/CelestialVisuals.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../components/solar-system/WorkspacePanels.tsx", import.meta.url),
+      "utf8",
+    ),
+  ]);
+
+  for (const id of ["ceres", "pluto", "haumea", "makemake", "eris"]) {
+    assert.match(smallBodies, new RegExp(`id: "${id}"`));
+  }
+  for (const id of ["vesta", "pallas", "hygiea"]) {
+    assert.match(smallBodies, new RegExp(`id: "${id}"`));
+  }
+  assert.match(smallBodies, /function fromSbdb/);
+  assert.match(smallBodies, /meanMotionDegPerDay/);
+  assert.match(smallBodies, /ssd-api\.jpl\.nasa\.gov\/sbdb\.api/);
+  assert.match(scene, /dwarfPlanets\.map/);
+  assert.match(scene, /representativeAsteroids\.map/);
+  assert.match(scene, /AsteroidBeltField/);
+  assert.match(visuals, /buildAsteroidBelt\(count = 1400\)/);
+  assert.match(visuals, /Math\.abs\(a - 2\.5\)/);
+  assert.match(visuals, /<points frustumCulled=\{false\}/);
+  assert.match(panels, /SceneLayerMenu/);
+  assert.match(panels, /setSceneGroupVisible/);
+  assert.match(panels, /highlightGroup/);
 });

@@ -57,6 +57,51 @@ export type Planet = {
   elements: OrbitalElements;
 };
 
-export type CelestialObjectId = Planet["id"] | "sun";
+export type DwarfPlanetId =
+  | "ceres"
+  | "pluto"
+  | "haumea"
+  | "makemake"
+  | "eris";
+
+export type RepresentativeAsteroidId = "vesta" | "pallas" | "hygiea";
+
+export type SmallBody = {
+  id: DwarfPlanetId | RepresentativeAsteroidId;
+  name: string;
+  kind: "dwarf-planet" | "asteroid";
+  classification: string;
+  summary: string;
+  color: string;
+  accentColor: string;
+  texturePalette: [string, string, string, string];
+  textureSeed: number;
+  radiusKm: number;
+  meanDistanceAU: number;
+  orbitalPeriodDays: number;
+  rotation: PlanetRotationModel;
+  axialTiltDeg: number;
+  knownMoons: number;
+  albedo: number | null;
+  densityGcm3: number | null;
+  surface: string;
+  composition: string;
+  shapeScale?: Vector3Tuple;
+  elements: OrbitalElements;
+  sourceUrl: string;
+  orbitSourceUrl: string;
+};
+
+export type OrbitingBody = Planet | SmallBody;
+
+export type SceneObjectGroup =
+  | "planets"
+  | "dwarf-planets"
+  | "asteroid-belt"
+  | "representative-asteroids";
+
+export type SceneVisibility = Record<SceneObjectGroup, boolean>;
+
+export type CelestialObjectId = Planet["id"] | SmallBody["id"] | "sun";
 
 export type Vector3Tuple = [number, number, number];

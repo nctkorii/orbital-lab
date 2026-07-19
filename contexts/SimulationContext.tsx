@@ -10,9 +10,20 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type { CelestialObjectId } from "@/types/space";
+import type {
+  CelestialObjectId,
+  SceneObjectGroup,
+  SceneVisibility,
+} from "@/types/space";
 
-export type SimulationRateId = "day" | "half-year" | "year";
+export type SimulationRateId =
+  | "hour"
+  | "six-hours"
+  | "day"
+  | "week"
+  | "month"
+  | "half-year"
+  | "year";
 
 type SimulationContextValue = {
   date: Date;
@@ -23,6 +34,9 @@ type SimulationContextValue = {
   orbitSpacing: number;
   showLabels: boolean;
   showOrbits: boolean;
+  sceneVisibility: SceneVisibility;
+  highlightedObjectId: CelestialObjectId | null;
+  highlightedGroup: SceneObjectGroup | null;
   focusRevision: number;
   getSimulationDate: () => Date;
   advanceSimulation: (elapsedSeconds: number) => void;
@@ -34,6 +48,8 @@ type SimulationContextValue = {
   setOrbitSpacing: (spacing: number) => void;
   setShowLabels: (show: boolean) => void;
   setShowOrbits: (show: boolean) => void;
+  setSceneGroupVisible: (group: SceneObjectGroup, visible: boolean) => void;
+  highlightGroup: (group: SceneObjectGroup) => void;
   requestFocus: () => void;
   focusObject: (id: CelestialObjectId) => void;
   jumpDays: (days: number) => void;
@@ -70,11 +86,20 @@ function simulationDateAtElapsed(
   elapsedSeconds: number,
   rate: SimulationRateId,
 ) {
-  if (rate === "day") {
-    return new Date(anchorDate.getTime() + elapsedSeconds * DAY_IN_MS);
+  const fixedDaysPerSecond: Partial<Record<SimulationRateId, number>> = {
+    hour: 1 / 24,
+    "six-hours": 0.25,
+    day: 1,
+    week: 7,
+  };
+  const fixedRate = fixedDaysPerSecond[rate];
+  if (fixedRate !== undefined) {
+    return new Date(
+      anchorDate.getTime() + elapsedSeconds * fixedRate * DAY_IN_MS,
+    );
   }
 
-  const monthsPerSecond = rate === "half-year" ? 6 : 12;
+  const monthsPerSecond = rate === "month" ? 1 : rate === "half-year" ? 6 : 12;
   const elapsedMonths = Math.max(0, elapsedSeconds) * monthsPerSecond;
   const wholeMonths = Math.floor(elapsedMonths);
   const monthProgress = elapsedMonths - wholeMonths;
@@ -99,11 +124,23 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
   const [orbitSpacing, setOrbitSpacing] = useState(0.78);
   const [showLabels, setShowLabels] = useState(true);
   const [showOrbits, setShowOrbits] = useState(true);
+  const [sceneVisibility, setSceneVisibility] = useState<SceneVisibility>({
+    planets: true,
+    "dwarf-planets": true,
+    "asteroid-belt": true,
+    "representative-asteroids": true,
+  });
+  const [highlightedObjectId, setHighlightedObjectId] =
+    useState<CelestialObjectId | null>(null);
+  const [highlightedGroup, setHighlightedGroup] =
+    useState<SceneObjectGroup | null>(null);
   const [focusRevision, setFocusRevision] = useState(0);
   const simulationDate = useRef(date);
   const displaySyncElapsed = useRef(0);
   const playbackAnchorDate = useRef(date);
   const playbackElapsedSeconds = useRef(0);
+  const objectHighlightTimer = useRef<number | null>(null);
+  const groupHighlightTimer = useRef<number | null>(null);
 
   const getSimulationDate = useCallback(() => simulationDate.current, []);
 
@@ -166,10 +203,37 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
     [resetPlaybackAnchor],
   );
 
+  const flashObject = useCallback((id: CelestialObjectId) => {
+    if (objectHighlightTimer.current !== null) {
+      window.clearTimeout(objectHighlightTimer.current);
+    }
+    setHighlightedObjectId(id);
+    objectHighlightTimer.current = window.setTimeout(() => {
+      setHighlightedObjectId(null);
+      objectHighlightTimer.current = null;
+    }, 3000);
+  }, []);
+
+  const revealObjectGroup = useCallback((id: CelestialObjectId) => {
+    let group: SceneObjectGroup | null = null;
+    if (["mercury", "venus", "earth", "mars", "jupiter", "saturn", "uranus", "neptune"].includes(id)) {
+      group = "planets";
+    } else if (["ceres", "pluto", "haumea", "makemake", "eris"].includes(id)) {
+      group = "dwarf-planets";
+    } else if (["vesta", "pallas", "hygiea"].includes(id)) {
+      group = "representative-asteroids";
+    }
+    if (group) {
+      setSceneVisibility((current) => ({ ...current, [group]: true }));
+    }
+  }, []);
+
   const selectObject = useCallback((id: CelestialObjectId) => {
+    revealObjectGroup(id);
+    flashObject(id);
     setSelectedObjectId(id);
     setFocusedObjectId((current) => (current === id ? current : null));
-  }, []);
+  }, [flashObject, revealObjectGroup]);
 
   const clearSelection = useCallback(() => {
     setSelectedObjectId(null);
@@ -177,10 +241,42 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const focusObject = useCallback((id: CelestialObjectId) => {
+    revealObjectGroup(id);
+    flashObject(id);
     setSelectedObjectId(id);
     setFocusedObjectId(id);
     setFocusRevision((revision) => revision + 1);
+  }, [flashObject, revealObjectGroup]);
+
+  const highlightGroup = useCallback((group: SceneObjectGroup) => {
+    if (groupHighlightTimer.current !== null) {
+      window.clearTimeout(groupHighlightTimer.current);
+    }
+    setSceneVisibility((current) => ({ ...current, [group]: true }));
+    setHighlightedGroup(group);
+    groupHighlightTimer.current = window.setTimeout(() => {
+      setHighlightedGroup(null);
+      groupHighlightTimer.current = null;
+    }, 3000);
   }, []);
+
+  const setSceneGroupVisible = useCallback(
+    (group: SceneObjectGroup, visible: boolean) => {
+      setSceneVisibility((current) => ({ ...current, [group]: visible }));
+      if (!visible) {
+        const idsByGroup: Record<SceneObjectGroup, CelestialObjectId[]> = {
+          planets: ["mercury", "venus", "earth", "mars", "jupiter", "saturn", "uranus", "neptune"],
+          "dwarf-planets": ["ceres", "pluto", "haumea", "makemake", "eris"],
+          "asteroid-belt": [],
+          "representative-asteroids": ["vesta", "pallas", "hygiea"],
+        };
+        if (selectedObjectId && idsByGroup[group].includes(selectedObjectId)) {
+          clearSelection();
+        }
+      }
+    },
+    [clearSelection, selectedObjectId],
+  );
 
   const requestFocus = useCallback(() => {
     if (!selectedObjectId) return;
@@ -199,10 +295,27 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
         event.preventDefault();
         focusObject(selectedObjectId);
       }
+      if (event.code === "Space" && !isTyping && !event.repeat) {
+        event.preventDefault();
+        resetPlaybackAnchor();
+        setPlayingState((playing) => !playing);
+      }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [focusObject, selectedObjectId]);
+  }, [focusObject, resetPlaybackAnchor, selectedObjectId]);
+
+  useEffect(
+    () => () => {
+      if (objectHighlightTimer.current !== null) {
+        window.clearTimeout(objectHighlightTimer.current);
+      }
+      if (groupHighlightTimer.current !== null) {
+        window.clearTimeout(groupHighlightTimer.current);
+      }
+    },
+    [],
+  );
 
   const jumpDays = useCallback(
     (days: number) => {
@@ -238,6 +351,9 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
       orbitSpacing,
       showLabels,
       showOrbits,
+      sceneVisibility,
+      highlightedObjectId,
+      highlightedGroup,
       focusRevision,
       getSimulationDate,
       advanceSimulation,
@@ -249,6 +365,8 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
       setOrbitSpacing,
       setShowLabels,
       setShowOrbits,
+      setSceneGroupVisible,
+      highlightGroup,
       requestFocus,
       focusObject,
       jumpDays,
@@ -263,12 +381,17 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
       orbitSpacing,
       showLabels,
       showOrbits,
+      sceneVisibility,
+      highlightedObjectId,
+      highlightedGroup,
       focusRevision,
       getSimulationDate,
       advanceSimulation,
       setSimulationDate,
       setIsPlaying,
       setSimulationRate,
+      setSceneGroupVisible,
+      highlightGroup,
       requestFocus,
       selectObject,
       clearSelection,

@@ -16,6 +16,32 @@ JPL notes that the terrestrial maps are assembled from mission/USGS data and
 that the giant-planet maps are representative snapshots: their visible cloud
 patterns evolve, so they are not permanent surfaces.
 
+## Dwarf planets and main-belt bodies
+
+The five officially recognized dwarf planets (Ceres, Pluto, Haumea, Makemake,
+and Eris) and the representative asteroids Vesta, Pallas, and Hygiea use
+physical values from NASA object profiles and orbital solutions from JPL's
+Small-Body Database. JPL's osculating mean longitude is rewound from the
+published solution epoch to J2000 and advanced with the solution's mean motion;
+this is a fast educational two-body propagation, not a mission-navigation
+N-body ephemeris.
+
+Where complete global color coverage is unavailable, the renderer wraps a
+deterministic low-memory surface derived from the body's measured albedo,
+spectral class, and NASA surface description. These maps communicate surface
+class and relief without claiming photographic coverage of unseen terrain.
+
+NASA dwarf planets: <https://science.nasa.gov/dwarf-planets/>
+
+NASA asteroid facts: <https://science.nasa.gov/solar-system/asteroids/facts/>
+
+JPL Small-Body Database API: <https://ssd-api.jpl.nasa.gov/doc/sbdb.html>
+
+The dense main belt is a 1,400-particle representative visualization spanning
+roughly 2.08–3.40 AU. Its inclination and eccentricity distributions are
+deterministic and its major Kirkwood gaps are retained. It renders in one GPU
+draw call; it is not a catalog of every known asteroid.
+
 ## Star positions and colors
 
 `data/gaia-dr3-bright-stars.csv` is a 16,000-row browser subset queried from the
@@ -65,6 +91,7 @@ uses a documented monotonic power curve for planet radii so Mercury and the
 other terrestrial worlds remain visible while the correct smallest-to-largest
 order is preserved. Earth is rendered at 0.66 scene units and the curve uses a
 0.42 exponent, intentionally enlarging small worlds more than the gas giants.
+Minor bodies use a separate monotonic curve with a 0.24-unit selection floor.
 The Sun uses a separate reduced overview radius, and orbital distance uses a
 power compression. The 3D overview is therefore an educational visibility
 scale, not a true diameter-and-distance scale.

@@ -245,6 +245,11 @@ select:focus-visible {
   animation: inspector-fade 180ms ease-out both;
 }
 
+.inspector-empty {
+  padding: 0;
+  animation: none;
+}
+
 @keyframes inspector-fade {
   from {
     opacity: 0;
@@ -399,6 +404,11 @@ select:focus-visible {
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 50%;
   box-shadow: inset -4px -3px 7px rgba(0, 0, 0, 0.35);
+}
+
+.asteroid-swatch {
+  border-radius: 42% 58% 47% 53%;
+  transform: rotate(-14deg) scale(0.9);
 }
 
 .sun-swatch {
@@ -632,6 +642,178 @@ select:focus-visible {
   font-family: var(--font-data);
   font-size: 7px;
   letter-spacing: 0.04em;
+}
+
+.scene-layer-menu {
+  position: absolute;
+  z-index: 9;
+  top: 14px;
+  right: 15px;
+  font-family: var(--font-data);
+}
+
+.scene-layer-trigger {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgba(88, 116, 129, 0.52);
+  border-radius: 5px;
+  color: #9daeb7;
+  background: rgba(5, 12, 18, 0.66);
+  backdrop-filter: blur(10px);
+  cursor: pointer;
+}
+
+.scene-layer-trigger:hover,
+.scene-layer-menu.is-open .scene-layer-trigger {
+  color: var(--cyan);
+  border-color: rgba(104, 221, 219, 0.45);
+  background: rgba(8, 22, 28, 0.82);
+}
+
+.scene-layer-popover {
+  position: absolute;
+  top: 41px;
+  right: 0;
+  width: 245px;
+  padding: 10px;
+  border: 1px solid rgba(68, 94, 107, 0.7);
+  border-radius: 6px;
+  color: #aab8c0;
+  background: rgba(5, 12, 18, 0.88);
+  box-shadow: 0 14px 35px rgba(0, 0, 0, 0.38);
+  backdrop-filter: blur(14px);
+  animation: layer-popover-in 130ms ease-out both;
+}
+
+@keyframes layer-popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.layer-popover-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1px 2px 9px;
+  border-bottom: 1px solid rgba(44, 61, 73, 0.72);
+  color: #d6e1e6;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.layer-popover-heading small {
+  display: block;
+  margin-bottom: 3px;
+  color: #60717c;
+  font-size: 6px;
+}
+
+.layer-popover-heading button {
+  width: 25px;
+  height: 25px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  color: #71838d;
+  background: transparent;
+  cursor: pointer;
+}
+
+.scene-layer-list {
+  display: grid;
+  gap: 3px;
+  padding-top: 7px;
+}
+
+.scene-layer-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 29px;
+  gap: 3px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: rgba(10, 20, 27, 0.58);
+}
+
+.scene-layer-row:hover,
+.scene-layer-row.is-locating {
+  border-color: rgba(104, 221, 219, 0.25);
+  background: rgba(104, 221, 219, 0.075);
+}
+
+.scene-layer-row.is-locating {
+  box-shadow: inset 2px 0 var(--cyan), 0 0 13px rgba(104, 221, 219, 0.08);
+}
+
+.scene-layer-locate,
+.scene-layer-visibility {
+  border: 0;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.scene-layer-locate {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  padding: 7px 8px;
+  text-align: left;
+}
+
+.scene-layer-locate > span {
+  min-width: 0;
+  color: #c5d1d7;
+  font-size: 8px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.scene-layer-locate small {
+  display: block;
+  margin-top: 3px;
+  overflow: hidden;
+  color: #61727c;
+  font-size: 6px;
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.scene-layer-locate svg {
+  color: #60757f;
+}
+
+.scene-layer-row.is-locating .scene-layer-locate svg {
+  color: var(--cyan);
+  filter: drop-shadow(0 0 4px rgba(104, 221, 219, 0.75));
+}
+
+.scene-layer-visibility {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: #81939c;
+}
+
+.scene-layer-visibility[aria-pressed="false"] {
+  color: #485863;
+}
+
+.scene-layer-popover > p {
+  margin: 8px 2px 0;
+  color: #52636d;
+  font-size: 6px;
+  line-height: 1.4;
 }
 
 .celestial-callout-frame {
@@ -1111,6 +1293,12 @@ select:focus-visible {
   font-size: 7px;
 }
 
+.metric-feature strong.small-body-class {
+  color: #b6d5d8;
+  font-size: 18px;
+  letter-spacing: 0.11em;
+}
+
 .stat-section {
   margin-top: 18px;
 }
@@ -1486,6 +1674,10 @@ select:focus-visible {
   letter-spacing: 0.05em;
   text-decoration: none;
   text-transform: uppercase;
+}
+
+.source-link-stack .source-link + .source-link {
+  margin-top: 0;
 }
 
 .sun-mark {

@@ -29,11 +29,18 @@ import type { Group, Mesh } from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import {
   AtmosphereShell,
+  AsteroidBeltField,
   GaiaStarField,
   PlanetaryRings,
+  createSmallBodyTexture,
   preparePlanetTexture,
 } from "@/components/solar-system/CelestialVisuals";
 import { planets } from "@/data/planets";
+import {
+  dwarfPlanets,
+  representativeAsteroids,
+  smallBodies,
+} from "@/data/small-bodies";
 import {
   primeMeridianAngle,
   heliocentricPosition,
@@ -41,9 +48,13 @@ import {
   renderPosition,
   visualPoleTiltDeg,
 } from "@/lib/orbital-mechanics";
-import { planetRenderRadius, SUN_DISPLAY_RADIUS } from "@/lib/visual-scales";
+import {
+  planetRenderRadius,
+  smallBodyRenderRadius,
+  SUN_DISPLAY_RADIUS,
+} from "@/lib/visual-scales";
 import { useSimulation } from "@/contexts/SimulationContext";
-import type { Planet, Vector3Tuple } from "@/types/space";
+import type { Planet, SmallBody, Vector3Tuple } from "@/types/space";
 
 const atmosphereByPlanet: Partial<
   Record<Planet["id"], { color: string; strength: number; scale: number }>
@@ -175,11 +186,15 @@ function PlanetMesh({ planet }: { planet: Planet }) {
     showLabels,
     showOrbits,
     getSimulationDate,
+    highlightedObjectId,
+    highlightedGroup,
   } = useSimulation();
   const groupRef = useRef<Group>(null);
   const surfaceRef = useRef<Mesh>(null);
   const [hovered, setHovered] = useState(false);
   const selected = selectedObjectId === planet.id;
+  const highlighted =
+    highlightedObjectId === planet.id || highlightedGroup === "planets";
   const radius = planetRenderRadius(planet.radiusKm);
   const sourceTexture = useTexture(planet.texturePath);
   const texture = useMemo(
@@ -273,8 +288,8 @@ function PlanetMesh({ planet }: { planet: Planet }) {
             <meshStandardMaterial
               map={texture}
               color="#ffffff"
-              emissive={selected || hovered ? planet.accentColor : "#000000"}
-              emissiveIntensity={selected ? 0.032 : hovered ? 0.018 : 0}
+              emissive={selected || hovered || highlighted ? planet.accentColor : "#000000"}
+              emissiveIntensity={highlighted ? 0.14 : selected ? 0.045 : hovered ? 0.025 : 0}
               roughness={planet.category === "terrestrial" ? 0.76 : 0.88}
               metalness={0}
             />
@@ -298,6 +313,167 @@ function PlanetMesh({ planet }: { planet: Planet }) {
         <SciFiCallout
           text={planet.name}
           accent={planet.accentColor}
+          visible={showLabels && selected}
+        />
+      </group>
+    </>
+  );
+}
+
+function SmallBodyMesh({ body }: { body: SmallBody }) {
+  const {
+    date,
+    orbitSpacing,
+    selectedObjectId,
+    selectObject,
+    focusObject,
+    showLabels,
+    showOrbits,
+    getSimulationDate,
+    highlightedObjectId,
+    highlightedGroup,
+  } = useSimulation();
+  const groupRef = useRef<Group>(null);
+  const surfaceRef = useRef<Mesh>(null);
+  const [hovered, setHovered] = useState(false);
+  const selected = selectedObjectId === body.id;
+  const groupName = body.kind === "dwarf-planet"
+    ? "dwarf-planets"
+    : "representative-asteroids";
+  const highlighted =
+    highlightedObjectId === body.id || highlightedGroup === groupName;
+  const radius = smallBodyRenderRadius(body.radiusKm);
+  const texture = useMemo(
+    () => createSmallBodyTexture(body.texturePalette, body.textureSeed),
+    [body.texturePalette, body.textureSeed],
+  );
+  useEffect(() => () => texture.dispose(), [texture]);
+
+  const position = useMemo(
+    () => renderPosition(heliocentricPosition(body.elements, date), orbitSpacing),
+    [body.elements, date, orbitSpacing],
+  );
+  const path = useMemo(
+    () =>
+      orbitPath(body.elements, date, body.kind === "dwarf-planet" ? 128 : 96).map(
+        (point) => renderPosition(point, orbitSpacing),
+      ),
+    [body.elements, body.kind, date, orbitSpacing],
+  );
+  const rotationAngle = useMemo(
+    () => primeMeridianAngle(body.rotation, date),
+    [body.rotation, date],
+  );
+
+  useFrame(() => {
+    const currentDate = getSimulationDate();
+    if (groupRef.current) {
+      groupRef.current.position.set(
+        ...renderPosition(
+          heliocentricPosition(body.elements, currentDate),
+          orbitSpacing,
+        ),
+      );
+    }
+    if (surfaceRef.current) {
+      surfaceRef.current.rotation.y = primeMeridianAngle(
+        body.rotation,
+        currentDate,
+      );
+    }
+  });
+
+  const reticleExtent = Math.max(0.48, radius * 1.7);
+
+  return (
+    <>
+      {showOrbits && (
+        <Line
+          points={path}
+          color={selected || highlighted ? body.accentColor : "#647986"}
+          lineWidth={selected || highlighted ? 1.1 : 0.48}
+          transparent
+          opacity={selected || highlighted ? 0.82 : 0.34}
+          raycast={() => null}
+        />
+      )}
+      <group
+        ref={groupRef}
+        position={position}
+        onClick={(event) => {
+          event.stopPropagation();
+          selectObject(body.id);
+        }}
+        onDoubleClick={(event) => {
+          event.stopPropagation();
+          focusObject(body.id);
+        }}
+        onPointerEnter={(event) => {
+          event.stopPropagation();
+          setHovered(true);
+          document.body.style.cursor = "pointer";
+        }}
+        onPointerLeave={() => {
+          setHovered(false);
+          document.body.style.cursor = "default";
+        }}
+      >
+        {selected && <SelectionReticle extent={reticleExtent} />}
+        <group
+          rotation={[
+            0,
+            0,
+            MathUtils.degToRad(visualPoleTiltDeg(body.axialTiltDeg)),
+          ]}
+        >
+          <mesh
+            ref={surfaceRef}
+            rotation={[0, rotationAngle, 0]}
+            scale={body.shapeScale ?? [1, 1, 1]}
+          >
+            {body.kind === "asteroid" ? (
+              <icosahedronGeometry args={[radius, 3]} />
+            ) : (
+              <sphereGeometry args={[radius, 32, 24]} />
+            )}
+            <meshStandardMaterial
+              map={texture}
+              color="#ffffff"
+              emissive={
+                selected || hovered || highlighted ? body.accentColor : "#000000"
+              }
+              emissiveIntensity={
+                highlighted ? 0.2 : selected ? 0.055 : hovered ? 0.03 : 0
+              }
+              roughness={0.94}
+              metalness={0}
+            />
+          </mesh>
+          {body.id === "haumea" && (
+            <mesh rotation={[-Math.PI / 2, 0, 0]} raycast={() => null}>
+              <ringGeometry args={[radius * 1.75, radius * 1.84, 72]} />
+              <meshBasicMaterial
+                color="#b9c6ce"
+                transparent
+                opacity={0.42}
+                side={2}
+                depthWrite={false}
+              />
+            </mesh>
+          )}
+        </group>
+        <mesh>
+          <sphereGeometry args={[Math.max(radius * 1.32, 0.34), 10, 8]} />
+          <meshBasicMaterial
+            transparent
+            opacity={0}
+            depthWrite={false}
+            colorWrite={false}
+          />
+        </mesh>
+        <SciFiCallout
+          text={body.name}
+          accent={body.accentColor}
           visible={showLabels && selected}
         />
       </group>
@@ -429,15 +605,17 @@ function CameraRig({
   }, [cancelTransitionRef]);
 
   const focusedPlanet = planets.find((planet) => planet.id === focusedObjectId);
+  const focusedSmallBody = smallBodies.find((body) => body.id === focusedObjectId);
+  const focusedOrbitingBody = focusedPlanet ?? focusedSmallBody;
   const renderedPosition = useMemo<Vector3Tuple>(
     () =>
-      focusedPlanet
+      focusedOrbitingBody
         ? renderPosition(
-            heliocentricPosition(focusedPlanet.elements, date),
+            heliocentricPosition(focusedOrbitingBody.elements, date),
             orbitSpacing,
           )
         : [0, 0, 0],
-    [date, focusedPlanet, orbitSpacing],
+    [date, focusedOrbitingBody, orbitSpacing],
   );
 
   useEffect(() => {
@@ -453,20 +631,22 @@ function CameraRig({
     previousTarget.current.copy(targetPosition.current);
     const visualRadius = focusedPlanet
       ? planetRenderRadius(focusedPlanet.radiusKm)
-      : SUN_RENDER_RADIUS;
+      : focusedSmallBody
+        ? smallBodyRenderRadius(focusedSmallBody.radiusKm)
+        : SUN_RENDER_RADIUS;
     const distance = Math.max(0.35, visualRadius * 5.5);
     focusOffset.current.set(distance, distance * 0.58, distance);
     cameraDestination.current.copy(targetPosition.current).add(focusOffset.current);
     isTransitioning.current = true;
-  }, [focusRevision, focusedObjectId, focusedPlanet]);
+  }, [focusRevision, focusedObjectId, focusedPlanet, focusedSmallBody]);
 
   useFrame(() => {
     if (!focusedObjectId || !controls.current) return;
 
-    if (focusedPlanet) {
+    if (focusedOrbitingBody) {
       targetPosition.current.set(
         ...renderPosition(
-          heliocentricPosition(focusedPlanet.elements, getSimulationDate()),
+          heliocentricPosition(focusedOrbitingBody.elements, getSimulationDate()),
           orbitSpacing,
         ),
       );
@@ -564,23 +744,45 @@ function SceneContents() {
     x: number;
     y: number;
   } | null>(null);
-  const { clearSelection } = useSimulation();
+  const {
+    clearSelection,
+    sceneVisibility,
+    highlightedGroup,
+    getSimulationDate,
+    orbitSpacing,
+  } = useSimulation();
 
   return (
     <>
       <color attach="background" args={["#010409"]} />
-      <fog attach="fog" args={["#010409", 92, 265]} />
-      <ambientLight intensity={0.018} />
+      <fog attach="fog" args={["#010409", 145, 330]} />
+      <ambientLight color="#9db4c2" intensity={0.11} />
       <Suspense fallback={null}>
         <DeepSpaceBackdrop />
       </Suspense>
       <GaiaStarField />
       <Sun />
       <Suspense fallback={null}>
-        {planets.map((planet) => (
-          <PlanetMesh key={planet.id} planet={planet} />
-        ))}
+        {sceneVisibility.planets &&
+          planets.map((planet) => (
+            <PlanetMesh key={planet.id} planet={planet} />
+          ))}
+        {sceneVisibility["dwarf-planets"] &&
+          dwarfPlanets.map((body) => (
+            <SmallBodyMesh key={body.id} body={body} />
+          ))}
+        {sceneVisibility["representative-asteroids"] &&
+          representativeAsteroids.map((body) => (
+            <SmallBodyMesh key={body.id} body={body} />
+          ))}
       </Suspense>
+      {sceneVisibility["asteroid-belt"] && (
+        <AsteroidBeltField
+          getSimulationDate={getSimulationDate}
+          orbitSpacing={orbitSpacing}
+          highlighted={highlightedGroup === "asteroid-belt"}
+        />
+      )}
       <OrbitControls
         ref={controlsRef}
         makeDefault
@@ -632,7 +834,7 @@ function SceneContents() {
           emptyPointerStart.current = null;
         }}
       >
-        <sphereGeometry args={[290, 16, 12]} />
+        <sphereGeometry args={[340, 16, 12]} />
         <meshBasicMaterial transparent opacity={0} side={BackSide} depthWrite={false} />
       </mesh>
     </>

@@ -14,3 +14,11 @@ export function planetRenderRadius(radiusKm: number) {
     Math.pow(radiusKm / EARTH_REFERENCE_RADIUS_KM, DISPLAY_RADIUS_EXPONENT)
   );
 }
+
+/** Small bodies use a slightly stronger floor so they remain selectable. */
+export function smallBodyRenderRadius(radiusKm: number) {
+  return Math.max(
+    0.24,
+    0.46 * Math.pow(radiusKm / 1_188.3, 0.38),
+  );
+}

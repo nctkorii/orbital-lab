@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { BookOpen, CircleHelp, FlaskConical, Github, Menu, Orbit } from "lucide-react";
-import { SimulationProvider, useSimulation } from "@/contexts/SimulationContext";
+import { SimulationProvider } from "@/contexts/SimulationContext";
 import {
   ObjectBrowser,
   SelectedObjectInspector,
@@ -24,8 +24,6 @@ const SolarScene = dynamic(
 );
 
 function SolarSystemWorkspace() {
-  const { selectedObjectId } = useSimulation();
-
   return (
     <main className="space-lab">
         <header className="app-header">
@@ -83,10 +81,7 @@ function SolarSystemWorkspace() {
           </div>
         </header>
 
-        <div
-          className={`workspace${selectedObjectId ? " has-inspector" : ""}`}
-          id="workspace"
-        >
+        <div className="workspace has-inspector" id="workspace">
           <ObjectBrowser />
           <section className="scene-workspace" aria-label="Interactive 3D solar system">
             <div className="scene-canvas">

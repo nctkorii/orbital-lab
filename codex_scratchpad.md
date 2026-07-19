@@ -1,5 +1,12 @@
 ## Session Log
 
+- 2026-07-18 22:18 EDT — Dwarf worlds, main belt, and scene-layer controls
+  - Changed: Added five NASA-recognized dwarf planets, JPL SBDB epoch/mean-motion propagation, Vesta/Pallas/Hygiea, a 1,400-point single-draw-call asteroid belt with Kirkwood gaps, procedural wrapped small-body surfaces, selectable inspectors, category visibility/locate controls, a persistent empty inspector, Space playback, more chronological rates, and brighter ambient fill.
+  - Mistakes/corrections: Two source-contract tests still encoded the retired disappearing-inspector and three-rate requirements; updated them to assert the new behavior and added small-body/belt coverage.
+  - Worked: One GPU belt draw call, demand rendering, generated low-memory textures, and retained visibility scaling kept the feature scoped; lint and all seven tests pass.
+  - Didn't work: Legacy tests failed once because their expected UI/rate contracts were intentionally superseded.
+  - Next-time rule: When a request explicitly changes an interaction contract, update its source-level regression assertion in the same patch as the implementation.
+
 - 2026-07-18 20:37 EDT — Removed all solar ray graphics
   - Changed: Removed the full `SunRays` billboard, vertex/fragment shaders, additive-blending imports, scene insertion, scientific-asset description, and positive regression assertions; restored the Sun scene exactly to its clean pre-ray source while preserving larger planet radii and calendar playback.
   - Mistakes/corrections: The first rollback stopped at the subtler yellow-ray version. The user's screenshot clarified that "original" meant no yellow radial lines or separate solar glare layer at all.
@@ -203,6 +210,7 @@
 
 ## Mistakes & Corrections
 
+- [tests] When a new requirement intentionally supersedes a UI or rate contract, revise the matching regression assertion alongside the implementation rather than treating the expected failure as a product defect.
 - [scope] "Keep reverting" was clarified to mean remove the entire Sun-ray/glare feature, including the earlier yellow single-plane lines; do not stop at the immediately preceding visual revision when the screenshot identifies an older clean target.
 - [scope] When the user rejects the latest visual revision and asks to revert, restore the exact immediately preceding published state unless they identify an older target.
 - [scope] The prior 1-day/sec playback ceiling is superseded: expose 24-hours/sec, 6-calendar-months/sec, and 1-calendar-year/sec while keeping orientation derived from the absolute simulation date.
@@ -239,6 +247,8 @@
 
 ## What Worked / What Didn’t
 
+- A representative main belt can read densely while remaining cheap: one shader point draw call, deterministic orbital elements, and explicit Kirkwood gaps are enough without thousands of meshes.
+- Rewinding JPL SBDB epoch mean longitude to J2000 preserves the existing absolute-date Kepler pipeline while keeping the source solution epoch and mean motion explicit.
 - The solar-ray billboard was lightweight but visually rejected; the accepted Sun treatment is the clean granular sphere with no separate ray or glare layer.
 - Calendar-month interpolation preserves exact UTC month boundaries, leap-day clamping, and absolute-date planet orientation at every playback rate.
 - A NASA SVS Milky Way-only equirectangular background sampled by view direction supplies real galactic structure without world-space enclosure parallax.
@@ -266,6 +276,9 @@
 - A transparent back-facing scene sphere plus a primary-button movement threshold turns intentional empty-space clicks into deselection without reacting to camera drags.
 ## User Preferences
 
+- Keep the right inspector column present after de-selection but visually empty until another object is selected.
+- Provide a compact translucent top-right scene-layer menu for independent category visibility and three-second locating pulses.
+- Use Space as a play/pause shortcut and offer chronological rate choices from hours through calendar years.
 - Do not render yellow radial lines or any separate ray/glare billboard around the Sun; keep the original clean solar surface.
 - After rejecting a visual revision, prefer a complete rollback to the prior working version over another unsolicited tuning pass.
 - Timeline playback should offer 24 hours/sec, 6 months/sec, and one full calendar year/sec; calendar-scale options should respect real month/year boundaries.
@@ -293,6 +306,8 @@
 
 ## Repo-Specific Conventions
 
+- Store dwarf-planet and representative-asteroid physical/orbital data in `data/small-bodies.ts`; use JPL SBDB epoch elements and label the browser propagation as a lightweight two-body model.
+- Render the representative asteroid belt through one `AsteroidBeltField` point draw call; do not replace it with per-rock React/Three meshes.
 - Do not add `SunRays`, radial-line billboards, or additive solar-glare planes; the Sun should render through `SunSurface` only.
 - Use calendar-aware interpolation for month/year playback rates; planet orientation must still be evaluated from the resulting absolute simulation timestamp.
 - Keep the Explore scene free of `gridHelper`; add any future grid within Simulate-specific scene state instead.
