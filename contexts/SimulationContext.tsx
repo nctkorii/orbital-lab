@@ -42,6 +42,7 @@ type SimulationContextValue = {
   advanceSimulation: (elapsedSeconds: number) => void;
   setDate: (date: Date) => void;
   selectObject: (id: CelestialObjectId) => void;
+  selectObjectFromBrowser: (id: CelestialObjectId) => void;
   clearSelection: () => void;
   setIsPlaying: (playing: boolean) => void;
   setSimulationRate: (rate: SimulationRateId) => void;
@@ -230,10 +231,19 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
 
   const selectObject = useCallback((id: CelestialObjectId) => {
     revealObjectGroup(id);
-    flashObject(id);
     setSelectedObjectId(id);
     setFocusedObjectId((current) => (current === id ? current : null));
-  }, [flashObject, revealObjectGroup]);
+  }, [revealObjectGroup]);
+
+  const selectObjectFromBrowser = useCallback(
+    (id: CelestialObjectId) => {
+      revealObjectGroup(id);
+      flashObject(id);
+      setSelectedObjectId(id);
+      setFocusedObjectId((current) => (current === id ? current : null));
+    },
+    [flashObject, revealObjectGroup],
+  );
 
   const clearSelection = useCallback(() => {
     setSelectedObjectId(null);
@@ -242,11 +252,10 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
 
   const focusObject = useCallback((id: CelestialObjectId) => {
     revealObjectGroup(id);
-    flashObject(id);
     setSelectedObjectId(id);
     setFocusedObjectId(id);
     setFocusRevision((revision) => revision + 1);
-  }, [flashObject, revealObjectGroup]);
+  }, [revealObjectGroup]);
 
   const highlightGroup = useCallback((group: SceneObjectGroup) => {
     if (groupHighlightTimer.current !== null) {
@@ -359,6 +368,7 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
       advanceSimulation,
       setDate: setSimulationDate,
       selectObject,
+      selectObjectFromBrowser,
       clearSelection,
       setIsPlaying,
       setSimulationRate,
@@ -394,6 +404,7 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
       highlightGroup,
       requestFocus,
       selectObject,
+      selectObjectFromBrowser,
       clearSelection,
       focusObject,
       jumpDays,

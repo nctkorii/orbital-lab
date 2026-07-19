@@ -1,5 +1,12 @@
 ## Session Log
 
+- 2026-07-18 22:15 EDT — Small-body lighting and close-belt visibility fix
+  - Changed: Corrected double color-space conversion in generated small-body textures; added restrained texture-preserving nightside fill, retuned Sun falloff, enlarged the small-body visibility curve, made belt points grow modestly at close camera distance, and changed locating pulses to start dark and run only from Object Browser selection.
+  - Mistakes/corrections: The original selection API fired the three-second glow for direct scene clicks and focus actions; the user clarified that only Object Browser selection may trigger the individual-object pulse.
+  - Worked: Fixing sRGB encoding addressed the actual dwarf-surface darkness; distance-aware point sizing fixed close belt disappearance without adding meshes or another shading mode; lint and all eight tests pass.
+  - Didn't work: Treating the unlit belt as a Sun-lighting issue would not have changed it, because its shader never samples scene lights.
+  - Next-time rule: Diagnose whether a dark element is lit geometry, an emissive texture, or an unlit shader before changing global lighting.
+
 - 2026-07-18 22:18 EDT — Dwarf worlds, main belt, and scene-layer controls
   - Changed: Added five NASA-recognized dwarf planets, JPL SBDB epoch/mean-motion propagation, Vesta/Pallas/Hygiea, a 1,400-point single-draw-call asteroid belt with Kirkwood gaps, procedural wrapped small-body surfaces, selectable inspectors, category visibility/locate controls, a persistent empty inspector, Space playback, more chronological rates, and brighter ambient fill.
   - Mistakes/corrections: Two source-contract tests still encoded the retired disappearing-inspector and three-rate requirements; updated them to assert the new behavior and added small-body/belt coverage.
@@ -210,6 +217,8 @@
 
 ## Mistakes & Corrections
 
+- [assumption] `THREE.Color` values are linear; before writing them into an sRGB-tagged `DataTexture`, encode them back to sRGB or the renderer will decode twice and make generated surfaces too dark.
+- [scope] The three-second object glow must be triggered only by an Object Browser row click; direct scene selection, double-click focus, and the Focus camera button must not start it.
 - [tests] When a new requirement intentionally supersedes a UI or rate contract, revise the matching regression assertion alongside the implementation rather than treating the expected failure as a product defect.
 - [scope] "Keep reverting" was clarified to mean remove the entire Sun-ray/glare feature, including the earlier yellow single-plane lines; do not stop at the immediately preceding visual revision when the screenshot identifies an older clean target.
 - [scope] When the user rejects the latest visual revision and asks to revert, restore the exact immediately preceding published state unless they identify an older target.
@@ -247,6 +256,8 @@
 
 ## What Worked / What Didn’t
 
+- Distance-aware shader point size keeps the representative belt visible both in the overview and at close range without increasing draw calls.
+- A low emissive-map floor preserves texture detail on nightsides while leaving the Sun-driven terminator and directional shading intact.
 - A representative main belt can read densely while remaining cheap: one shader point draw call, deterministic orbital elements, and explicit Kirkwood gaps are enough without thousands of meshes.
 - Rewinding JPL SBDB epoch mean longitude to J2000 preserves the existing absolute-date Kepler pipeline while keeping the source solution epoch and mean motion explicit.
 - The solar-ray billboard was lightweight but visually rejected; the accepted Sun treatment is the clean granular sphere with no separate ray or glare layer.
@@ -276,6 +287,8 @@
 - A transparent back-facing scene sphere plus a primary-button movement threshold turns intentional empty-space clicks into deselection without reacting to camera drags.
 ## User Preferences
 
+- Fix the primary realistic-lighting view before adding a Blender-style unshaded mode; add a separate shading mode only if the corrected view still cannot keep bodies readable.
+- Trigger the three-second dark-to-bright locating glow only from the Object Browser; ordinary 3D scene selection should immediately show only the persistent selection reticle.
 - Keep the right inspector column present after de-selection but visually empty until another object is selected.
 - Provide a compact translucent top-right scene-layer menu for independent category visibility and three-second locating pulses.
 - Use Space as a play/pause shortcut and offer chronological rate choices from hours through calendar years.
@@ -306,6 +319,7 @@
 
 ## Repo-Specific Conventions
 
+- Generated small-body `DataTexture` bytes must be sRGB-encoded before applying `SRGBColorSpace`; retain a regression check for this conversion.
 - Store dwarf-planet and representative-asteroid physical/orbital data in `data/small-bodies.ts`; use JPL SBDB epoch elements and label the browser propagation as a lightweight two-body model.
 - Render the representative asteroid belt through one `AsteroidBeltField` point draw call; do not replace it with per-rock React/Three meshes.
 - Do not add `SunRays`, radial-line billboards, or additive solar-glare planes; the Sun should render through `SunSurface` only.

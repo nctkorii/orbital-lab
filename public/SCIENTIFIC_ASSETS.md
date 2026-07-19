@@ -91,7 +91,7 @@ uses a documented monotonic power curve for planet radii so Mercury and the
 other terrestrial worlds remain visible while the correct smallest-to-largest
 order is preserved. Earth is rendered at 0.66 scene units and the curve uses a
 0.42 exponent, intentionally enlarging small worlds more than the gas giants.
-Minor bodies use a separate monotonic curve with a 0.24-unit selection floor.
+Minor bodies use a separate monotonic curve with a 0.34-unit selection floor.
 The Sun uses a separate reduced overview radius, and orbital distance uses a
 power compression. The 3D overview is therefore an educational visibility
 scale, not a true diameter-and-distance scale.

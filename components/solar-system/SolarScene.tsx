@@ -25,7 +25,7 @@ import {
   SRGBColorSpace,
   Vector3,
 } from "three";
-import type { Group, Mesh } from "three";
+import type { Group, Mesh, MeshStandardMaterial } from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import {
   AtmosphereShell,
@@ -177,6 +177,7 @@ function SelectionReticle({ extent }: { extent: number }) {
 }
 
 function PlanetMesh({ planet }: { planet: Planet }) {
+  const invalidate = useThree((state) => state.invalidate);
   const {
     date,
     orbitSpacing,
@@ -191,6 +192,8 @@ function PlanetMesh({ planet }: { planet: Planet }) {
   } = useSimulation();
   const groupRef = useRef<Group>(null);
   const surfaceRef = useRef<Mesh>(null);
+  const materialRef = useRef<MeshStandardMaterial>(null);
+  const highlightStartedAt = useRef(0);
   const [hovered, setHovered] = useState(false);
   const selected = selectedObjectId === planet.id;
   const highlighted =
@@ -202,6 +205,12 @@ function PlanetMesh({ planet }: { planet: Planet }) {
     [sourceTexture],
   );
   const atmosphere = atmosphereByPlanet[planet.id];
+
+  useEffect(() => {
+    if (!highlighted) return;
+    highlightStartedAt.current = performance.now();
+    invalidate();
+  }, [highlighted, invalidate]);
 
   const position = useMemo(
     () => renderPosition(heliocentricPosition(planet.elements, date), orbitSpacing),
@@ -234,6 +243,25 @@ function PlanetMesh({ planet }: { planet: Planet }) {
         planet.rotation,
         currentDate,
       );
+    }
+    if (materialRef.current) {
+      const pulse = highlighted
+        ? 0.5 -
+          0.5 *
+            Math.cos(
+              ((performance.now() - highlightStartedAt.current) / 1050) *
+                Math.PI *
+                2,
+            )
+        : 0;
+      materialRef.current.emissiveIntensity = highlighted
+        ? 0.08 + pulse * 0.34
+        : selected
+          ? 0.1
+          : hovered
+            ? 0.12
+            : 0.065;
+      if (highlighted) invalidate();
     }
   });
 
@@ -286,10 +314,12 @@ function PlanetMesh({ planet }: { planet: Planet }) {
           <mesh ref={surfaceRef} rotation={[0, rotationAngle, 0]}>
             <sphereGeometry args={[radius, 40, 32]} />
             <meshStandardMaterial
+              ref={materialRef}
               map={texture}
               color="#ffffff"
-              emissive={selected || hovered || highlighted ? planet.accentColor : "#000000"}
-              emissiveIntensity={highlighted ? 0.14 : selected ? 0.045 : hovered ? 0.025 : 0}
+              emissiveMap={texture}
+              emissive={highlighted ? planet.accentColor : "#b8c7cf"}
+              emissiveIntensity={highlighted ? 0.08 : selected ? 0.1 : hovered ? 0.12 : 0.065}
               roughness={planet.category === "terrestrial" ? 0.76 : 0.88}
               metalness={0}
             />
@@ -321,6 +351,7 @@ function PlanetMesh({ planet }: { planet: Planet }) {
 }
 
 function SmallBodyMesh({ body }: { body: SmallBody }) {
+  const invalidate = useThree((state) => state.invalidate);
   const {
     date,
     orbitSpacing,
@@ -335,6 +366,8 @@ function SmallBodyMesh({ body }: { body: SmallBody }) {
   } = useSimulation();
   const groupRef = useRef<Group>(null);
   const surfaceRef = useRef<Mesh>(null);
+  const materialRef = useRef<MeshStandardMaterial>(null);
+  const highlightStartedAt = useRef(0);
   const [hovered, setHovered] = useState(false);
   const selected = selectedObjectId === body.id;
   const groupName = body.kind === "dwarf-planet"
@@ -348,6 +381,11 @@ function SmallBodyMesh({ body }: { body: SmallBody }) {
     [body.texturePalette, body.textureSeed],
   );
   useEffect(() => () => texture.dispose(), [texture]);
+  useEffect(() => {
+    if (!highlighted) return;
+    highlightStartedAt.current = performance.now();
+    invalidate();
+  }, [highlighted, invalidate]);
 
   const position = useMemo(
     () => renderPosition(heliocentricPosition(body.elements, date), orbitSpacing),
@@ -380,6 +418,25 @@ function SmallBodyMesh({ body }: { body: SmallBody }) {
         body.rotation,
         currentDate,
       );
+    }
+    if (materialRef.current) {
+      const pulse = highlighted
+        ? 0.5 -
+          0.5 *
+            Math.cos(
+              ((performance.now() - highlightStartedAt.current) / 1050) *
+                Math.PI *
+                2,
+            )
+        : 0;
+      materialRef.current.emissiveIntensity = highlighted
+        ? 0.12 + pulse * 0.42
+        : selected
+          ? 0.15
+          : hovered
+            ? 0.18
+            : 0.11;
+      if (highlighted) invalidate();
     }
   });
 
@@ -437,14 +494,12 @@ function SmallBodyMesh({ body }: { body: SmallBody }) {
               <sphereGeometry args={[radius, 32, 24]} />
             )}
             <meshStandardMaterial
+              ref={materialRef}
               map={texture}
               color="#ffffff"
-              emissive={
-                selected || hovered || highlighted ? body.accentColor : "#000000"
-              }
-              emissiveIntensity={
-                highlighted ? 0.2 : selected ? 0.055 : hovered ? 0.03 : 0
-              }
+              emissiveMap={texture}
+              emissive={highlighted ? body.accentColor : "#c4d1d6"}
+              emissiveIntensity={highlighted ? 0.12 : selected ? 0.15 : hovered ? 0.18 : 0.11}
               roughness={0.94}
               metalness={0}
             />
@@ -559,7 +614,7 @@ function Sun() {
         document.body.style.cursor = "default";
       }}
     >
-      <pointLight color="#fff0c0" intensity={920} distance={190} decay={2} />
+      <pointLight color="#fff0c0" intensity={1300} distance={260} decay={1.7} />
       {selected && <SelectionReticle extent={SUN_RENDER_RADIUS * 1.28} />}
       <SunSurface />
       <SciFiCallout
@@ -756,7 +811,7 @@ function SceneContents() {
     <>
       <color attach="background" args={["#010409"]} />
       <fog attach="fog" args={["#010409", 145, 330]} />
-      <ambientLight color="#9db4c2" intensity={0.11} />
+      <ambientLight color="#9db4c2" intensity={0.22} />
       <Suspense fallback={null}>
         <DeepSpaceBackdrop />
       </Suspense>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import {
   AdditiveBlending,
   BackSide,
@@ -93,6 +93,10 @@ export function createSmallBodyTexture(
       const color = colors[lowerIndex]
         .clone()
         .lerp(colors[Math.min(lowerIndex + 1, colors.length - 1)], mixAmount);
+      // THREE.Color stores values in the linear working space. DataTexture is
+      // tagged sRGB, so encode the bytes back to sRGB before upload; otherwise
+      // the renderer decodes them a second time and the surface becomes dark.
+      color.convertLinearToSRGB();
       const index = (y * width + x) * 4;
       data[index] = Math.round(color.r * 255);
       data[index + 1] = Math.round(color.g * 255);
@@ -432,7 +436,13 @@ const beltVertexShader = /* glsl */ `
     vec3 renderedPosition = positionAU * (renderedDistance / distanceAU);
     vec4 viewPosition = modelViewMatrix * vec4(renderedPosition, 1.0);
     gl_Position = projectionMatrix * viewPosition;
-    gl_PointSize = aOrbitB.z * (1.0 + uHighlight * 0.8);
+    float distanceToCamera = max(length(viewPosition.xyz), 1.0);
+    float proximityScale = clamp(58.0 / distanceToCamera, 0.92, 3.2);
+    gl_PointSize = clamp(
+      aOrbitB.z * proximityScale * (1.0 + uHighlight * 0.7),
+      1.35,
+      5.8
+    );
     vShade = aOrbitB.w;
     vHighlight = uHighlight;
   }
@@ -445,8 +455,8 @@ const beltFragmentShader = /* glsl */ `
   void main() {
     float radius = length(gl_PointCoord - vec2(0.5)) * 2.0;
     if (radius > 1.0) discard;
-    float alpha = (1.0 - smoothstep(0.35, 1.0, radius)) * (0.38 + vHighlight * 0.45);
-    vec3 rock = mix(vec3(0.34, 0.32, 0.29), vec3(0.72, 0.67, 0.58), vShade);
+    float alpha = (1.0 - smoothstep(0.32, 1.0, radius)) * (0.58 + vHighlight * 0.36);
+    vec3 rock = mix(vec3(0.46, 0.43, 0.38), vec3(0.82, 0.76, 0.66), vShade);
     vec3 color = mix(rock, vec3(0.40, 0.94, 0.92), vHighlight * 0.65);
     gl_FragColor = vec4(color, alpha);
   }
@@ -494,6 +504,8 @@ export function AsteroidBeltField({
   highlighted: boolean;
 }) {
   const materialRef = useRef<ShaderMaterial>(null);
+  const highlightStartedAt = useRef(0);
+  const invalidate = useThree((state) => state.invalidate);
   const buffers = useMemo(() => buildAsteroidBelt(), []);
   const uniforms = useMemo(
     () => ({
@@ -508,10 +520,30 @@ export function AsteroidBeltField({
     [getSimulationDate, highlighted, orbitSpacing],
   );
 
+  useEffect(() => {
+    if (!highlighted) return;
+    highlightStartedAt.current = performance.now();
+    invalidate();
+  }, [highlighted, invalidate]);
+
   useFrame(() => {
     if (!materialRef.current) return;
     materialRef.current.uniforms.uDaysSinceJ2000.value =
       (getSimulationDate().getTime() - Date.UTC(2000, 0, 1, 12)) / 86_400_000;
+    if (highlighted) {
+      const pulse =
+        0.5 -
+        0.5 *
+          Math.cos(
+            ((performance.now() - highlightStartedAt.current) / 1050) *
+              Math.PI *
+              2,
+          );
+      materialRef.current.uniforms.uHighlight.value = 0.2 + pulse * 0.8;
+      invalidate();
+    } else {
+      materialRef.current.uniforms.uHighlight.value = 0;
+    }
   });
 
   return (

@@ -15,10 +15,10 @@ export function planetRenderRadius(radiusKm: number) {
   );
 }
 
-/** Small bodies use a slightly stronger floor so they remain selectable. */
+/** Small bodies use a stronger floor so they remain visible and selectable. */
 export function smallBodyRenderRadius(radiusKm: number) {
   return Math.max(
-    0.24,
-    0.46 * Math.pow(radiusKm / 1_188.3, 0.38),
+    0.34,
+    0.62 * Math.pow(radiusKm / 1_188.3, 0.32),
   );
 }

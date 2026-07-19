@@ -330,3 +330,51 @@ test("adds source-backed dwarf planets, major asteroids, and an optimized belt",
   assert.match(panels, /setSceneGroupVisible/);
   assert.match(panels, /highlightGroup/);
 });
+
+test("keeps small bodies visible and scopes the locating pulse to the browser", async () => {
+  const [context, panels, scene, visuals, scales] = await Promise.all([
+    readFile(
+      new URL("../contexts/SimulationContext.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../components/solar-system/WorkspacePanels.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../components/solar-system/SolarScene.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../components/solar-system/CelestialVisuals.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(new URL("../lib/visual-scales.ts", import.meta.url), "utf8"),
+  ]);
+
+  const sceneSelectStart = context.indexOf("const selectObject = useCallback");
+  const browserSelectStart = context.indexOf(
+    "const selectObjectFromBrowser = useCallback",
+  );
+  const browserSelectEnd = context.indexOf(
+    "const clearSelection = useCallback",
+    browserSelectStart,
+  );
+  assert.doesNotMatch(
+    context.slice(sceneSelectStart, browserSelectStart),
+    /flashObject/,
+  );
+  assert.match(
+    context.slice(browserSelectStart, browserSelectEnd),
+    /flashObject\(id\)/,
+  );
+  assert.match(panels, /onClick=\{\(\) => selectObjectFromBrowser\(/);
+  assert.match(scene, /emissiveMap=\{texture\}/);
+  assert.match(scene, /ambientLight color="#9db4c2" intensity=\{0\.22\}/);
+  assert.match(scene, /performance\.now\(\) - highlightStartedAt\.current/);
+  assert.match(visuals, /convertLinearToSRGB\(\)/);
+  assert.match(visuals, /float proximityScale = clamp\(58\.0 \/ distanceToCamera/);
+  assert.match(visuals, /1\.35,[\s\S]*?5\.8/);
+  assert.match(scales, /Math\.max\([\s\S]*?0\.34/);
+  assert.match(scales, /0\.62 \* Math\.pow/);
+});

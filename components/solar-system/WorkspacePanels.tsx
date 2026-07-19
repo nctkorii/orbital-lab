@@ -59,7 +59,8 @@ const categoryLabels = {
 } as const;
 
 export function ObjectBrowser() {
-  const { selectedObjectId, selectObject, focusObject } = useSimulation();
+  const { selectedObjectId, selectObjectFromBrowser, focusObject } =
+    useSimulation();
   const [query, setQuery] = useState("");
   const normalizedQuery = query.trim().toLowerCase();
   const filteredPlanets = planets.filter((planet) =>
@@ -106,7 +107,7 @@ export function ObjectBrowser() {
               <button
                 type="button"
                 className={`object-row${selectedObjectId === "sun" ? " is-selected" : ""}`}
-                onClick={() => selectObject("sun")}
+                onClick={() => selectObjectFromBrowser("sun")}
                 onDoubleClick={() => focusObject("sun")}
                 aria-pressed={selectedObjectId === "sun"}
               >
@@ -146,7 +147,7 @@ export function ObjectBrowser() {
                       key={planet.id}
                       type="button"
                       className={`object-row${selected ? " is-selected" : ""}`}
-                      onClick={() => selectObject(planet.id)}
+                      onClick={() => selectObjectFromBrowser(planet.id)}
                       onDoubleClick={() => focusObject(planet.id)}
                       aria-pressed={selected}
                     >
@@ -172,14 +173,14 @@ export function ObjectBrowser() {
           title="Dwarf planets"
           bodies={filteredDwarfPlanets}
           selectedObjectId={selectedObjectId}
-          selectObject={selectObject}
+          selectObjectFromBrowser={selectObjectFromBrowser}
           focusObject={focusObject}
         />
         <SmallBodyBrowserGroup
           title="Major asteroids"
           bodies={filteredAsteroids}
           selectedObjectId={selectedObjectId}
-          selectObject={selectObject}
+          selectObjectFromBrowser={selectObjectFromBrowser}
           focusObject={focusObject}
         />
       </div>
@@ -211,13 +212,13 @@ function SmallBodyBrowserGroup({
   title,
   bodies,
   selectedObjectId,
-  selectObject,
+  selectObjectFromBrowser,
   focusObject,
 }: {
   title: string;
   bodies: SmallBody[];
   selectedObjectId: CelestialObjectId | null;
-  selectObject: (id: CelestialObjectId) => void;
+  selectObjectFromBrowser: (id: CelestialObjectId) => void;
   focusObject: (id: CelestialObjectId) => void;
 }) {
   if (!bodies.length) return null;
@@ -237,7 +238,7 @@ function SmallBodyBrowserGroup({
               key={body.id}
               type="button"
               className={`object-row${selected ? " is-selected" : ""}`}
-              onClick={() => selectObject(body.id)}
+              onClick={() => selectObjectFromBrowser(body.id)}
               onDoubleClick={() => focusObject(body.id)}
               aria-pressed={selected}
             >
