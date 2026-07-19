@@ -73,16 +73,6 @@ Planet radii: <https://science.nasa.gov/resource/solar-system-sizes/>
 
 Sun radius: <https://science.nasa.gov/sun/facts/>
 
-## Solar glare visualization
-
-The Sun's corona, radial rays, and horizontal glare are a restrained optical
-visualization, not a scale model of the physical corona. A single procedural,
-camera-facing shader changes its ray/corona balance with camera distance: rays
-remain legible in the system overview, while close views preserve the granular
-surface. It uses additive blending with no full-screen bloom or post-processing
-pass, keeping the effect isolated to two triangles and maintaining the scene's
-sharp rendering budget.
-
 ## Planet rotation
 
 Planet surface orientation uses the IAU 2015 prime-meridian models from JPL

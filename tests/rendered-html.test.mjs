@@ -211,10 +211,9 @@ test("uses scientific assets, visibility-enhanced body radii, and restrained VFX
   assert.match(scene, /dpr=\{\[1, 1\.5\]\}/);
   assert.match(scene, /antialias: true/);
   assert.doesNotMatch(scene, /AdaptiveDpr/);
-  assert.match(scene, /function SunRays/);
-  assert.match(scene, /sunRaysFragmentShader/);
-  assert.match(scene, /blending=\{AdditiveBlending\}/);
-  assert.match(scene, /MathUtils\.smoothstep\(distance, 18, 105\)/);
+  assert.doesNotMatch(scene, /function SunRays/);
+  assert.doesNotMatch(scene, /sunRaysFragmentShader/);
+  assert.doesNotMatch(scene, /AdditiveBlending/);
   assert.match(visuals, /GaiaStarField/);
   assert.match(visuals, /equatorialToEcliptic/);
   assert.match(visuals, /slice\(1, 16001\)/);

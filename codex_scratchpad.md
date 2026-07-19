@@ -1,5 +1,12 @@
 ## Session Log
 
+- 2026-07-18 20:37 EDT — Removed all solar ray graphics
+  - Changed: Removed the full `SunRays` billboard, vertex/fragment shaders, additive-blending imports, scene insertion, scientific-asset description, and positive regression assertions; restored the Sun scene exactly to its clean pre-ray source while preserving larger planet radii and calendar playback.
+  - Mistakes/corrections: The first rollback stopped at the subtler yellow-ray version. The user's screenshot clarified that "original" meant no yellow radial lines or separate solar glare layer at all.
+  - Worked: Comparing the Sun scene directly with the pre-ray commit gave an exact rollback target; a negative regression test now prevents the ray shader from returning.
+  - Didn't work: Treating "revert" as only one commit back was too literal after multiple iterations had modified the same feature.
+  - Next-time rule: For a multi-iteration rollback, use the screenshot and feature history to identify the last accepted state, then verify the affected component matches it exactly.
+
 - 2026-07-18 20:17 EDT — Rolled back intensified solar graphics
   - Changed: Reverted the complete Space Engine-style two-layer Sun revision and restored the immediately preceding published single-plane solar glare implementation; larger planet visibility and calendar playback rates were preserved.
   - Mistakes/corrections: The intensified follow-up still did not satisfy the user, who asked to remove the changes and return to the original prior state rather than continue tuning.
@@ -196,6 +203,7 @@
 
 ## Mistakes & Corrections
 
+- [scope] "Keep reverting" was clarified to mean remove the entire Sun-ray/glare feature, including the earlier yellow single-plane lines; do not stop at the immediately preceding visual revision when the screenshot identifies an older clean target.
 - [scope] When the user rejects the latest visual revision and asks to revert, restore the exact immediately preceding published state unless they identify an older target.
 - [scope] The prior 1-day/sec playback ceiling is superseded: expose 24-hours/sec, 6-calendar-months/sec, and 1-calendar-year/sec while keeping orientation derived from the absolute simulation date.
 - [assumption] Do not place distant stars in a shallow world-space shell that the camera can traverse; at Solar System scale, render catalog directions as an infinity-anchored field.
@@ -231,7 +239,7 @@
 
 ## What Worked / What Didn’t
 
-- A camera-facing procedural Sun plane provides long distance rays, a close corona, and horizontal glare in one draw call while keeping the sphere surface sharp and avoiding full-screen bloom.
+- The solar-ray billboard was lightweight but visually rejected; the accepted Sun treatment is the clean granular sphere with no separate ray or glare layer.
 - Calendar-month interpolation preserves exact UTC month boundaries, leap-day clamping, and absolute-date planet orientation at every playback rate.
 - A NASA SVS Milky Way-only equirectangular background sampled by view direction supplies real galactic structure without world-space enclosure parallax.
 - Keeping 16,000 Gaia points in one draw call provides denser catalog detail without reintroducing full-screen post-processing or per-star DOM/mesh overhead.
@@ -258,6 +266,7 @@
 - A transparent back-facing scene sphere plus a primary-button movement threshold turns intentional empty-space clicks into deselection without reacting to camera drags.
 ## User Preferences
 
+- Do not render yellow radial lines or any separate ray/glare billboard around the Sun; keep the original clean solar surface.
 - After rejecting a visual revision, prefer a complete rollback to the prior working version over another unsolicited tuning pass.
 - Timeline playback should offer 24 hours/sec, 6 months/sec, and one full calendar year/sec; calendar-scale options should respect real month/year boundaries.
 - Keep the Explore grid hidden; reserve reference-grid treatment for the future Simulate tab.
@@ -284,6 +293,7 @@
 
 ## Repo-Specific Conventions
 
+- Do not add `SunRays`, radial-line billboards, or additive solar-glare planes; the Sun should render through `SunSurface` only.
 - Use calendar-aware interpolation for month/year playback rates; planet orientation must still be evaluated from the resulting absolute simulation timestamp.
 - Keep the Explore scene free of `gridHelper`; add any future grid within Simulate-specific scene state instead.
 - Render Gaia stars as one camera-centered shader point volume and keep the NASA Milky Way map on `scene.background`, never on nearby world-space sphere geometry.
