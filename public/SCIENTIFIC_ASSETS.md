@@ -40,7 +40,10 @@ JPL Small-Body Database API: <https://ssd-api.jpl.nasa.gov/doc/sbdb.html>
 The dense main belt is a 1,400-particle representative visualization spanning
 roughly 2.08–3.40 AU. Its inclination and eccentricity distributions are
 deterministic and its major Kirkwood gaps are retained. It renders in one GPU
-draw call; it is not a catalog of every known asteroid.
+draw call; it is not a catalog of every known asteroid. Close-up particles use
+deterministic irregular silhouettes, directional rocky shading, and a small
+crater cue inside the point shader. Their screen size is visibility-enhanced
+and does not claim to show the belt's bodies at physical scale.
 
 ## Star positions and colors
 

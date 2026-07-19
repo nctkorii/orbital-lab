@@ -437,11 +437,11 @@ const beltVertexShader = /* glsl */ `
     vec4 viewPosition = modelViewMatrix * vec4(renderedPosition, 1.0);
     gl_Position = projectionMatrix * viewPosition;
     float distanceToCamera = max(length(viewPosition.xyz), 1.0);
-    float proximityScale = clamp(58.0 / distanceToCamera, 0.92, 3.2);
+    float proximityScale = clamp(74.0 / distanceToCamera, 0.92, 4.8);
     gl_PointSize = clamp(
       aOrbitB.z * proximityScale * (1.0 + uHighlight * 0.7),
-      1.35,
-      5.8
+      1.5,
+      10.5
     );
     vShade = aOrbitB.w;
     vHighlight = uHighlight;
@@ -453,11 +453,37 @@ const beltFragmentShader = /* glsl */ `
   varying float vHighlight;
 
   void main() {
-    float radius = length(gl_PointCoord - vec2(0.5)) * 2.0;
-    if (radius > 1.0) discard;
-    float alpha = (1.0 - smoothstep(0.32, 1.0, radius)) * (0.58 + vHighlight * 0.36);
+    vec2 point = gl_PointCoord * 2.0 - 1.0;
+    float angle = atan(point.y, point.x);
+    float silhouette =
+      0.78 +
+      sin(angle * 3.0 + vShade * 19.7) * 0.105 +
+      sin(angle * 5.0 - vShade * 31.3) * 0.065 +
+      cos(angle * 7.0 + vShade * 11.9) * 0.035;
+    float radius = length(point);
+    if (radius > silhouette) discard;
+
+    float normalizedRadius = clamp(radius / silhouette, 0.0, 1.0);
+    float surfaceDepth = sqrt(max(1.0 - normalizedRadius * normalizedRadius, 0.0));
+    vec3 normal = normalize(vec3(point / max(silhouette, 0.1), surfaceDepth));
+    vec3 lightDirection = normalize(vec3(-0.48, 0.56, 1.0));
+    float surfaceLight = 0.32 + max(dot(normal, lightDirection), 0.0) * 0.68;
+
+    vec2 craterCenter = vec2(
+      sin(vShade * 91.7),
+      cos(vShade * 57.1)
+    ) * 0.28;
+    float craterDistance = length(point - craterCenter);
+    float crater = 1.0 - smoothstep(0.08, 0.22, craterDistance);
+    float craterRim = smoothstep(0.18, 0.23, craterDistance) *
+      (1.0 - smoothstep(0.23, 0.30, craterDistance));
+    surfaceLight = clamp(surfaceLight - crater * 0.18 + craterRim * 0.1, 0.2, 1.0);
+
+    float edge = 1.0 - smoothstep(max(silhouette - 0.09, 0.0), silhouette, radius);
+    float alpha = edge * (0.82 + vHighlight * 0.16);
     vec3 rock = mix(vec3(0.46, 0.43, 0.38), vec3(0.82, 0.76, 0.66), vShade);
-    vec3 color = mix(rock, vec3(0.40, 0.94, 0.92), vHighlight * 0.65);
+    vec3 shadedRock = rock * surfaceLight;
+    vec3 color = mix(shadedRock, vec3(0.40, 0.94, 0.92), vHighlight * 0.58);
     gl_FragColor = vec4(color, alpha);
   }
 `;
@@ -486,7 +512,7 @@ function buildAsteroidBelt(count = 1400) {
     orbitA[base + 3] = seededUnit(7100 + attempt * 23.41) * Math.PI * 2;
     orbitB[base] = seededUnit(8100 + attempt * 29.17) * Math.PI * 2;
     orbitB[base + 1] = seededUnit(9100 + attempt * 31.73) * Math.PI * 2;
-    orbitB[base + 2] = 1.2 + seededUnit(10100 + attempt * 37.7) * 1.4;
+    orbitB[base + 2] = 1.3 + seededUnit(10100 + attempt * 37.7) * 1.65;
     orbitB[base + 3] = seededUnit(11100 + attempt * 41.9);
     accepted += 1;
   }

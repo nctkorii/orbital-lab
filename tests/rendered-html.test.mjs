@@ -373,8 +373,11 @@ test("keeps small bodies visible and scopes the locating pulse to the browser", 
   assert.match(scene, /ambientLight color="#9db4c2" intensity=\{0\.22\}/);
   assert.match(scene, /performance\.now\(\) - highlightStartedAt\.current/);
   assert.match(visuals, /convertLinearToSRGB\(\)/);
-  assert.match(visuals, /float proximityScale = clamp\(58\.0 \/ distanceToCamera/);
-  assert.match(visuals, /1\.35,[\s\S]*?5\.8/);
+  assert.match(visuals, /float proximityScale = clamp\(74\.0 \/ distanceToCamera/);
+  assert.match(visuals, /1\.5,[\s\S]*?10\.5/);
+  assert.match(visuals, /float silhouette =/);
+  assert.match(visuals, /float surfaceDepth = sqrt/);
+  assert.match(visuals, /float craterDistance = length/);
   assert.match(scales, /Math\.max\([\s\S]*?0\.34/);
   assert.match(scales, /0\.62 \* Math\.pow/);
 });

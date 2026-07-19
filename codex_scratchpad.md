@@ -1,5 +1,12 @@
 ## Session Log
 
+- 2026-07-18 22:32 EDT — Larger irregular close-up asteroid sprites
+  - Changed: Enlarged nearby representative belt particles, replaced circular point sprites with deterministic irregular rocky silhouettes, and added directional surface shading plus a restrained crater cue while preserving the single GPU draw call.
+  - Mistakes/corrections: The previous visibility fix kept particles present at close range, but the user clarified that their small round appearance still blended with the star field.
+  - Worked: Screen-space procedural rocks distinguish the belt from stars without adding 1,400 meshes; lint, the production build, and all eight tests pass.
+  - Didn't work: Individual modeled meshes were not necessary for this scale and would have undermined the established CPU/GPU budget.
+  - Next-time rule: Make close belt samples opaque, irregular, and surface-shaded before considering per-object geometry.
+
 - 2026-07-18 22:15 EDT — Small-body lighting and close-belt visibility fix
   - Changed: Corrected double color-space conversion in generated small-body textures; added restrained texture-preserving nightside fill, retuned Sun falloff, enlarged the small-body visibility curve, made belt points grow modestly at close camera distance, and changed locating pulses to start dark and run only from Object Browser selection.
   - Mistakes/corrections: The original selection API fired the three-second glow for direct scene clicks and focus actions; the user clarified that only Object Browser selection may trigger the individual-object pulse.
@@ -217,6 +224,7 @@
 
 ## Mistakes & Corrections
 
+- [style] A visible asteroid point can still read as a star when it remains small, circular, and glow-like; close belt samples need larger opaque irregular silhouettes with surface shading.
 - [assumption] `THREE.Color` values are linear; before writing them into an sRGB-tagged `DataTexture`, encode them back to sRGB or the renderer will decode twice and make generated surfaces too dark.
 - [scope] The three-second object glow must be triggered only by an Object Browser row click; direct scene selection, double-click focus, and the Focus camera button must not start it.
 - [tests] When a new requirement intentionally supersedes a UI or rate contract, revise the matching regression assertion alongside the implementation rather than treating the expected failure as a product defect.
@@ -256,6 +264,7 @@
 
 ## What Worked / What Didn’t
 
+- Procedural silhouette, directional rock shading, and a crater cue make close asteroid particles read as bodies while retaining one draw call; thousands of individual meshes are unnecessary here.
 - Distance-aware shader point size keeps the representative belt visible both in the overview and at close range without increasing draw calls.
 - A low emissive-map floor preserves texture detail on nightsides while leaving the Sun-driven terminator and directional shading intact.
 - A representative main belt can read densely while remaining cheap: one shader point draw call, deterministic orbital elements, and explicit Kirkwood gaps are enough without thousands of meshes.
@@ -287,6 +296,7 @@
 - A transparent back-facing scene sphere plus a primary-button movement threshold turns intentional empty-space clicks into deselection without reacting to camera drags.
 ## User Preferences
 
+- Close asteroid-belt particles should be visibly larger and read as irregular rocky bodies rather than blending with the background stars.
 - Fix the primary realistic-lighting view before adding a Blender-style unshaded mode; add a separate shading mode only if the corrected view still cannot keep bodies readable.
 - Trigger the three-second dark-to-bright locating glow only from the Object Browser; ordinary 3D scene selection should immediately show only the persistent selection reticle.
 - Keep the right inspector column present after de-selection but visually empty until another object is selected.
@@ -319,6 +329,7 @@
 
 ## Repo-Specific Conventions
 
+- Keep belt particles shader-generated with distance-aware size, irregular opaque silhouettes, and restrained rock shading; do not introduce per-rock meshes without a measured performance justification.
 - Generated small-body `DataTexture` bytes must be sRGB-encoded before applying `SRGBColorSpace`; retain a regression check for this conversion.
 - Store dwarf-planet and representative-asteroid physical/orbital data in `data/small-bodies.ts`; use JPL SBDB epoch elements and label the browser propagation as a lightweight two-body model.
 - Render the representative asteroid belt through one `AsteroidBeltField` point draw call; do not replace it with per-rock React/Three meshes.
