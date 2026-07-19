@@ -1,5 +1,135 @@
 ## Session Log
 
+- 2026-07-18 23:07 EDT — Published finalized small-body texture update to GitHub
+  - Changed: Pushed the already-validated commit `54ae458` (mission-derived Ceres/Pluto/Vesta maps plus seamless observation-constrained small-body surfaces) to `origin/codex/netlify-vinext-deployment`.
+  - Mistakes/corrections: None; the user explicitly requested the final GitHub update.
+  - Worked: Confirmed a clean worktree and authenticated GitHub session before pushing; remote advanced from `b5d04b5` to `54ae458`.
+  - Didn't work: N/A.
+  - Next-time rule: Push the exact validated commit from a clean worktree and report the branch and commit unambiguously.
+
+- 2026-07-18 22:56 EDT — Source-appropriate small-body surfaces
+  - Changed: Replaced the tiled small-body texture generator with continuous sphere-space noise; added optimized NASA mission-derived global maps for Ceres, Pluto, and Vesta; constrained unmapped bodies to low-contrast observed color/albedo, including Haumea's known dark-red region; and labeled the visual basis in the inspector.
+  - Mistakes/corrections: The earlier 256×128 generator sampled fixed 11×9 pixel blocks and invented crater locations, producing rectangular wrapping and polar pinwheels that the user correctly identified as unrealistic.
+  - Worked: Unit-sphere sampling closes the longitude seam and converges at the poles by construction; using mapped imagery only where it exists avoids overstating scientific knowledge; lint, production build, and all eight tests pass.
+  - Didn't work: Treating every small body as if it had a detailed global surface map created false precision and unattractive repeated panels.
+  - Next-time rule: Separate mission-mapped surfaces from unresolved observation-constrained illustrations, and never generate equirectangular terrain from screen-aligned pixel blocks.
+
+- 2026-07-18 22:32 EDT — Larger irregular close-up asteroid sprites
+  - Changed: Enlarged nearby representative belt particles, replaced circular point sprites with deterministic irregular rocky silhouettes, and added directional surface shading plus a restrained crater cue while preserving the single GPU draw call.
+  - Mistakes/corrections: The previous visibility fix kept particles present at close range, but the user clarified that their small round appearance still blended with the star field.
+  - Worked: Screen-space procedural rocks distinguish the belt from stars without adding 1,400 meshes; lint, the production build, and all eight tests pass.
+  - Didn't work: Individual modeled meshes were not necessary for this scale and would have undermined the established CPU/GPU budget.
+  - Next-time rule: Make close belt samples opaque, irregular, and surface-shaded before considering per-object geometry.
+
+- 2026-07-18 22:15 EDT — Small-body lighting and close-belt visibility fix
+  - Changed: Corrected double color-space conversion in generated small-body textures; added restrained texture-preserving nightside fill, retuned Sun falloff, enlarged the small-body visibility curve, made belt points grow modestly at close camera distance, and changed locating pulses to start dark and run only from Object Browser selection.
+  - Mistakes/corrections: The original selection API fired the three-second glow for direct scene clicks and focus actions; the user clarified that only Object Browser selection may trigger the individual-object pulse.
+  - Worked: Fixing sRGB encoding addressed the actual dwarf-surface darkness; distance-aware point sizing fixed close belt disappearance without adding meshes or another shading mode; lint and all eight tests pass.
+  - Didn't work: Treating the unlit belt as a Sun-lighting issue would not have changed it, because its shader never samples scene lights.
+  - Next-time rule: Diagnose whether a dark element is lit geometry, an emissive texture, or an unlit shader before changing global lighting.
+
+- 2026-07-18 22:18 EDT — Dwarf worlds, main belt, and scene-layer controls
+  - Changed: Added five NASA-recognized dwarf planets, JPL SBDB epoch/mean-motion propagation, Vesta/Pallas/Hygiea, a 1,400-point single-draw-call asteroid belt with Kirkwood gaps, procedural wrapped small-body surfaces, selectable inspectors, category visibility/locate controls, a persistent empty inspector, Space playback, more chronological rates, and brighter ambient fill.
+  - Mistakes/corrections: Two source-contract tests still encoded the retired disappearing-inspector and three-rate requirements; updated them to assert the new behavior and added small-body/belt coverage.
+  - Worked: One GPU belt draw call, demand rendering, generated low-memory textures, and retained visibility scaling kept the feature scoped; lint and all seven tests pass.
+  - Didn't work: Legacy tests failed once because their expected UI/rate contracts were intentionally superseded.
+  - Next-time rule: When a request explicitly changes an interaction contract, update its source-level regression assertion in the same patch as the implementation.
+
+- 2026-07-18 20:37 EDT — Removed all solar ray graphics
+  - Changed: Removed the full `SunRays` billboard, vertex/fragment shaders, additive-blending imports, scene insertion, scientific-asset description, and positive regression assertions; restored the Sun scene exactly to its clean pre-ray source while preserving larger planet radii and calendar playback.
+  - Mistakes/corrections: The first rollback stopped at the subtler yellow-ray version. The user's screenshot clarified that "original" meant no yellow radial lines or separate solar glare layer at all.
+  - Worked: Comparing the Sun scene directly with the pre-ray commit gave an exact rollback target; a negative regression test now prevents the ray shader from returning.
+  - Didn't work: Treating "revert" as only one commit back was too literal after multiple iterations had modified the same feature.
+  - Next-time rule: For a multi-iteration rollback, use the screenshot and feature history to identify the last accepted state, then verify the affected component matches it exactly.
+
+- 2026-07-18 20:17 EDT — Rolled back intensified solar graphics
+  - Changed: Reverted the complete Space Engine-style two-layer Sun revision and restored the immediately preceding published single-plane solar glare implementation; larger planet visibility and calendar playback rates were preserved.
+  - Mistakes/corrections: The intensified follow-up still did not satisfy the user, who asked to remove the changes and return to the original prior state rather than continue tuning.
+  - Worked: A source-control revert restored the exact previous implementation without manually reconstructing shader code or disturbing unrelated features.
+  - Didn't work: Iterating further on an explicitly rejected visual direction would have compounded the mismatch.
+  - Next-time rule: When the user asks to revert a just-delivered visual revision, restore the exact preceding published state first and do not reinterpret the rejected design.
+
+- 2026-07-18 18:05 EDT — Larger overview planets, calendar playback, and solar rays
+  - Changed: Enlarged all eight overview planets with a monotonic visibility curve that preserves their size order; replaced numeric day-rate playback with exact 24-hour, six-calendar-month, and one-calendar-year options; added a single-plane distance-aware Sun shader for long rays, corona, and restrained glare.
+  - Mistakes/corrections: The prior alias-safe one-day/sec ceiling conflicted with the user's newer request for calendar-scale playback, so the latest instruction now governs while absolute-date orientation remains deterministic.
+  - Worked: Calendar clamping handles leap days and unequal month lengths; the solar effect uses one additive two-triangle draw call instead of a full-screen compositor; lint, build, diff validation, and all six tests pass.
+  - Didn't work: A high-speed calendar rate cannot prevent perceptual spin aliasing on a 60 Hz display, although each rendered orientation remains derived from the correct simulation timestamp.
+  - Next-time rule: Express calendar-scale playback as semantic month interpolation from a monotonic anchor, and implement localized glare in scene geometry rather than blur-heavy post-processing.
+
+- 2026-07-18 16:36 EDT — Infinite NASA/Gaia deep-space background
+  - Changed: Removed the Explore grid, replaced the shallow 2,500-star shell with 16,000 Gaia DR3 catalog points in a camera-centered depth volume, and added NASA SVS's 4K Milky Way map as a zero-blur infinite background aligned to the J2000 ecliptic frame.
+  - Mistakes/corrections: The catalog contract test still asserted the retired 2,500-row limit and failed once; it was updated to verify the new 16,000-row catalog, infinite-star shader, NASA asset, and absence of the grid. The user corrected the old spherical-room treatment by requesting a space background that cannot reveal its enclosure.
+  - Worked: One star draw call plus one background texture kept the scene lightweight; direct rotation and maximum zoom-out showed no shell parallax or grid, browser logs were clean, and lint/build/all six tests passed.
+  - Didn't work: Reusing a stale browser error tab was blocked, so the established fresh-tab recovery rule was applied. The runtime also did not support its documented `networkidle` wait; a normal load-state check worked.
+  - Next-time rule: Treat distant astronomy as an infinity-anchored directional field at Solar System camera scales, and update source-contract tests whenever a scientific dataset's sampled scope changes.
+
+- 2026-07-18 14:58 EDT — Uniform selected-object callout sizing
+  - Changed: Removed projected-body scaling from `SciFiCallout`; every planet and the Sun now use a fixed 132×42px panel, 13px object name, and a longer 30px centered stem.
+  - Mistakes/corrections: The previous distance-aware design made HUD typography depend on planet size and camera pitch. The user clarified that every tag must remain uniformly readable throughout.
+  - Worked: Earth and Jupiter rendered with identical callout dimensions; a real downward camera pitch kept the panel at 132px and the name at 13px; the longer stem remained centered above the reticle; lint, build, and all six tests passed.
+  - Didn't work: Projected planet diameter is useful for world-space geometry but is the wrong input for screen-space educational text.
+  - Next-time rule: Keep HUD text at fixed screen-space dimensions and solve body clearance with connector geometry, never typography scaling.
+
+- 2026-07-18 14:43 EDT — JPL-synchronized planet rotation and clock correction
+  - Changed: Replaced rounded signed periods with JPL NAIF pck00011 J2000 prime-meridian rates for all eight planets, including Mercury/Mars/Neptune periodic terms; normalized retrograde pole rendering to avoid a double inversion.
+  - Changed: Replaced renderer-supplied delta accumulation with a monotonic wall-clock driver, made the driver run before planet updates, and limited playback to alias-safe 1-hour/sec, 6-hours/sec, and 1-day/sec rates.
+  - Mistakes/corrections: The first scientific-rate pass still trusted React Three Fiber's demand-loop delta; live testing showed the visible date advancing too quickly, so the clock was anchored to `performance.now()` instead.
+  - Worked: Default playback advanced one day in roughly four real seconds, maximum playback followed elapsed wall time, pause remained fixed across a wait and a real camera drag, and all six tests/build/lint passed.
+  - Didn't work: Rates such as 16–365 days/sec cannot show correct rotation direction on a 60 Hz display because fast planets cross too much longitude between frames.
+  - Next-time rule: Drive simulation time from a monotonic real-time anchor and keep interactive spin playback below the fastest body's temporal-alias threshold.
+
+- 2026-07-18 14:25 EDT — Clean centered marker and larger planet title
+  - Changed: Replaced the angled left-side leader and corner joint with a centered vertical stem and diamond; increased the planet-name type from 9px/650 to 11px/700 without enlarging the panel.
+  - Mistakes/corrections: Centering only the panel still left the decorative leader visually off-axis. The user correctly called out that the marker remained unclean because its line did not point to the planet center.
+  - Worked: The panel, stem, diamond, reticle, and planet now share one vertical axis; the close Mars view is visibly cleaner; browser logs are clean; lint, five tests, build, private publish, and hosted handoff succeeded.
+  - Didn’t work: A diagonal leader can remain compositionally unbalanced even when its destination panel is mathematically centered.
+  - Next-time rule: Treat the panel, connector, terminal marker, and selected body as one alignment system; all primary geometry must share the same center axis.
+
+- 2026-07-18 13:40 EDT — Published current Orbital Lab site
+  - Changed: Committed and published the validated focus, callout, sizing, and performance updates as a private hosted version; opened the live site for review.
+  - Mistakes/corrections: The hosting source token uses HTTP Basic header encoding despite its generic header-mode label; the initial Bearer/raw-header attempts were rejected before the supported form succeeded.
+  - Worked: The exact committed source, standard Vinext build archive, private deployment, and browser handoff all succeeded.
+  - Didn’t work: The Netlify build output cannot be used for this project’s Sites package because it replaces the worker entrypoint; rebuilding with the normal Vinext target restored the required deployment artifact.
+  - Next-time rule: For Sites publishing, package only the normal Vinext deployment build and use the issued repository credential in its documented HTTP-header-compatible form.
+
+- 2026-07-18 13:31 EDT — Centered selected-object callout panel
+  - Changed: Centered the callout panel at 50% of the planet-anchored wrapper and rebuilt the left leader geometry to meet the centered panel cleanly.
+  - Mistakes/corrections: The previous distance-scale fix preserved the original 37-pixel rightward panel offset. The user clarified that the bubble itself should be centered over the planet.
+  - Worked: Panel centering is now expressed directly with `left: 50%` and `translateX(-50%)`; scaling and reveal/dismiss behavior remain unchanged; lint, five tests, standard build, and Netlify build pass.
+  - Didn’t work: Centering the wrapper was insufficient because the panel had an additional internal left offset and the assembly translation shifted it right.
+  - Next-time rule: Center the visible panel—not merely its containing HUD assembly—on the selected body, then route decorative leader geometry around that invariant.
+
+- 2026-07-18 13:20 EDT — Distance-aware selected callout scale
+  - Changed: The selected-object callout now measures the body’s projected screen diameter and scales the complete panel/leader/anchor between 56% and 100%, staying compact in the overview and full-sized during close focus.
+  - Mistakes/corrections: The first selected-only callout used one fixed screen size, so it looked correct close up but overwhelmed a distant planet. The first adaptive pass also needed an explicit invalidation after its DOM mounted under demand rendering.
+  - Worked: Live comparison measured 0.560 scale in the overview and 0.996 during Earth focus; the close composition remains intact, browser logs are clean, and lint, five tests, standard build, and Netlify build pass.
+  - Didn’t work: Relying only on the initial demand-render frame left the newly mounted HTML callout at its default scale until the next camera interaction.
+  - Next-time rule: Size world-space HUD elements from projected object extent with readable clamps, and explicitly invalidate once when demand-rendered DOM overlays mount.
+
+- 2026-07-18 13:31 EDT — Interruptible focus transition and selected-only sci-fi callouts
+  - Changed: OrbitControls now cancels only the automatic camera lerp on the first manual rotate/zoom input, preserving the focused object and its ongoing positional tracking.
+  - Changed: Replaced always-visible planet name sprites with one compact selected-object HUD callout, including a leader line, anchor diamond, scan/reveal treatment, and a restrained dismiss animation.
+  - Mistakes/corrections: The first callout phase effect updated React state synchronously and failed the hooks lint rule; moving the phase update into managed timers preserved the exit animation and passed lint.
+  - Worked: Immediate rotation after Focus remained “Camera locked” both immediately and after three seconds; only the selected Mars callout remained; browser logs were clean; lint, five tests, standard build, and Netlify build passed.
+  - Didn’t work: The initial synchronous effect implementation was functionally plausible but violated the repository’s hook discipline.
+  - Next-time rule: Make automatic camera framing interruptible by manual input without clearing selection or target tracking, and keep world-space labels selected-only.
+
+- 2026-07-18 13:04 EDT — Visibility scale and demand-render performance pass
+  - Changed: Replaced true relative overview radii with a monotonic 0.47-power visibility curve (Mercury 0.306 through Jupiter 1.480) and a reduced 2.4-unit Sun while preserving NASA radii in the data/inspector.
+  - Changed: Switched the 3D canvas to demand rendering, moved simulation-time advancement into the render loop with UI date synchronization at 4 Hz, capped DPR at 1.5, replaced HTML labels with cached canvas-texture sprites, made Sun/stars static, reduced Gaia points, orbit samples, geometry segments, and texture anisotropy.
+  - Mistakes/corrections: The previous session treated true relative body radii as a permanent requirement. The user explicitly reversed that decision to prioritize overview visibility; the latest instruction now governs the display scale.
+  - Worked: Canvas workload fell from 2,243,940 to 1,261,093 pixels per frame (43.8% fewer), HTML scene labels fell from 9 to 0, playback advanced correctly at 16 days/sec, pause worked, Netlify and standard builds passed, lint passed, and all five tests passed.
+  - Didn’t work: The first sprite-label pass still used distance attenuation, making labels effectively invisible in the overview; switching to fixed-screen-size sprites corrected it.
+  - Next-time rule: Preserve scientific values in data, but use a clearly disclosed monotonic visibility scale when whole-system legibility is the explicit priority.
+
+- 2026-07-18 12:31 EDT — Reviewed Netlify runtime-skip variable
+  - Changed: No source changes; verified `NETLIFY_NEXT_PLUGIN_SKIP=true` is correctly set for all scopes and deployment contexts.
+  - Next-time rule: For a build-time framework override, confirm the variable is not secret and applies to production plus previews.
+
+- 2026-07-18 12:27 EDT — Diagnosed repeated Netlify `.next` deployment
+  - Changed: No source changes; confirmed the repeated `.next` error is expected while Netlify deploys `main`, because the Netlify configuration currently exists only in the unmerged draft PR branch.
+  - Next-time rule: Verify the deployed Git branch contains the hosting configuration before interpreting a repeated provider error as a failed fix.
+
 - 2026-07-18 12:12 EDT — Published Netlify-ready update to GitHub
   - Changed: Created and pushed `codex/netlify-vinext-deployment` at `0bba9ad`; opened draft PR #1 targeting `main`.
   - Worked: GitHub authentication, branch push, and PR creation succeeded after lint/tests and the Netlify-specific build had been verified.
@@ -108,7 +238,31 @@
 
 ## Mistakes & Corrections
 
-- [scope] Do not use a separately reduced Sun scale; all celestial-body radii must pass through the same kilometres-to-scene-units conversion.
+- [style] [assumption] Do not simulate spherical surfaces with fixed 2D pixel blocks or invented high-contrast craters; use mission maps where available and seamless low-contrast sphere-space variation where the surface is unresolved.
+- [style] A visible asteroid point can still read as a star when it remains small, circular, and glow-like; close belt samples need larger opaque irregular silhouettes with surface shading.
+- [assumption] `THREE.Color` values are linear; before writing them into an sRGB-tagged `DataTexture`, encode them back to sRGB or the renderer will decode twice and make generated surfaces too dark.
+- [scope] The three-second object glow must be triggered only by an Object Browser row click; direct scene selection, double-click focus, and the Focus camera button must not start it.
+- [tests] When a new requirement intentionally supersedes a UI or rate contract, revise the matching regression assertion alongside the implementation rather than treating the expected failure as a product defect.
+- [scope] "Keep reverting" was clarified to mean remove the entire Sun-ray/glare feature, including the earlier yellow single-plane lines; do not stop at the immediately preceding visual revision when the screenshot identifies an older clean target.
+- [scope] When the user rejects the latest visual revision and asks to revert, restore the exact immediately preceding published state unless they identify an older target.
+- [scope] The prior 1-day/sec playback ceiling is superseded: expose 24-hours/sec, 6-calendar-months/sec, and 1-calendar-year/sec while keeping orientation derived from the absolute simulation date.
+- [assumption] Do not place distant stars in a shallow world-space shell that the camera can traverse; at Solar System scale, render catalog directions as an infinity-anchored field.
+- [tests] When the scientific catalog sample size changes, update the contract test to verify both the new row count and the rendering invariant it enables.
+- [style] Do not scale selected-object callout typography from projected planet diameter; camera pitch and body size must never change HUD readability.
+
+- [perf] High orbital-fast-forward rates make fast planetary spins strobe, stop, or reverse perceptually; interactive day/night playback must stay below the renderer's temporal-alias threshold.
+- [tests] Do not assume a demand-rendered Three Fiber frame delta matches wall time; verify the displayed simulation rate live and use a monotonic clock anchor when accuracy matters.
+- [assumption] Do not combine a >90° obliquity with a signed retrograde prime-meridian rate without normalizing the displayed pole, or the direction can be inverted twice.
+
+- [style] Centering the label panel alone is insufficient; the connector and terminal marker must point to the same body-center axis.
+- [tooling] When packaging this Vinext project for Sites, rerun the normal build after any Netlify-targeted build so `dist/server/index.js` exists.
+- [style] Centering a callout wrapper does not guarantee the visible panel is centered; make the panel midpoint explicitly coincide with the planet anchor.
+- [style] A fixed-pixel selected callout is still too large at overview distance; scale the complete HUD assembly from projected body size with a readable minimum.
+- [perf] Demand-rendered HTML overlays may mount after the initial frame; request one explicit invalidation so imperative camera-dependent styling initializes without enabling a continuous render loop.
+- [assumption] Manual input during the focus lerp must cancel only that lerp; never clear `focusedObjectId` or disable subsequent target tracking.
+- [tests] Avoid synchronous React state changes inside effects; schedule animation phase changes through controlled callbacks and verify lint before visual QA.
+- [scope] The earlier true-relative-radius rule is superseded: the overview must use a disclosed visibility-enhanced radius curve with correct planet size order, while inspectors retain scientific radii.
+- [perf] Demand-render the scene when idle; advance the simulation clock inside the 3D frame loop and throttle surrounding React UI synchronization.
 - [assumption] Planet axial rotation must derive from simulation date, not elapsed screen time, so pausing the timeline also pauses the planet textures.
 - [style] Do not use depth of field or bloom in the main solar-system view; the user requires zero intentional blur and vector-clean edges.
 - [perf] DPR 1 is not acceptable on Retina even when stable; use a fixed native-density canvas and recover performance by reducing render passes and shader/geometry cost.
@@ -125,7 +279,28 @@
 
 ## What Worked / What Didn’t
 
-- A shared body-radius conversion plus closer object-focus framing preserves physical scale without sacrificing inspectability.
+- NASA mission diffuse maps work for Ceres, Pluto, and Vesta; continuous 3D noise on unit-sphere coordinates prevents seams and polar pinwheels for bodies without global imaging.
+- Procedural silhouette, directional rock shading, and a crater cue make close asteroid particles read as bodies while retaining one draw call; thousands of individual meshes are unnecessary here.
+- Distance-aware shader point size keeps the representative belt visible both in the overview and at close range without increasing draw calls.
+- A low emissive-map floor preserves texture detail on nightsides while leaving the Sun-driven terminator and directional shading intact.
+- A representative main belt can read densely while remaining cheap: one shader point draw call, deterministic orbital elements, and explicit Kirkwood gaps are enough without thousands of meshes.
+- Rewinding JPL SBDB epoch mean longitude to J2000 preserves the existing absolute-date Kepler pipeline while keeping the source solution epoch and mean motion explicit.
+- The solar-ray billboard was lightweight but visually rejected; the accepted Sun treatment is the clean granular sphere with no separate ray or glare layer.
+- Calendar-month interpolation preserves exact UTC month boundaries, leap-day clamping, and absolute-date planet orientation at every playback rate.
+- A NASA SVS Milky Way-only equirectangular background sampled by view direction supplies real galactic structure without world-space enclosure parallax.
+- Keeping 16,000 Gaia points in one draw call provides denser catalog detail without reintroducing full-screen post-processing or per-star DOM/mesh overhead.
+- Absolute J2000 prime-meridian evaluation makes pause, date jumps, and camera-only renders deterministic; no per-frame angle accumulation is needed.
+- A 6-hours/sec default keeps Jupiter under 3.7° per frame at 60 FPS, while a 1-day/sec maximum remains under 15° per frame.
+- Live timing checks caught a renderer delta mismatch that source-level tests could not reveal; `performance.now()` restored the requested clock rate.
+
+- A short vertical stem ending in a centered diamond reads more cleanly than an angled leader for a panel already centered above the planet.
+- The configured Sites project can privately publish the exact Git-backed Vinext build once its source branch and archive agree on the commit SHA.
+- Positioning the panel at `left: 50%` with `translateX(-50%)` creates an explicit, scale-independent center relationship to the selected planet.
+- Projected-diameter scaling with a 0.56–1.0 clamp keeps overview labels subordinate while preserving the designed close-focus composition.
+- Wiring OrbitControls `onStart` to stop the camera lerp removes snap-back while the existing frame-delta tracking keeps the planet locked during simulation playback.
+- A single selected-object HTML callout with a leader line is more legible than nine persistent labels and does not cover the selected planet.
+- A monotonic visibility curve plus closer object-focus framing preserves size order without sacrificing small-world inspectability.
+- Demand rendering, a 1.5 DPR ceiling, static survey/Sun shaders, and non-DOM labels materially reduce idle and interactive rendering cost without reintroducing blur effects.
 - Computing axial phase from J2000 and the signed rotation period keeps play, pause, date jumps, and retrograde rotation in one consistent time model.
 - Removing the full-screen composer and using native WebGL antialiasing produces sharper output with far less per-frame work.
 - Fixed DPR 1 prevented black frames but was visibly blurry when enlarged on a DPR-2 Retina display.
@@ -137,7 +312,27 @@
 - A transparent back-facing scene sphere plus a primary-button movement threshold turns intentional empty-space clicks into deselection without reacting to camera drags.
 ## User Preferences
 
-- Require the Sun and all planets to share accurate relative physical sizing sourced from NASA; do not enlarge planets or reduce the Sun for overview legibility.
+- Small-body surfaces must avoid visibly tiled texture wrapping and should distinguish real mission maps from scientifically constrained illustrations.
+- Close asteroid-belt particles should be visibly larger and read as irregular rocky bodies rather than blending with the background stars.
+- Fix the primary realistic-lighting view before adding a Blender-style unshaded mode; add a separate shading mode only if the corrected view still cannot keep bodies readable.
+- Trigger the three-second dark-to-bright locating glow only from the Object Browser; ordinary 3D scene selection should immediately show only the persistent selection reticle.
+- Keep the right inspector column present after de-selection but visually empty until another object is selected.
+- Provide a compact translucent top-right scene-layer menu for independent category visibility and three-second locating pulses.
+- Use Space as a play/pause shortcut and offer chronological rate choices from hours through calendar years.
+- Do not render yellow radial lines or any separate ray/glare billboard around the Sun; keep the original clean solar surface.
+- After rejecting a visual revision, prefer a complete rollback to the prior working version over another unsolicited tuning pass.
+- Timeline playback should offer 24 hours/sec, 6 months/sec, and one full calendar year/sec; calendar-scale options should respect real month/year boundaries.
+- Keep the Explore grid hidden; reserve reference-grid treatment for the future Simulate tab.
+- Space must not read as a texture room or nearby spherical shell when rotating or zooming; favor an infinity-anchored NASA/accredited-data sky with live catalog stars.
+- Planet rotation must follow the simulation date accurately, preserve retrograde direction, and stop completely whenever playback is paused.
+
+- Keep planet names clearly legible at overview scale by enlarging the title typography independently of the panel footprint.
+- Align the bubble, connector line, terminal marker, reticle, and planet on one centered visual axis.
+- Center the visible bubble panel horizontally over the selected planet; the leader line may extend to the left but must not shift the bubble itself.
+- Keep every selected-object bubble tag at one uniform screen-space panel and font size across planet sizes, camera pitch, and distance; adjust only connector clearance when necessary.
+- Show planet name tags only for the selected object, using compact sci-fi HUD styling, a leader line, and subtle reveal/dismiss motion that does not cover the body.
+- Allow rotate and zoom input immediately after Focus camera is pressed; user input must interrupt automatic framing without releasing the lock.
+- Preserve NASA physical radii in educational data, but enlarge overview planets with the correct size order so Mercury and other small worlds remain noticeable; the Sun may use a reduced display radius.
 - Require zero intentional blur in the main scene; favor clean, vector-like edges and steady 60-FPS interaction over cinematic effects.
 - Prioritize visual realism based on NASA/accredited public data, while optimizing asset size and effects for a smooth user experience.
 - Prefer live geometry, catalog data, and shaders over a decorative image wrapped around the entire space background.
@@ -151,7 +346,26 @@
 
 ## Repo-Specific Conventions
 
-- Route every Sun/planet radius through `bodyRenderRadius` in `lib/visual-scales.ts`; only orbital distance may use a separate compressed mapping.
+- Use local 2048×1024 NASA mission derivatives for Ceres, Pluto, and Vesta; keep unresolved small-body surfaces seamless, low-contrast, and explicitly labeled as observation-constrained illustrations.
+- Keep belt particles shader-generated with distance-aware size, irregular opaque silhouettes, and restrained rock shading; do not introduce per-rock meshes without a measured performance justification.
+- Generated small-body `DataTexture` bytes must be sRGB-encoded before applying `SRGBColorSpace`; retain a regression check for this conversion.
+- Store dwarf-planet and representative-asteroid physical/orbital data in `data/small-bodies.ts`; use JPL SBDB epoch elements and label the browser propagation as a lightweight two-body model.
+- Render the representative asteroid belt through one `AsteroidBeltField` point draw call; do not replace it with per-rock React/Three meshes.
+- Do not add `SunRays`, radial-line billboards, or additive solar-glare planes; the Sun should render through `SunSurface` only.
+- Use calendar-aware interpolation for month/year playback rates; planet orientation must still be evaluated from the resulting absolute simulation timestamp.
+- Keep the Explore scene free of `gridHelper`; add any future grid within Simulate-specific scene state instead.
+- Render Gaia stars as one camera-centered shader point volume and keep the NASA Milky Way map on `scene.background`, never on nearby world-space sphere geometry.
+- Store planetary rotation as JPL NAIF prime-meridian coefficients and evaluate absolute orientation from J2000; do not restore `rotation.y += delta` or rounded period accumulation.
+- Advance the simulation with the monotonic wall-clock interval in `SimulationFrameDriver`; keep rate controls at or below 1 simulated day per real second unless an explicitly non-rotating orbit-scrub mode is added.
+
+- Keep the selected-object callout stem and diamond at 50% of the planet-anchored wrapper; do not reintroduce an off-axis joint.
+- For the configured Sites project, publish the normal Vinext build archive; do not package the Netlify-targeted output.
+- Keep `.callout-panel` centered with percentage positioning; adjust anchor, joint, and leader geometry independently of the panel center.
+- Keep `SciFiCallout` panel dimensions and typography fixed in screen space; never derive its scale from `bodyExtent` or camera projection.
+- Keep `CameraRig` focus tracking separate from its temporary focus transition; OrbitControls may stop the transition but only selection state may release the focus target.
+- Render world-space object-name callouts through `SciFiCallout` only when that object is selected and labels are enabled.
+- Route planet overview radii through `planetRenderRadius` in `lib/visual-scales.ts`; keep NASA radii in `data/planets.ts` and disclose the nonphysical overview scale.
+- Keep the main Canvas on demand rendering with a 1.5 DPR ceiling unless measured evidence supports a higher budget.
 - Keep the main Canvas free of depth of field, bloom, and full-screen post-processing unless a later explicit request overrides the sharpness/60-FPS requirement.
 - Keep physical radius data in `data/planets.ts` and visual mapping in `lib/visual-scales.ts`; never restore per-planet hand-tuned display radii.
 - Record scientific asset provenance and scale disclosures in `public/SCIENTIFIC_ASSETS.md`.
@@ -161,5 +375,4 @@
 - Use `CelestialObjectId` for shared planet/Sun selection and focus state; keep stellar education in `data/sun.ts`.
 ## Open Questions / Next Time
 
-- If Netlify is required, add and test the appropriate Netlify runtime/build configuration for Vinext before publishing.
-- In Netlify's environment-variable UI, set `NETLIFY_NEXT_PLUGIN_SKIP=true` so its standard Next.js runtime does not run against Vinext output.
+- High-speed calendar playback is intentionally enabled for orbital exploration; if spin aliasing becomes objectionable, add a separate orbit-focused visualization mode without changing the underlying absolute orientation math.

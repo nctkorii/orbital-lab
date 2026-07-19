@@ -2,7 +2,8 @@ import type { Planet } from "@/types/space";
 
 // JPL approximate Keplerian elements and rates, mean ecliptic/equinox of J2000.
 // This table is intended for dates from 1800 AD through 2050 AD.
-// Mean radii and rotation values follow NASA planetary fact-sheet conventions.
+// Mean radii follow NASA planetary fact-sheet conventions. Rotation models are
+// the IAU 2015 prime-meridian coefficients distributed in JPL NAIF pck00011.
 export const planets: Planet[] = [
   {
     id: "mercury",
@@ -17,7 +18,37 @@ export const planets: Planet[] = [
     surfaceGravity: 3.7,
     escapeVelocity: 4.25,
     orbitalPeriodDays: 87.969,
-    rotationPeriodHours: 1407.6,
+    rotation: {
+      primeMeridianAtJ2000Deg: 329.5988,
+      rateDegPerDay: 6.1385108,
+      phaseTerms: [
+        {
+          amplitudeDeg: 0.01067257,
+          phaseAtJ2000Deg: 174.7910857,
+          rateDegPerCentury: 149472.535875,
+        },
+        {
+          amplitudeDeg: -0.00112309,
+          phaseAtJ2000Deg: 349.5821714,
+          rateDegPerCentury: 298945.07175,
+        },
+        {
+          amplitudeDeg: -0.0001104,
+          phaseAtJ2000Deg: 164.3732571,
+          rateDegPerCentury: 448417.607625,
+        },
+        {
+          amplitudeDeg: -0.00002539,
+          phaseAtJ2000Deg: 339.1643429,
+          rateDegPerCentury: 597890.1435,
+        },
+        {
+          amplitudeDeg: -0.00000571,
+          phaseAtJ2000Deg: 153.9554286,
+          rateDegPerCentury: 747362.679375,
+        },
+      ],
+    },
     meanDistanceAU: 0.387,
     knownMoons: 0,
     meanTemperatureC: 167,
@@ -46,7 +77,10 @@ export const planets: Planet[] = [
     surfaceGravity: 8.87,
     escapeVelocity: 10.36,
     orbitalPeriodDays: 224.701,
-    rotationPeriodHours: -5832.5,
+    rotation: {
+      primeMeridianAtJ2000Deg: 160.2,
+      rateDegPerDay: -1.4813688,
+    },
     meanDistanceAU: 0.723,
     knownMoons: 0,
     meanTemperatureC: 464,
@@ -75,7 +109,10 @@ export const planets: Planet[] = [
     surfaceGravity: 9.80665,
     escapeVelocity: 11.186,
     orbitalPeriodDays: 365.256,
-    rotationPeriodHours: 23.934,
+    rotation: {
+      primeMeridianAtJ2000Deg: 190.147,
+      rateDegPerDay: 360.9856235,
+    },
     meanDistanceAU: 1,
     knownMoons: 1,
     meanTemperatureC: 15,
@@ -104,7 +141,42 @@ export const planets: Planet[] = [
     surfaceGravity: 3.721,
     escapeVelocity: 5.027,
     orbitalPeriodDays: 686.98,
-    rotationPeriodHours: 24.623,
+    rotation: {
+      primeMeridianAtJ2000Deg: 176.049863,
+      rateDegPerDay: 350.891982443297,
+      phaseTerms: [
+        {
+          amplitudeDeg: 0.000145,
+          phaseAtJ2000Deg: 129.071773,
+          rateDegPerCentury: 19140.0328244,
+        },
+        {
+          amplitudeDeg: 0.000157,
+          phaseAtJ2000Deg: 36.352167,
+          rateDegPerCentury: 38281.0473591,
+        },
+        {
+          amplitudeDeg: 0.00004,
+          phaseAtJ2000Deg: 56.668646,
+          rateDegPerCentury: 57420.929536,
+        },
+        {
+          amplitudeDeg: 0.000001,
+          phaseAtJ2000Deg: 67.364003,
+          rateDegPerCentury: 76560.2552215,
+        },
+        {
+          amplitudeDeg: 0.000001,
+          phaseAtJ2000Deg: 104.79268,
+          rateDegPerCentury: 95700.4387578,
+        },
+        {
+          amplitudeDeg: 0.584542,
+          phaseAtJ2000Deg: 95.391654,
+          rateDegPerCentury: 0.5042615,
+        },
+      ],
+    },
     meanDistanceAU: 1.524,
     knownMoons: 2,
     meanTemperatureC: -65,
@@ -133,7 +205,10 @@ export const planets: Planet[] = [
     surfaceGravity: 24.79,
     escapeVelocity: 59.5,
     orbitalPeriodDays: 4332.59,
-    rotationPeriodHours: 9.925,
+    rotation: {
+      primeMeridianAtJ2000Deg: 284.95,
+      rateDegPerDay: 870.536,
+    },
     meanDistanceAU: 5.203,
     knownMoons: 101,
     meanTemperatureC: -110,
@@ -162,7 +237,10 @@ export const planets: Planet[] = [
     surfaceGravity: 10.44,
     escapeVelocity: 35.5,
     orbitalPeriodDays: 10759.22,
-    rotationPeriodHours: 10.7,
+    rotation: {
+      primeMeridianAtJ2000Deg: 38.9,
+      rateDegPerDay: 810.7939024,
+    },
     meanDistanceAU: 9.537,
     knownMoons: 274,
     meanTemperatureC: -140,
@@ -191,7 +269,10 @@ export const planets: Planet[] = [
     surfaceGravity: 8.69,
     escapeVelocity: 21.3,
     orbitalPeriodDays: 30688.5,
-    rotationPeriodHours: -17.24,
+    rotation: {
+      primeMeridianAtJ2000Deg: 203.81,
+      rateDegPerDay: -501.1600928,
+    },
     meanDistanceAU: 19.189,
     knownMoons: 28,
     meanTemperatureC: -195,
@@ -220,7 +301,17 @@ export const planets: Planet[] = [
     surfaceGravity: 11.15,
     escapeVelocity: 23.5,
     orbitalPeriodDays: 60182,
-    rotationPeriodHours: 16.11,
+    rotation: {
+      primeMeridianAtJ2000Deg: 249.978,
+      rateDegPerDay: 541.1397757,
+      phaseTerms: [
+        {
+          amplitudeDeg: -0.48,
+          phaseAtJ2000Deg: 357.85,
+          rateDegPerCentury: 52.316,
+        },
+      ],
+    },
     meanDistanceAU: 30.07,
     knownMoons: 16,
     meanTemperatureC: -200,

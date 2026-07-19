@@ -1,6 +1,13 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Suspense,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   Billboard,
@@ -12,29 +19,42 @@ import {
 import {
   ACESFilmicToneMapping,
   BackSide,
-  Color,
+  EquirectangularReflectionMapping,
+  Euler,
   MathUtils,
+  SRGBColorSpace,
   Vector3,
 } from "three";
-import type { ShaderMaterial } from "three";
+import type { Group, Mesh, MeshStandardMaterial, Texture } from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import {
   AtmosphereShell,
+  AsteroidBeltField,
   GaiaStarField,
   PlanetaryRings,
+  createSmallBodyTexture,
   preparePlanetTexture,
 } from "@/components/solar-system/CelestialVisuals";
 import { planets } from "@/data/planets";
-import { sun } from "@/data/sun";
 import {
-  axialRotationAngle,
+  dwarfPlanets,
+  representativeAsteroids,
+  smallBodies,
+} from "@/data/small-bodies";
+import {
+  primeMeridianAngle,
   heliocentricPosition,
   orbitPath,
   renderPosition,
+  visualPoleTiltDeg,
 } from "@/lib/orbital-mechanics";
-import { bodyRenderRadius } from "@/lib/visual-scales";
+import {
+  planetRenderRadius,
+  smallBodyRenderRadius,
+  SUN_DISPLAY_RADIUS,
+} from "@/lib/visual-scales";
 import { useSimulation } from "@/contexts/SimulationContext";
-import type { Planet, Vector3Tuple } from "@/types/space";
+import type { Planet, SmallBody, Vector3Tuple } from "@/types/space";
 
 const atmosphereByPlanet: Partial<
   Record<Planet["id"], { color: string; strength: number; scale: number }>
@@ -43,7 +63,73 @@ const atmosphereByPlanet: Partial<
   earth: { color: "#56bfff", strength: 0.66, scale: 1.06 },
 };
 
-const SUN_RENDER_RADIUS = bodyRenderRadius(sun.radiusKm);
+const SUN_RENDER_RADIUS = SUN_DISPLAY_RADIUS;
+
+function SciFiCallout({
+  text,
+  accent,
+  visible,
+}: {
+  text: string;
+  accent: string;
+  visible: boolean;
+}) {
+  const invalidate = useThree((state) => state.invalidate);
+  const [phase, setPhase] = useState<"hidden" | "visible" | "exiting">(
+    visible ? "visible" : "hidden",
+  );
+
+  useEffect(() => {
+    const phaseTimer = window.setTimeout(() => {
+      setPhase((current) => {
+        if (visible) return "visible";
+        return current === "hidden" ? "hidden" : "exiting";
+      });
+    }, 0);
+    const hideTimer = visible
+      ? null
+      : window.setTimeout(() => setPhase("hidden"), 180);
+
+    return () => {
+      window.clearTimeout(phaseTimer);
+      if (hideTimer !== null) window.clearTimeout(hideTimer);
+    };
+  }, [visible]);
+
+  useEffect(() => {
+    if (phase !== "hidden") invalidate();
+  }, [invalidate, phase]);
+
+  if (phase === "hidden") return null;
+
+  const calloutStyle = {
+    "--callout-accent": accent,
+  } as CSSProperties;
+
+  return (
+    <group>
+      <Html
+        center
+        position={[0, 0, 0]}
+        zIndexRange={[8, 0]}
+        style={{ pointerEvents: "none" }}
+      >
+        <div className="celestial-callout-frame" style={calloutStyle}>
+          <div
+            className={`celestial-callout ${phase === "exiting" ? "is-exiting" : "is-visible"}`}
+          >
+            <span className="callout-anchor" />
+            <span className="callout-leader" />
+            <span className="callout-panel">
+              <small>Orbital lock</small>
+              <strong>{text}</strong>
+            </span>
+          </div>
+        </div>
+      </Html>
+    </group>
+  );
+}
 
 function SelectionReticle({ extent }: { extent: number }) {
   const arm = extent * 0.34;
@@ -91,6 +177,7 @@ function SelectionReticle({ extent }: { extent: number }) {
 }
 
 function PlanetMesh({ planet }: { planet: Planet }) {
+  const invalidate = useThree((state) => state.invalidate);
   const {
     date,
     orbitSpacing,
@@ -99,16 +186,31 @@ function PlanetMesh({ planet }: { planet: Planet }) {
     focusObject,
     showLabels,
     showOrbits,
+    getSimulationDate,
+    highlightedObjectId,
+    highlightedGroup,
   } = useSimulation();
+  const groupRef = useRef<Group>(null);
+  const surfaceRef = useRef<Mesh>(null);
+  const materialRef = useRef<MeshStandardMaterial>(null);
+  const highlightStartedAt = useRef(0);
   const [hovered, setHovered] = useState(false);
   const selected = selectedObjectId === planet.id;
-  const radius = bodyRenderRadius(planet.radiusKm);
+  const highlighted =
+    highlightedObjectId === planet.id || highlightedGroup === "planets";
+  const radius = planetRenderRadius(planet.radiusKm);
   const sourceTexture = useTexture(planet.texturePath);
   const texture = useMemo(
     () => preparePlanetTexture(sourceTexture),
     [sourceTexture],
   );
   const atmosphere = atmosphereByPlanet[planet.id];
+
+  useEffect(() => {
+    if (!highlighted) return;
+    highlightStartedAt.current = performance.now();
+    invalidate();
+  }, [highlighted, invalidate]);
 
   const position = useMemo(
     () => renderPosition(heliocentricPosition(planet.elements, date), orbitSpacing),
@@ -123,9 +225,45 @@ function PlanetMesh({ planet }: { planet: Planet }) {
   );
 
   const rotationAngle = useMemo(
-    () => axialRotationAngle(planet.rotationPeriodHours, date),
-    [date, planet.rotationPeriodHours],
+    () => primeMeridianAngle(planet.rotation, date),
+    [date, planet.rotation],
   );
+
+  useFrame(() => {
+    const currentDate = getSimulationDate();
+    if (groupRef.current) {
+      const nextPosition = renderPosition(
+        heliocentricPosition(planet.elements, currentDate),
+        orbitSpacing,
+      );
+      groupRef.current.position.set(...nextPosition);
+    }
+    if (surfaceRef.current) {
+      surfaceRef.current.rotation.y = primeMeridianAngle(
+        planet.rotation,
+        currentDate,
+      );
+    }
+    if (materialRef.current) {
+      const pulse = highlighted
+        ? 0.5 -
+          0.5 *
+            Math.cos(
+              ((performance.now() - highlightStartedAt.current) / 1050) *
+                Math.PI *
+                2,
+            )
+        : 0;
+      materialRef.current.emissiveIntensity = highlighted
+        ? 0.08 + pulse * 0.34
+        : selected
+          ? 0.1
+          : hovered
+            ? 0.12
+            : 0.065;
+      if (highlighted) invalidate();
+    }
+  });
 
   const reticleExtent = Math.max(
     0.42,
@@ -145,6 +283,7 @@ function PlanetMesh({ planet }: { planet: Planet }) {
         />
       )}
       <group
+        ref={groupRef}
         position={position}
         onClick={(event) => {
           event.stopPropagation();
@@ -165,14 +304,22 @@ function PlanetMesh({ planet }: { planet: Planet }) {
         }}
       >
         {selected && <SelectionReticle extent={reticleExtent} />}
-        <group rotation={[0, 0, MathUtils.degToRad(planet.axialTiltDeg)]}>
-          <mesh rotation={[0, rotationAngle, 0]}>
-            <sphereGeometry args={[radius, 48, 48]} />
+        <group
+          rotation={[
+            0,
+            0,
+            MathUtils.degToRad(visualPoleTiltDeg(planet.axialTiltDeg)),
+          ]}
+        >
+          <mesh ref={surfaceRef} rotation={[0, rotationAngle, 0]}>
+            <sphereGeometry args={[radius, 40, 32]} />
             <meshStandardMaterial
+              ref={materialRef}
               map={texture}
               color="#ffffff"
-              emissive={selected || hovered ? new Color(planet.accentColor) : "#000000"}
-              emissiveIntensity={selected ? 0.032 : hovered ? 0.018 : 0}
+              emissiveMap={texture}
+              emissive={highlighted ? planet.accentColor : "#b8c7cf"}
+              emissiveIntensity={highlighted ? 0.08 : selected ? 0.1 : hovered ? 0.12 : 0.065}
               roughness={planet.category === "terrestrial" ? 0.76 : 0.88}
               metalness={0}
             />
@@ -185,7 +332,7 @@ function PlanetMesh({ planet }: { planet: Planet }) {
           )}
         </group>
         <mesh>
-          <sphereGeometry args={[Math.max(radius * 1.08, 0.2), 20, 20]} />
+          <sphereGeometry args={[Math.max(radius * 1.08, 0.2), 12, 8]} />
           <meshBasicMaterial
             transparent
             opacity={0}
@@ -193,22 +340,235 @@ function PlanetMesh({ planet }: { planet: Planet }) {
             colorWrite={false}
           />
         </mesh>
-        {showLabels && (
-          <Html
-            center
-            position={[0, Math.max(radius + 0.54, 0.74), 0]}
-            distanceFactor={36}
-            style={{ pointerEvents: "none" }}
+        <SciFiCallout
+          text={planet.name}
+          accent={planet.accentColor}
+          visible={showLabels && selected}
+        />
+      </group>
+    </>
+  );
+}
+
+function SmallBodyMesh({ body }: { body: SmallBody }) {
+  return body.texturePath ? (
+    <MappedSmallBodyMesh body={body} texturePath={body.texturePath} />
+  ) : (
+    <GeneratedSmallBodyMesh body={body} />
+  );
+}
+
+function MappedSmallBodyMesh({
+  body,
+  texturePath,
+}: {
+  body: SmallBody;
+  texturePath: string;
+}) {
+  const sourceTexture = useTexture(texturePath);
+  const texture = useMemo(
+    () => preparePlanetTexture(sourceTexture),
+    [sourceTexture],
+  );
+  return <SmallBodyMeshContent body={body} texture={texture} />;
+}
+
+function GeneratedSmallBodyMesh({ body }: { body: SmallBody }) {
+  const texture = useMemo(
+    () =>
+      createSmallBodyTexture(
+        body.texturePalette,
+        body.textureSeed,
+        body.textureFeature,
+      ),
+    [body.textureFeature, body.texturePalette, body.textureSeed],
+  );
+  useEffect(() => () => texture.dispose(), [texture]);
+  return <SmallBodyMeshContent body={body} texture={texture} />;
+}
+
+function SmallBodyMeshContent({
+  body,
+  texture,
+}: {
+  body: SmallBody;
+  texture: Texture;
+}) {
+  const invalidate = useThree((state) => state.invalidate);
+  const {
+    date,
+    orbitSpacing,
+    selectedObjectId,
+    selectObject,
+    focusObject,
+    showLabels,
+    showOrbits,
+    getSimulationDate,
+    highlightedObjectId,
+    highlightedGroup,
+  } = useSimulation();
+  const groupRef = useRef<Group>(null);
+  const surfaceRef = useRef<Mesh>(null);
+  const materialRef = useRef<MeshStandardMaterial>(null);
+  const highlightStartedAt = useRef(0);
+  const [hovered, setHovered] = useState(false);
+  const selected = selectedObjectId === body.id;
+  const groupName = body.kind === "dwarf-planet"
+    ? "dwarf-planets"
+    : "representative-asteroids";
+  const highlighted =
+    highlightedObjectId === body.id || highlightedGroup === groupName;
+  const radius = smallBodyRenderRadius(body.radiusKm);
+  useEffect(() => {
+    if (!highlighted) return;
+    highlightStartedAt.current = performance.now();
+    invalidate();
+  }, [highlighted, invalidate]);
+
+  const position = useMemo(
+    () => renderPosition(heliocentricPosition(body.elements, date), orbitSpacing),
+    [body.elements, date, orbitSpacing],
+  );
+  const path = useMemo(
+    () =>
+      orbitPath(body.elements, date, body.kind === "dwarf-planet" ? 128 : 96).map(
+        (point) => renderPosition(point, orbitSpacing),
+      ),
+    [body.elements, body.kind, date, orbitSpacing],
+  );
+  const rotationAngle = useMemo(
+    () => primeMeridianAngle(body.rotation, date),
+    [body.rotation, date],
+  );
+
+  useFrame(() => {
+    const currentDate = getSimulationDate();
+    if (groupRef.current) {
+      groupRef.current.position.set(
+        ...renderPosition(
+          heliocentricPosition(body.elements, currentDate),
+          orbitSpacing,
+        ),
+      );
+    }
+    if (surfaceRef.current) {
+      surfaceRef.current.rotation.y = primeMeridianAngle(
+        body.rotation,
+        currentDate,
+      );
+    }
+    if (materialRef.current) {
+      const pulse = highlighted
+        ? 0.5 -
+          0.5 *
+            Math.cos(
+              ((performance.now() - highlightStartedAt.current) / 1050) *
+                Math.PI *
+                2,
+            )
+        : 0;
+      materialRef.current.emissiveIntensity = highlighted
+        ? 0.12 + pulse * 0.42
+        : selected
+          ? 0.15
+          : hovered
+            ? 0.18
+            : 0.11;
+      if (highlighted) invalidate();
+    }
+  });
+
+  const reticleExtent = Math.max(0.48, radius * 1.7);
+
+  return (
+    <>
+      {showOrbits && (
+        <Line
+          points={path}
+          color={selected || highlighted ? body.accentColor : "#647986"}
+          lineWidth={selected || highlighted ? 1.1 : 0.48}
+          transparent
+          opacity={selected || highlighted ? 0.82 : 0.34}
+          raycast={() => null}
+        />
+      )}
+      <group
+        ref={groupRef}
+        position={position}
+        onClick={(event) => {
+          event.stopPropagation();
+          selectObject(body.id);
+        }}
+        onDoubleClick={(event) => {
+          event.stopPropagation();
+          focusObject(body.id);
+        }}
+        onPointerEnter={(event) => {
+          event.stopPropagation();
+          setHovered(true);
+          document.body.style.cursor = "pointer";
+        }}
+        onPointerLeave={() => {
+          setHovered(false);
+          document.body.style.cursor = "default";
+        }}
+      >
+        {selected && <SelectionReticle extent={reticleExtent} />}
+        <group
+          rotation={[
+            0,
+            0,
+            MathUtils.degToRad(visualPoleTiltDeg(body.axialTiltDeg)),
+          ]}
+        >
+          <mesh
+            ref={surfaceRef}
+            rotation={[0, rotationAngle, 0]}
+            scale={body.shapeScale ?? [1, 1, 1]}
           >
-            <div className={`scene-label${selected ? " is-selected" : ""}`}>
-              <span
-                className="scene-label-dot"
-                style={{ background: planet.accentColor }}
+            {body.kind === "asteroid" ? (
+              <icosahedronGeometry args={[radius, 3]} />
+            ) : (
+              <sphereGeometry args={[radius, 32, 24]} />
+            )}
+            <meshStandardMaterial
+              ref={materialRef}
+              map={texture}
+              color="#ffffff"
+              emissiveMap={texture}
+              emissive={highlighted ? body.accentColor : "#c4d1d6"}
+              emissiveIntensity={highlighted ? 0.12 : selected ? 0.15 : hovered ? 0.18 : 0.11}
+              roughness={0.94}
+              metalness={0}
+            />
+          </mesh>
+          {body.id === "haumea" && (
+            <mesh rotation={[-Math.PI / 2, 0, 0]} raycast={() => null}>
+              <ringGeometry args={[radius * 1.75, radius * 1.84, 72]} />
+              <meshBasicMaterial
+                color="#b9c6ce"
+                transparent
+                opacity={0.42}
+                side={2}
+                depthWrite={false}
               />
-              {planet.name}
-            </div>
-          </Html>
-        )}
+            </mesh>
+          )}
+        </group>
+        <mesh>
+          <sphereGeometry args={[Math.max(radius * 1.32, 0.34), 10, 8]} />
+          <meshBasicMaterial
+            transparent
+            opacity={0}
+            depthWrite={false}
+            colorWrite={false}
+          />
+        </mesh>
+        <SciFiCallout
+          text={body.name}
+          accent={body.accentColor}
+          visible={showLabels && selected}
+        />
       </group>
     </>
   );
@@ -226,7 +586,6 @@ const sunVertexShader = /* glsl */ `
 `;
 
 const sunFragmentShader = /* glsl */ `
-  uniform float time;
   varying vec3 vPosition;
   varying vec3 vNormal;
 
@@ -248,8 +607,8 @@ const sunFragmentShader = /* glsl */ `
   }
 
   void main() {
-    vec3 flow = normalize(vPosition) * 7.2 + vec3(time * 0.032, -time * 0.018, time * 0.023);
-    float granulation = noise(flow) * 0.72 + noise(flow * 2.6) * 0.28;
+    vec3 flow = normalize(vPosition) * 7.2;
+    float granulation = noise(flow);
     float limb = pow(max(dot(normalize(vNormal), vec3(0.0, 0.0, 1.0)), 0.0), 0.22);
     vec3 amber = vec3(1.0, 0.28, 0.015);
     vec3 gold = vec3(1.0, 0.62, 0.10);
@@ -260,22 +619,12 @@ const sunFragmentShader = /* glsl */ `
 `;
 
 function SunSurface() {
-  const materialRef = useRef<ShaderMaterial>(null);
-
-  useFrame(({ clock }) => {
-    if (materialRef.current) {
-      materialRef.current.uniforms.time.value = clock.elapsedTime;
-    }
-  });
-
   return (
     <mesh>
-      <sphereGeometry args={[SUN_RENDER_RADIUS, 72, 72]} />
+      <sphereGeometry args={[SUN_RENDER_RADIUS, 48, 32]} />
       <shaderMaterial
-        ref={materialRef}
         vertexShader={sunVertexShader}
         fragmentShader={sunFragmentShader}
-        uniforms={{ time: { value: 0 } }}
       />
     </mesh>
   );
@@ -303,29 +652,33 @@ function Sun() {
         document.body.style.cursor = "default";
       }}
     >
-      <pointLight color="#fff0c0" intensity={920} distance={190} decay={2} />
+      <pointLight color="#fff0c0" intensity={1300} distance={260} decay={1.7} />
       {selected && <SelectionReticle extent={SUN_RENDER_RADIUS * 1.28} />}
       <SunSurface />
-      {showLabels && (
-        <Html
-          center
-          position={[0, SUN_RENDER_RADIUS + 1.08, 0]}
-          distanceFactor={38}
-          style={{ pointerEvents: "none" }}
-        >
-          <div className={`scene-label sun-label${selected ? " is-selected" : ""}`}>
-            <span className="scene-label-dot" />
-            SUN
-          </div>
-        </Html>
-      )}
+      <SciFiCallout
+        text="Sun"
+        accent="#ffb64d"
+        visible={showLabels && selected}
+      />
     </group>
   );
 }
 
-function CameraRig({ controls }: { controls: React.RefObject<OrbitControlsImpl | null> }) {
-  const { camera } = useThree();
-  const { date, orbitSpacing, focusedObjectId, focusRevision } = useSimulation();
+function CameraRig({
+  controls,
+  cancelTransitionRef,
+}: {
+  controls: React.RefObject<OrbitControlsImpl | null>;
+  cancelTransitionRef: React.MutableRefObject<(() => void) | null>;
+}) {
+  const { camera, invalidate } = useThree();
+  const {
+    date,
+    orbitSpacing,
+    focusedObjectId,
+    focusRevision,
+    getSimulationDate,
+  } = useSimulation();
   const targetPosition = useRef(new Vector3());
   const cameraDestination = useRef(new Vector3());
   const controlsDestination = useRef(new Vector3());
@@ -334,16 +687,28 @@ function CameraRig({ controls }: { controls: React.RefObject<OrbitControlsImpl |
   const trackingDelta = useRef(new Vector3());
   const isTransitioning = useRef(false);
 
+  useEffect(() => {
+    cancelTransitionRef.current = () => {
+      isTransitioning.current = false;
+      previousTarget.current.copy(targetPosition.current);
+    };
+    return () => {
+      cancelTransitionRef.current = null;
+    };
+  }, [cancelTransitionRef]);
+
   const focusedPlanet = planets.find((planet) => planet.id === focusedObjectId);
+  const focusedSmallBody = smallBodies.find((body) => body.id === focusedObjectId);
+  const focusedOrbitingBody = focusedPlanet ?? focusedSmallBody;
   const renderedPosition = useMemo<Vector3Tuple>(
     () =>
-      focusedPlanet
+      focusedOrbitingBody
         ? renderPosition(
-            heliocentricPosition(focusedPlanet.elements, date),
+            heliocentricPosition(focusedOrbitingBody.elements, date),
             orbitSpacing,
           )
         : [0, 0, 0],
-    [date, focusedPlanet, orbitSpacing],
+    [date, focusedOrbitingBody, orbitSpacing],
   );
 
   useEffect(() => {
@@ -358,16 +723,29 @@ function CameraRig({ controls }: { controls: React.RefObject<OrbitControlsImpl |
     controlsDestination.current.copy(targetPosition.current);
     previousTarget.current.copy(targetPosition.current);
     const visualRadius = focusedPlanet
-      ? bodyRenderRadius(focusedPlanet.radiusKm)
-      : SUN_RENDER_RADIUS;
+      ? planetRenderRadius(focusedPlanet.radiusKm)
+      : focusedSmallBody
+        ? smallBodyRenderRadius(focusedSmallBody.radiusKm)
+        : SUN_RENDER_RADIUS;
     const distance = Math.max(0.35, visualRadius * 5.5);
     focusOffset.current.set(distance, distance * 0.58, distance);
     cameraDestination.current.copy(targetPosition.current).add(focusOffset.current);
     isTransitioning.current = true;
-  }, [focusRevision, focusedObjectId, focusedPlanet]);
+  }, [focusRevision, focusedObjectId, focusedPlanet, focusedSmallBody]);
 
   useFrame(() => {
     if (!focusedObjectId || !controls.current) return;
+
+    if (focusedOrbitingBody) {
+      targetPosition.current.set(
+        ...renderPosition(
+          heliocentricPosition(focusedOrbitingBody.elements, getSimulationDate()),
+          orbitSpacing,
+        ),
+      );
+    } else {
+      targetPosition.current.set(0, 0, 0);
+    }
 
     if (isTransitioning.current) {
       controlsDestination.current.copy(targetPosition.current);
@@ -390,47 +768,129 @@ function CameraRig({ controls }: { controls: React.RefObject<OrbitControlsImpl |
     ) {
       isTransitioning.current = false;
     }
+    if (isTransitioning.current) invalidate();
   });
 
   return null;
 }
 
+function SimulationFrameDriver() {
+  const { isPlaying, advanceSimulation } = useSimulation();
+  const invalidate = useThree((state) => state.invalidate);
+  const previousFrameTimeMs = useRef<number | null>(null);
+
+  useEffect(() => {
+    previousFrameTimeMs.current = isPlaying ? performance.now() : null;
+    if (isPlaying) invalidate();
+  }, [invalidate, isPlaying]);
+
+  useFrame(() => {
+    if (!isPlaying) return;
+    const currentFrameTimeMs = performance.now();
+    const previousTimeMs = previousFrameTimeMs.current ?? currentFrameTimeMs;
+    previousFrameTimeMs.current = currentFrameTimeMs;
+    const elapsedSeconds = Math.max(
+      0,
+      (currentFrameTimeMs - previousTimeMs) / 1000,
+    );
+    advanceSimulation(elapsedSeconds);
+    invalidate();
+  }, -100);
+
+  return null;
+}
+
+function DeepSpaceBackdrop() {
+  const texture = useTexture("/textures/space/nasa-milky-way-2020.jpg");
+
+  const configuredTexture = useMemo(() => {
+    const background = texture.clone();
+    background.colorSpace = SRGBColorSpace;
+    background.mapping = EquirectangularReflectionMapping;
+    background.anisotropy = 1;
+    background.needsUpdate = true;
+    return background;
+  }, [texture]);
+  const backgroundRotation = useMemo(
+    // NASA's celestial map is centered on 0h right ascension. Rotate its
+    // equatorial frame into the scene's J2000 ecliptic frame so its Galactic
+    // plane agrees with the transformed Gaia catalog directions.
+    () => new Euler(MathUtils.degToRad(23.43928), 0, 0),
+    [],
+  );
+
+  useEffect(() => () => configuredTexture.dispose(), [configuredTexture]);
+
+  return (
+    <>
+      <primitive attach="background" object={configuredTexture} />
+      <primitive attach="backgroundRotation" object={backgroundRotation} />
+    </>
+  );
+}
+
 function SceneContents() {
   const controlsRef = useRef<OrbitControlsImpl>(null);
+  const cancelFocusTransition = useRef<(() => void) | null>(null);
   const emptyPointerStart = useRef<{
     pointerId: number;
     x: number;
     y: number;
   } | null>(null);
-  const { clearSelection } = useSimulation();
+  const {
+    clearSelection,
+    sceneVisibility,
+    highlightedGroup,
+    getSimulationDate,
+    orbitSpacing,
+  } = useSimulation();
 
   return (
     <>
       <color attach="background" args={["#010409"]} />
-      <fog attach="fog" args={["#010409", 92, 265]} />
-      <ambientLight intensity={0.018} />
+      <fog attach="fog" args={["#010409", 145, 330]} />
+      <ambientLight color="#9db4c2" intensity={0.22} />
+      <Suspense fallback={null}>
+        <DeepSpaceBackdrop />
+      </Suspense>
       <GaiaStarField />
-      <gridHelper
-        args={[180, 36, "#294655", "#152a37"]}
-        position={[0, -0.14, 0]}
-        raycast={() => null}
-      />
       <Sun />
       <Suspense fallback={null}>
-        {planets.map((planet) => (
-          <PlanetMesh key={planet.id} planet={planet} />
-        ))}
+        {sceneVisibility.planets &&
+          planets.map((planet) => (
+            <PlanetMesh key={planet.id} planet={planet} />
+          ))}
+        {sceneVisibility["dwarf-planets"] &&
+          dwarfPlanets.map((body) => (
+            <SmallBodyMesh key={body.id} body={body} />
+          ))}
+        {sceneVisibility["representative-asteroids"] &&
+          representativeAsteroids.map((body) => (
+            <SmallBodyMesh key={body.id} body={body} />
+          ))}
       </Suspense>
+      {sceneVisibility["asteroid-belt"] && (
+        <AsteroidBeltField
+          getSimulationDate={getSimulationDate}
+          orbitSpacing={orbitSpacing}
+          highlighted={highlightedGroup === "asteroid-belt"}
+        />
+      )}
       <OrbitControls
         ref={controlsRef}
         makeDefault
+        onStart={() => cancelFocusTransition.current?.()}
         enableDamping
         dampingFactor={0.065}
         minDistance={0.18}
         maxDistance={175}
         maxPolarAngle={MathUtils.degToRad(86)}
       />
-      <CameraRig controls={controlsRef} />
+      <CameraRig
+        controls={controlsRef}
+        cancelTransitionRef={cancelFocusTransition}
+      />
+      <SimulationFrameDriver />
       <mesh
         onPointerDown={(event) => {
           const isBackgroundHit = event.intersections[0]?.object === event.object;
@@ -467,7 +927,7 @@ function SceneContents() {
           emptyPointerStart.current = null;
         }}
       >
-        <sphereGeometry args={[290, 32, 32]} />
+        <sphereGeometry args={[340, 16, 12]} />
         <meshBasicMaterial transparent opacity={0} side={BackSide} depthWrite={false} />
       </mesh>
     </>
@@ -477,12 +937,15 @@ function SceneContents() {
 export function SolarScene() {
   return (
     <Canvas
-      // Fixed native-density rendering keeps Retina output sharp without the
-      // camera-motion reallocations caused by adaptive DPR.
-      dpr={[1, 2]}
-      camera={{ position: [0, 60, 82], fov: 48, near: 0.015, far: 420 }}
+      frameloop="demand"
+      // A fixed 1.5x ceiling stays crisp on Retina while rendering 44% fewer
+      // fragments than a 2x backing buffer.
+      dpr={[1, 1.5]}
+      camera={{ position: [0, 60, 82], fov: 48, near: 0.015, far: 2800 }}
       gl={{
         antialias: true,
+        alpha: false,
+        stencil: false,
         powerPreference: "high-performance",
         toneMapping: ACESFilmicToneMapping,
       }}

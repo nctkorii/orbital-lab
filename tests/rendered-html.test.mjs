@@ -118,6 +118,8 @@ test("tracks focus through camera controls and clears only on an empty click", a
   assert.match(context, /focusedObjectId/);
   assert.match(context, /clearSelection/);
   assert.match(scene, /trackingDelta/);
+  assert.match(scene, /cancelTransitionRef\.current/);
+  assert.match(scene, /onStart=\{\(\) => cancelFocusTransition\.current\?\.\(\)\}/);
   assert.doesNotMatch(scene, /onStart=\{releaseFocus\}/);
   assert.match(scene, /event\.button !== 0/);
   assert.match(scene, /pointerTravel <= 4/);
@@ -127,13 +129,28 @@ test("tracks focus through camera controls and clears only on an empty click", a
   assert.match(scene, /<Billboard follow>/);
   assert.match(scene, /planet\.id === "saturn" \? 2\.68/);
   assert.doesNotMatch(scene, /planet\.displayRadius \* 1\.55/);
-  assert.match(lab, /workspace\$\{selectedObjectId \? " has-inspector"/);
+  assert.match(lab, /className="workspace has-inspector"/);
+  assert.match(styles, /\.inspector-empty/);
   assert.match(styles, /@keyframes meter-fill/);
   assert.match(styles, /@keyframes composition-fill/);
+  assert.match(scene, /function SciFiCallout/);
+  assert.match(scene, /visible=\{showLabels && selected\}/);
+  assert.doesNotMatch(scene, /projectedDiameter|bodyExtent=|scaleRef/);
+  assert.doesNotMatch(styles, /--callout-scale/);
+  assert.match(styles, /\.celestial-callout-frame\s*\{[\s\S]*?width: 168px;[\s\S]*?height: 84px;/);
+  assert.match(styles, /\.callout-panel\s*\{[\s\S]*?left: 50%/);
+  assert.match(styles, /\.callout-panel\s*\{[\s\S]*?width: 132px;/);
+  assert.match(styles, /\.callout-panel strong\s*\{[\s\S]*?font-size: 13px;/);
+  assert.match(styles, /transform: translateX\(-50%\)/);
+  assert.match(styles, /\.callout-anchor\s*\{[\s\S]*?left: calc\(50% - 4px\)/);
+  assert.match(styles, /\.callout-leader\s*\{[\s\S]*?height: 30px;[\s\S]*?transform: scaleY\(1\)/);
+  assert.doesNotMatch(scene, /callout-joint/);
+  assert.match(styles, /@keyframes callout-reveal/);
+  assert.match(styles, /@keyframes callout-dismiss/);
 });
 
-test("uses scientific surface assets, true relative body radii, and restrained VFX", async () => {
-  const [data, sunData, scene, visuals, scales, mechanics, gaia] = await Promise.all([
+test("uses scientific assets, visibility-enhanced body radii, and restrained VFX", async () => {
+  const [data, sunData, scene, visuals, scales, mechanics, gaia, milkyWay] = await Promise.all([
     readFile(new URL("../data/planets.ts", import.meta.url), "utf8"),
     readFile(new URL("../data/sun.ts", import.meta.url), "utf8"),
     readFile(
@@ -149,6 +166,9 @@ test("uses scientific surface assets, true relative body radii, and restrained V
     readFile(
       new URL("../public/data/gaia-dr3-bright-stars.csv", import.meta.url),
       "utf8",
+    ),
+    readFile(
+      new URL("../public/textures/space/nasa-milky-way-2020.jpg", import.meta.url),
     ),
   ]);
 
@@ -170,13 +190,17 @@ test("uses scientific surface assets, true relative body radii, and restrained V
   assert.match(data, /radiusKm: 69911/);
   assert.match(data, /radiusKm: 58232/);
   assert.match(sunData, /radiusKm: 700_000/);
-  assert.match(scales, /radiusKm \/ KILOMETERS_PER_SCENE_UNIT/);
-  assert.match(scene, /bodyRenderRadius\(planet\.radiusKm\)/);
-  assert.match(scene, /bodyRenderRadius\(sun\.radiusKm\)/);
-  assert.match(scene, /axialRotationAngle\(planet\.rotationPeriodHours, date\)/);
+  assert.match(scales, /DISPLAY_RADIUS_EXPONENT = 0\.42/);
+  assert.match(scales, /EARTH_DISPLAY_RADIUS = 0\.66/);
+  assert.match(scales, /Math\.pow\(radiusKm \/ EARTH_REFERENCE_RADIUS_KM/);
+  assert.match(scene, /planetRenderRadius\(planet\.radiusKm\)/);
+  assert.match(scene, /SUN_DISPLAY_RADIUS/);
+  assert.match(scene, /primeMeridianAngle\(planet\.rotation, date\)/);
   assert.doesNotMatch(scene, /rotation\.y \+= delta/);
   assert.match(mechanics, /const J2000_UNIX_TIME/);
-  assert.match(mechanics, /elapsedHours \/ Math\.abs\(rotationPeriodHours\)/);
+  assert.match(mechanics, /rotation\.rateDegPerDay \* elapsedDays/);
+  assert.match(mechanics, /rotation\.phaseTerms/);
+  assert.match(scene, /visualPoleTiltDeg\(planet\.axialTiltDeg\)/);
   assert.match(scene, /meshStandardMaterial/);
   assert.match(scene, /AtmosphereShell/);
   assert.match(scene, /PlanetaryRings/);
@@ -184,12 +208,194 @@ test("uses scientific surface assets, true relative body radii, and restrained V
   assert.doesNotMatch(scene, /<SSAO/);
   assert.doesNotMatch(scene, /<Autofocus/);
   assert.doesNotMatch(scene, /<Bloom/);
-  assert.match(scene, /dpr=\{\[1, 2\]\}/);
+  assert.match(scene, /frameloop="demand"/);
+  assert.match(scene, /dpr=\{\[1, 1\.5\]\}/);
   assert.match(scene, /antialias: true/);
   assert.doesNotMatch(scene, /AdaptiveDpr/);
+  assert.doesNotMatch(scene, /function SunRays/);
+  assert.doesNotMatch(scene, /sunRaysFragmentShader/);
+  assert.doesNotMatch(scene, /AdditiveBlending/);
   assert.match(visuals, /GaiaStarField/);
   assert.match(visuals, /equatorialToEcliptic/);
-  assert.match(visuals, /slice\(1, 4001\)/);
+  assert.match(visuals, /slice\(1, 16001\)/);
+  assert.match(visuals, /cameraPosition \+ position/);
+  assert.match(scene, /nasa-milky-way-2020\.jpg/);
+  assert.match(scene, /EquirectangularReflectionMapping/);
+  assert.doesNotMatch(scene, /gridHelper/);
   assert.match(gaia, /^source_id,ra,dec,parallax,phot_g_mean_mag,bp_rp/m);
-  assert.ok(gaia.split(/\r?\n/).length >= 6000);
+  assert.ok(gaia.split(/\r?\n/).length >= 16000);
+  assert.ok(milkyWay.byteLength > 1_000_000);
+});
+
+test("keeps every planet rotation tied to the authoritative simulation clock", async () => {
+  const [data, mechanics, scene, context, panels] = await Promise.all([
+    readFile(new URL("../data/planets.ts", import.meta.url), "utf8"),
+    readFile(new URL("../lib/orbital-mechanics.ts", import.meta.url), "utf8"),
+    readFile(
+      new URL("../components/solar-system/SolarScene.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../contexts/SimulationContext.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../components/solar-system/WorkspacePanels.tsx", import.meta.url),
+      "utf8",
+    ),
+  ]);
+
+  const expectedRates = {
+    mercury: 6.1385108,
+    venus: -1.4813688,
+    earth: 360.9856235,
+    mars: 350.891982443297,
+    jupiter: 870.536,
+    saturn: 810.7939024,
+    uranus: -501.1600928,
+    neptune: 541.1397757,
+  };
+
+  for (const [id, expectedRate] of Object.entries(expectedRates)) {
+    const start = data.indexOf(`id: "${id}"`);
+    assert.notEqual(start, -1, `${id} must exist in the planet data`);
+    const nextPlanet = data.indexOf("\n  {", start + 1);
+    const planetBlock = data.slice(start, nextPlanet === -1 ? data.length : nextPlanet);
+    const rate = Number(planetBlock.match(/rateDegPerDay: ([+-]?[\d.]+)/)?.[1]);
+    assert.equal(rate, expectedRate, `${id} must use its pck00011 angular rate`);
+  }
+
+  assert.match(data, /primeMeridianAtJ2000Deg/);
+  assert.match(data, /amplitudeDeg: 0\.584542/);
+  assert.match(data, /amplitudeDeg: -0\.48/);
+  assert.match(mechanics, /\(\(angleDeg % 360\) \+ 360\) % 360/);
+  assert.match(scene, /previousFrameTimeMs/);
+  assert.match(scene, /performance\.now\(\)/);
+  assert.match(scene, /advanceSimulation\(elapsedSeconds\)/);
+  assert.match(scene, /\}, -100\);/);
+  assert.match(context, /useState<SimulationRateId>\("day"\)/);
+  assert.match(context, /const elapsed = Math\.max\(0, elapsedSeconds\)/);
+  assert.doesNotMatch(context, /Math\.min\(elapsedSeconds/);
+  assert.match(context, /function addUtcMonthsClamped/);
+  assert.match(
+    context,
+    /rate === "month" \? 1 : rate === "half-year" \? 6 : 12/,
+  );
+  assert.match(context, /simulationDateAtElapsed/);
+  assert.match(context, /MAX_SIMULATION_TIMESTAMP = Date\.UTC\(2050/);
+  assert.match(context, /setPlayingState\(false\)/);
+  assert.match(panels, /24 hours \/ sec/);
+  assert.match(panels, /1 hour \/ sec/);
+  assert.match(panels, /6 hours \/ sec/);
+  assert.match(panels, /7 days \/ sec/);
+  assert.match(panels, /1 calendar month \/ sec/);
+  assert.match(panels, /6 months \/ sec/);
+  assert.match(panels, /1 calendar year \/ sec/);
+  assert.match(context, /event\.code === "Space"/);
+});
+
+test("adds source-backed dwarf planets, major asteroids, and an optimized belt", async () => {
+  const [smallBodies, scene, visuals, panels, ceresTexture, plutoTexture, vestaTexture] = await Promise.all([
+    readFile(new URL("../data/small-bodies.ts", import.meta.url), "utf8"),
+    readFile(
+      new URL("../components/solar-system/SolarScene.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../components/solar-system/CelestialVisuals.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../components/solar-system/WorkspacePanels.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(new URL("../public/textures/small-bodies/ceres.jpg", import.meta.url)),
+    readFile(new URL("../public/textures/small-bodies/pluto.jpg", import.meta.url)),
+    readFile(new URL("../public/textures/small-bodies/vesta.jpg", import.meta.url)),
+  ]);
+
+  for (const id of ["ceres", "pluto", "haumea", "makemake", "eris"]) {
+    assert.match(smallBodies, new RegExp(`id: "${id}"`));
+  }
+  for (const id of ["vesta", "pallas", "hygiea"]) {
+    assert.match(smallBodies, new RegExp(`id: "${id}"`));
+  }
+  assert.match(smallBodies, /function fromSbdb/);
+  assert.match(smallBodies, /meanMotionDegPerDay/);
+  assert.match(smallBodies, /ssd-api\.jpl\.nasa\.gov\/sbdb\.api/);
+  assert.match(smallBodies, /\/textures\/small-bodies\/ceres\.jpg/);
+  assert.match(smallBodies, /\/textures\/small-bodies\/pluto\.jpg/);
+  assert.match(smallBodies, /\/textures\/small-bodies\/vesta\.jpg/);
+  assert.match(smallBodies, /surfaceVisualBasis/);
+  assert.ok(ceresTexture.byteLength > 100_000);
+  assert.ok(plutoTexture.byteLength > 100_000);
+  assert.ok(vestaTexture.byteLength > 100_000);
+  assert.match(scene, /dwarfPlanets\.map/);
+  assert.match(scene, /representativeAsteroids\.map/);
+  assert.match(scene, /MappedSmallBodyMesh/);
+  assert.match(scene, /GeneratedSmallBodyMesh/);
+  assert.match(scene, /AsteroidBeltField/);
+  assert.match(visuals, /function fractalNoise3d/);
+  assert.match(visuals, /const sphereX = cosLatitude \* Math\.cos\(longitude\)/);
+  assert.doesNotMatch(visuals, /Math\.floor\(x \/ 11\)/);
+  assert.match(visuals, /haumea-dark-red-region/);
+  assert.match(visuals, /buildAsteroidBelt\(count = 1400\)/);
+  assert.match(visuals, /Math\.abs\(a - 2\.5\)/);
+  assert.match(visuals, /<points frustumCulled=\{false\}/);
+  assert.match(panels, /SceneLayerMenu/);
+  assert.match(panels, /setSceneGroupVisible/);
+  assert.match(panels, /highlightGroup/);
+  assert.match(panels, /Surface visual/);
+  assert.match(panels, /NASA surface visual/);
+});
+
+test("keeps small bodies visible and scopes the locating pulse to the browser", async () => {
+  const [context, panels, scene, visuals, scales] = await Promise.all([
+    readFile(
+      new URL("../contexts/SimulationContext.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../components/solar-system/WorkspacePanels.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../components/solar-system/SolarScene.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../components/solar-system/CelestialVisuals.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(new URL("../lib/visual-scales.ts", import.meta.url), "utf8"),
+  ]);
+
+  const sceneSelectStart = context.indexOf("const selectObject = useCallback");
+  const browserSelectStart = context.indexOf(
+    "const selectObjectFromBrowser = useCallback",
+  );
+  const browserSelectEnd = context.indexOf(
+    "const clearSelection = useCallback",
+    browserSelectStart,
+  );
+  assert.doesNotMatch(
+    context.slice(sceneSelectStart, browserSelectStart),
+    /flashObject/,
+  );
+  assert.match(
+    context.slice(browserSelectStart, browserSelectEnd),
+    /flashObject\(id\)/,
+  );
+  assert.match(panels, /onClick=\{\(\) => selectObjectFromBrowser\(/);
+  assert.match(scene, /emissiveMap=\{texture\}/);
+  assert.match(scene, /ambientLight color="#9db4c2" intensity=\{0\.22\}/);
+  assert.match(scene, /performance\.now\(\) - highlightStartedAt\.current/);
+  assert.match(visuals, /convertLinearToSRGB\(\)/);
+  assert.match(visuals, /float proximityScale = clamp\(74\.0 \/ distanceToCamera/);
+  assert.match(visuals, /1\.5,[\s\S]*?10\.5/);
+  assert.match(visuals, /float silhouette =/);
+  assert.match(visuals, /float surfaceDepth = sqrt/);
+  assert.match(visuals, /float craterDistance = length/);
+  assert.match(scales, /Math\.max\([\s\S]*?0\.34/);
+  assert.match(scales, /0\.62 \* Math\.pow/);
 });

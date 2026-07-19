@@ -16,32 +16,122 @@ JPL notes that the terrestrial maps are assembled from mission/USGS data and
 that the giant-planet maps are representative snapshots: their visible cloud
 patterns evolve, so they are not permanent surfaces.
 
+## Dwarf planets and main-belt bodies
+
+The five officially recognized dwarf planets (Ceres, Pluto, Haumea, Makemake,
+and Eris) and the representative asteroids Vesta, Pallas, and Hygiea use
+physical values from NASA object profiles and orbital solutions from JPL's
+Small-Body Database. JPL's osculating mean longitude is rewound from the
+published solution epoch to J2000 and advanced with the solution's mean motion;
+this is a fast educational two-body propagation, not a mission-navigation
+N-body ephemeris.
+
+`textures/small-bodies/ceres.jpg`, `pluto.jpg`, and `vesta.jpg` are 2048 × 1024
+browser derivatives of the equirectangular diffuse maps in NASA VTAD's official
+Ceres, Pluto, and Vesta glTF models. Ceres and Vesta are based on Dawn mission
+mapping; Pluto is based on New Horizons mapping. These three bodies therefore
+use mapped global imagery rather than generated terrain.
+
+- NASA Ceres 3D model: <https://science.nasa.gov/resource/ceres-3d-model/>
+- NASA Pluto global color map: <https://science.nasa.gov/resource/pluto-global-color-map/>
+- NASA Pluto 3D model: <https://science.nasa.gov/resource/pluto-3d-model/>
+- NASA Vesta 3D model: <https://science.nasa.gov/resource/vesta-3d-model/>
+
+Haumea, Makemake, Eris, Pallas, and Hygiea have not received comparable
+spacecraft global imaging. Their renderer therefore avoids invented mapped
+craters and uses a seamless, low-contrast surface constrained by measured
+albedo, spectral class, and NASA's surface description. Continuous 3D noise is
+sampled on a unit sphere, so longitude seams and polar pinwheels cannot form.
+Haumea includes its observed darker red region; its placement is illustrative,
+not a cartographic longitude claim. The inspector labels each visual as either
+a NASA mission mosaic or an observation-constrained illustration.
+
+NASA dwarf planets: <https://science.nasa.gov/dwarf-planets/>
+
+NASA asteroid facts: <https://science.nasa.gov/solar-system/asteroids/facts/>
+
+JPL Small-Body Database API: <https://ssd-api.jpl.nasa.gov/doc/sbdb.html>
+
+The dense main belt is a 1,400-particle representative visualization spanning
+roughly 2.08–3.40 AU. Its inclination and eccentricity distributions are
+deterministic and its major Kirkwood gaps are retained. It renders in one GPU
+draw call; it is not a catalog of every known asteroid. Close-up particles use
+deterministic irregular silhouettes, directional rocky shading, and a small
+crater cue inside the point shader. Their screen size is visibility-enhanced
+and does not claim to show the belt's bodies at physical scale.
+
 ## Star positions and colors
 
-`data/gaia-dr3-bright-stars.csv` is a 6,000-row browser subset queried from the
-official ESA Gaia Archive TAP service. The renderer uses the 4,000 brightest
-rows and preserves catalog sky angles,
-uses positive parallax for a logarithmically compressed depth cue, and maps
-Gaia BP−RP color index and G magnitude to point color and brightness.
+`data/gaia-dr3-bright-stars.csv` is a 16,000-row browser subset queried from the
+official ESA Gaia Archive TAP service. The renderer preserves catalog sky
+angles, uses positive parallax for a logarithmically compressed depth cue, and
+maps Gaia BP−RP color index and G magnitude to point color and brightness. Rows
+without usable parallax receive deterministic visual depth; their sky direction
+is still the catalog value.
+
+At Solar System scale, stellar parallax from an interactive camera move would
+be imperceptible. The shader therefore keeps the catalog volume centered on the
+camera while allowing it to rotate with the view. This removes the false
+"nearby room" effect without replacing individual stars with random points.
 
 ```sql
-SELECT TOP 6000
+SELECT TOP 16000
   source_id, ra, dec, parallax, phot_g_mean_mag, bp_rp
 FROM gaiadr3.gaia_source
 WHERE phot_g_mean_mag IS NOT NULL
-  AND phot_g_mean_mag < 9
+  AND phot_g_mean_mag < 11.5
 ORDER BY phot_g_mean_mag ASC
 ```
 
 Gaia Archive: <https://gea.esac.esa.int/archive/>
 
+## Milky Way background
+
+`textures/space/nasa-milky-way-2020.jpg` is a browser-optimized 4096 × 2048
+derivative of NASA/GSFC Scientific Visualization Studio's 2020 Milky Way-only
+celestial map. NASA assembled the associated deep-star map from Hipparcos-2,
+Tycho-2, Gaia DR2, the Yale Bright Star Catalog, UCAC3, and XHIP data. The
+Milky Way layer supplies unresolved galactic light beneath the live Gaia point
+catalog.
+
+The image is sampled as an infinitely distant scene background rather than
+placed on world-space sphere geometry. It has zero background blur and cannot
+develop camera-translation parallax or expose a spherical wall when zooming.
+Its equatorial orientation is rotated into the simulation's J2000 ecliptic
+frame.
+
+NASA SVS Deep Star Maps 2020: <https://svs.gsfc.nasa.gov/4851/>
+
 ## Display-scale disclosure
 
-Every planet and the Sun uses the same kilometres-to-scene-units radius scale.
-Orbital distances alone use a documented power compression because a single
-true scale for both diameter and distance would make the planets effectively
-invisible in an interactive whole-system view.
+Scientific radii remain in the data model and the inspector. The 3D overview
+uses a documented monotonic power curve for planet radii so Mercury and the
+other terrestrial worlds remain visible while the correct smallest-to-largest
+order is preserved. Earth is rendered at 0.66 scene units and the curve uses a
+0.42 exponent, intentionally enlarging small worlds more than the gas giants.
+Minor bodies use a separate monotonic curve with a 0.34-unit selection floor.
+The Sun uses a separate reduced overview radius, and orbital distance uses a
+power compression. The 3D overview is therefore an educational visibility
+scale, not a true diameter-and-distance scale.
 
 Planet radii: <https://science.nasa.gov/resource/solar-system-sizes/>
 
 Sun radius: <https://science.nasa.gov/sun/facts/>
+
+## Planet rotation
+
+Planet surface orientation uses the IAU 2015 prime-meridian models from JPL
+NAIF's `pck00011.tpc`. The scene evaluates each planet's absolute prime
+meridian angle from the simulation date relative to J2000; it does not add a
+screen-frame-dependent spin. Mercury, Mars, and Neptune include the periodic
+prime-meridian terms supplied by the kernel. Signed angular rates preserve the
+retrograde rotation of Venus and Uranus.
+
+The text PCK uses TDB while the browser clock uses UTC. Their small time-scale
+offset is immaterial to this educational day/night visualization, but the scene
+is not intended as a substitute for SPICE in spacecraft navigation or
+sub-degree cartographic targeting.
+
+JPL NAIF generic PCK: <https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/pck00011.tpc>
+
+PCK orientation model documentation: <https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/req/pck.html>
