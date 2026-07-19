@@ -854,7 +854,7 @@ select:focus-visible {
 }
 
 .workspace.has-inspector {
-  grid-template-columns: 276px minmax(420px, 1fr) 360px;
+  grid-template-columns: 276px minmax(420px, 1fr) 420px;
 }
 
 .side-panel {
@@ -872,8 +872,9 @@ select:focus-visible {
 }
 
 .inspector {
-  padding: 20px 17px 18px;
+  padding: 16px 18px 14px;
   border-left: 1px solid var(--line);
+  overflow-y: hidden;
   animation: inspector-fade 180ms ease-out both;
 }
 
@@ -913,7 +914,7 @@ select:focus-visible {
 .panel-heading h2,
 .inspector-hero h2 {
   margin: 0;
-  font-size: 18px;
+  font-size: 24px;
   line-height: 1.1;
   letter-spacing: -0.02em;
 }
@@ -1734,22 +1735,22 @@ select:focus-visible {
   display: flex;
   align-items: center;
   gap: 13px;
-  padding-bottom: 15px;
+  padding-bottom: 10px;
 }
 
 .inspector-hero p {
   margin: 4px 0 0;
   color: var(--muted);
   font-family: var(--font-data);
-  font-size: 8px;
+  font-size: 9px;
   text-transform: uppercase;
 }
 
 .planet-summary {
-  margin: -3px 0 14px;
+  margin: 0 0 10px;
   color: #8c9aa3;
-  font-size: 9px;
-  line-height: 1.58;
+  font-size: 11px;
+  line-height: 1.42;
 }
 
 .inspector-orbit-mark {
@@ -1791,7 +1792,7 @@ select:focus-visible {
   border-radius: 5px;
   color: var(--cyan);
   background: rgba(104, 221, 219, 0.07);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 650;
   cursor: pointer;
 }
@@ -1822,9 +1823,32 @@ select:focus-visible {
   }
 }
 
+.inspector-overview-grid,
+.inspector-data-grid {
+  display: grid;
+  grid-template-columns: minmax(140px, 0.82fr) minmax(0, 1.28fr);
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.inspector-overview-grid > .stat-section,
+.inspector-overview-grid > .metric-feature,
+.inspector-data-grid > .stat-section {
+  min-width: 0;
+  margin-top: 0;
+}
+
+.inspector-data-grid {
+  grid-template-columns: minmax(135px, 0.76fr) minmax(0, 1.34fr);
+}
+
+.inspector-data-grid .composition-card {
+  height: calc(100% - 18px);
+}
+
 .metric-feature {
-  margin-top: 17px;
-  padding: 14px;
+  margin-top: 12px;
+  padding: 11px;
   border: 1px solid var(--line);
   border-radius: 6px;
   background:
@@ -1838,7 +1862,7 @@ select:focus-visible {
   justify-content: space-between;
   color: #85949e;
   font-family: var(--font-data);
-  font-size: 8px;
+  font-size: 9px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -1848,7 +1872,7 @@ select:focus-visible {
   margin-top: 7px;
   color: var(--cyan);
   font-family: var(--font-data);
-  font-size: 29px;
+  font-size: 32px;
   font-weight: 500;
   letter-spacing: -0.05em;
 }
@@ -1881,16 +1905,16 @@ select:focus-visible {
 }
 
 .metric-feature p {
-  margin: 10px 0 4px;
+  margin: 8px 0 3px;
   color: #9aa8b0;
-  font-size: 9px;
+  font-size: 10px;
   line-height: 1.45;
 }
 
 .metric-feature small {
   color: #586771;
   font-family: var(--font-data);
-  font-size: 7px;
+  font-size: 8px;
 }
 
 .metric-feature strong.small-body-class {
@@ -1900,14 +1924,14 @@ select:focus-visible {
 }
 
 .stat-section {
-  margin-top: 18px;
+  margin-top: 12px;
 }
 
 .stat-section h3 {
   margin: 0 0 9px;
   color: #7c8b95;
   font-family: var(--font-data);
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -1933,14 +1957,14 @@ select:focus-visible {
 
 .stat-grid > div {
   min-width: 0;
-  padding: 10px;
+  padding: 8px;
   border-right: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
 }
 
 .stat-grid dt {
   color: #5e6d78;
-  font-size: 7px;
+  font-size: 8px;
   text-transform: uppercase;
 }
 
@@ -1948,7 +1972,7 @@ select:focus-visible {
   margin: 5px 0 0;
   color: #c2cdd3;
   font-family: var(--font-data);
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .atmosphere-section {
@@ -1959,17 +1983,17 @@ select:focus-visible {
   display: flex;
   justify-content: space-between;
   gap: 14px;
-  padding: 9px 0;
+  padding: 8px 0;
   border-bottom: 1px solid var(--line);
   color: #60707b;
-  font-size: 8px;
+  font-size: 9px;
 }
 
 .atmosphere-row strong {
   max-width: 145px;
   color: #a9b6be;
   font-family: var(--font-data);
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 500;
   text-align: right;
 }
@@ -1985,7 +2009,7 @@ select:focus-visible {
   align-items: center;
   justify-content: space-between;
   color: #8b9aa3;
-  font-size: 8px;
+  font-size: 9px;
 }
 
 .composition-head small {
@@ -2039,7 +2063,7 @@ select:focus-visible {
   justify-content: space-between;
   gap: 5px;
   color: #84939c;
-  font-size: 7px;
+  font-size: 8px;
 }
 
 .composition-name {
@@ -2063,7 +2087,7 @@ select:focus-visible {
 .composition-list strong {
   color: #c3cdd3;
   font-family: var(--font-data);
-  font-size: 7px;
+  font-size: 8px;
   font-weight: 500;
 }
 
@@ -2071,7 +2095,7 @@ select:focus-visible {
   margin: 10px 0 0;
   color: #53636d;
   font-family: var(--font-data);
-  font-size: 6.5px;
+  font-size: 7.5px;
   line-height: 1.45;
 }
 
@@ -2085,7 +2109,7 @@ select:focus-visible {
 
 .time-grid > div {
   min-width: 0;
-  padding: 10px;
+  padding: 8px;
   border-right: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
   background: #080f16;
@@ -2094,7 +2118,7 @@ select:focus-visible {
 .time-grid dt,
 .climate-facts span {
   color: #5e6d78;
-  font-size: 7px;
+  font-size: 8px;
   text-transform: uppercase;
 }
 
@@ -2102,7 +2126,7 @@ select:focus-visible {
   margin: 5px 0 0;
   color: var(--cyan);
   font-family: var(--font-data);
-  font-size: 8px;
+  font-size: 9px;
   line-height: 1.35;
 }
 
@@ -2116,8 +2140,8 @@ select:focus-visible {
 
 .climate-facts article {
   min-width: 0;
-  min-height: 67px;
-  padding: 10px;
+  min-height: 54px;
+  padding: 8px;
   background: #080f16;
 }
 
@@ -2125,12 +2149,12 @@ select:focus-visible {
   margin: 6px 0 0;
   color: #aab6bd;
   font-family: var(--font-data);
-  font-size: 7.5px;
-  line-height: 1.45;
+  font-size: 9px;
+  line-height: 1.35;
 }
 
 .interior-section {
-  padding: 13px;
+  padding: 10px;
   border: 1px solid var(--line);
   border-radius: 6px;
   background:
@@ -2147,21 +2171,21 @@ select:focus-visible {
   align-items: center;
   gap: 5px;
   color: #596a75;
-  font-size: 7px;
+  font-size: 8px;
 }
 
 .interior-card {
   display: grid;
-  grid-template-columns: 122px minmax(0, 1fr);
+  grid-template-columns: 96px minmax(0, 1fr);
   align-items: center;
   gap: 13px;
-  margin-top: 12px;
+  margin-top: 8px;
 }
 
 .interior-model {
   position: relative;
-  width: 122px;
-  height: 122px;
+  width: 96px;
+  height: 96px;
   display: grid;
   place-items: center;
   border-radius: 50%;
@@ -2211,8 +2235,8 @@ select:focus-visible {
 
 .layer-detail {
   position: relative;
-  min-height: 106px;
-  padding: 11px;
+  min-height: 90px;
+  padding: 10px;
   border: 1px solid #233540;
   border-radius: 5px;
   background: #0b151d;
@@ -2245,14 +2269,14 @@ select:focus-visible {
   margin-top: 7px;
   color: var(--cyan);
   font-family: var(--font-data);
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 550;
 }
 
 .layer-detail p {
   margin: 6px 0 0;
   color: #95a4ad;
-  font-size: 7.5px;
+  font-size: 9px;
   line-height: 1.45;
 }
 
@@ -2265,12 +2289,12 @@ select:focus-visible {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 16px;
-  padding: 10px 0;
+  margin-top: 9px;
+  padding: 7px 0;
   color: var(--cyan);
   border-bottom: 1px solid #26404a;
   font-family: var(--font-data);
-  font-size: 8px;
+  font-size: 9px;
   letter-spacing: 0.05em;
   text-decoration: none;
   text-transform: uppercase;
@@ -2322,6 +2346,97 @@ select:focus-visible {
   background:
     radial-gradient(circle at 15% 45%, rgba(255, 182, 77, 0.08), transparent 38%),
     #080f16;
+}
+
+@media (max-height: 900px) and (min-width: 981px) {
+  .inspector {
+    padding-top: 12px;
+    padding-bottom: 10px;
+  }
+
+  .inspector-hero {
+    padding-bottom: 7px;
+  }
+
+  .inspector-orbit-mark {
+    width: 39px;
+    height: 39px;
+  }
+
+  .inspector-orbit-mark::after {
+    width: 47px;
+  }
+
+  .planet-summary,
+  .metric-feature small,
+  .data-note,
+  .interior-kicker {
+    display: none;
+  }
+
+  .inspector-overview-grid,
+  .inspector-data-grid,
+  .stat-section,
+  .metric-feature,
+  .source-link {
+    margin-top: 8px;
+  }
+
+  .metric-feature {
+    padding: 9px;
+  }
+
+  .metric-feature p {
+    margin-top: 6px;
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .stat-grid > div,
+  .time-grid > div,
+  .climate-facts article {
+    padding: 6px 7px;
+  }
+
+  .climate-facts article {
+    min-height: 46px;
+  }
+
+  .climate-facts p {
+    margin-top: 4px;
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .interior-section {
+    padding: 8px;
+  }
+
+  .interior-card {
+    grid-template-columns: 82px minmax(0, 1fr);
+    margin-top: 5px;
+  }
+
+  .interior-model {
+    width: 82px;
+    height: 82px;
+  }
+
+  .layer-detail {
+    min-height: 78px;
+    padding: 8px;
+  }
+
+  .layer-detail p {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
 }
 
 @media (max-width: 1190px) {

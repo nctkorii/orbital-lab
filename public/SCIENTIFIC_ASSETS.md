@@ -5,7 +5,11 @@ files are kept local so the simulation remains fast and deterministic.
 
 ## Planet surfaces
 
-- Mercury, Venus, Mars, Jupiter, Saturn, Uranus, and Neptune: NASA/JPL Solar
+- Mercury: NASA/JHU-APL/Carnegie MESSENGER enhanced-color global map
+  (PIA17386), supplied as a simple cylindrical mosaic and downsampled to
+  2048 × 1024 for the browser:
+  <https://science.nasa.gov/photojournal/enhanced-color-mercury-map/>
+- Venus, Mars, Jupiter, Saturn, Uranus, and Neptune: NASA/JPL Solar
   System Simulator cylindrical texture maps:
   <https://space.jpl.nasa.gov/tmaps/>
 - Earth: NASA/GSFC Scientific Visualization Studio, Blue Marble Next

@@ -446,7 +446,7 @@ function PlanetInspector({ planet }: { planet: Planet }) {
 
   return (
     <aside
-      className="side-panel inspector"
+      className="side-panel inspector planet-inspector"
       aria-label={`${planet.name} details`}
     >
       <div className="inspector-hero">
@@ -464,6 +464,7 @@ function PlanetInspector({ planet }: { planet: Planet }) {
 
       <FocusButton objectId={planet.id} />
 
+      <div className="inspector-overview-grid">
       <section className="metric-feature">
         <div className="metric-feature-head">
           <span>Habitability index</span>
@@ -508,7 +509,9 @@ function PlanetInspector({ planet }: { planet: Planet }) {
           </div>
         </dl>
       </section>
+      </div>
 
+      <div className="inspector-data-grid">
       <section className="stat-section atmosphere-section">
         <h3>Environment</h3>
         <div className="atmosphere-row">
@@ -526,6 +529,7 @@ function PlanetInspector({ planet }: { planet: Planet }) {
         note={education.compositionNote}
         items={education.composition}
       />
+      </div>
 
       <section className="stat-section climate-section">
         <h3 className="section-heading">
@@ -613,6 +617,7 @@ function SunInspector() {
 
       <FocusButton objectId="sun" />
 
+      <div className="inspector-overview-grid">
       <section className="metric-feature solar-mass-feature">
         <div className="metric-feature-head">
           <span>Solar system mass</span>
@@ -661,7 +666,9 @@ function SunInspector() {
           </div>
         </dl>
       </section>
+      </div>
 
+      <div className="inspector-data-grid">
       <section className="stat-section atmosphere-section">
         <h3>Thermal environment</h3>
         <div className="atmosphere-row">
@@ -683,6 +690,7 @@ function SunInspector() {
         note={sunEducation.compositionNote}
         items={sunEducation.composition}
       />
+      </div>
 
       <section className="stat-section climate-section">
         <h3 className="section-heading">
@@ -749,7 +757,7 @@ function SmallBodyInspector({ body }: { body: SmallBody }) {
   const currentDistance = distanceAU(position);
 
   return (
-    <aside className="side-panel inspector" aria-label={`${body.name} details`}>
+    <aside className="side-panel inspector small-body-inspector" aria-label={`${body.name} details`}>
       <div className="inspector-hero">
         <div className="inspector-orbit-mark" aria-hidden="true">
           <span style={{ background: body.accentColor }} />

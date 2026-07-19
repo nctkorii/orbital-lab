@@ -389,6 +389,38 @@ test("adds source-backed dwarf planets, major asteroids, and an optimized belt",
   assert.match(panels, /NASA surface visual/);
 });
 
+test("keeps belt playback live through orbit-spacing changes and uses a one-page inspector", async () => {
+  const [visuals, panels, styles, mercuryTexture, planetData] = await Promise.all([
+    readFile(
+      new URL("../components/solar-system/CelestialVisuals.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../components/solar-system/WorkspacePanels.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
+    readFile(new URL("../public/textures/planets/mercury.jpg", import.meta.url)),
+    readFile(new URL("../data/planets.ts", import.meta.url), "utf8"),
+  ]);
+
+  assert.match(
+    visuals,
+    /materialRef\.current\.uniforms\.uOrbitSpacing\.value = orbitSpacing/,
+  );
+  assert.doesNotMatch(
+    visuals,
+    /\[getSimulationDate, highlighted, orbitSpacing\]/,
+  );
+  assert.match(panels, /className="inspector-overview-grid"/);
+  assert.match(panels, /className="inspector-data-grid"/);
+  assert.match(styles, /\.inspector\s*\{[\s\S]*?overflow-y: hidden;/);
+  assert.match(styles, /\.inspector-overview-grid,/);
+  assert.match(styles, /grid-template-columns: 276px minmax\(420px, 1fr\) 420px/);
+  assert.ok(mercuryTexture.byteLength > 500_000);
+  assert.match(planetData, /NASA MESSENGER PIA17386/);
+});
+
 test("keeps small bodies visible and scopes the locating pulse to the browser", async () => {
   const [context, panels, scene, visuals, scales] = await Promise.all([
     readFile(

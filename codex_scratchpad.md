@@ -1,5 +1,12 @@
 ## Session Log
 
+- 2026-07-19 02:37 EDT — Continuous asteroid playback, compact inspector, and Mercury map repair
+  - Changed: Kept the asteroid belt shader uniforms stable while orbit spacing changes, updating the spacing value in place so simulation-date motion continues; widened and reorganized the inspector into readable two-column groups with a non-scrolling compact-height layout; and replaced Mercury's damaged half-blank JPEG with NASA MESSENGER PIA17386 at an optimized 2048×1024 resolution.
+  - Mistakes/corrections: The first stable-uniform implementation read `ref.current` during render and failed the React refs lint rule; it was replaced with a one-time state initializer before final validation. The user clarified that slider interaction must never stop belt motion, and that the object inspector must be readable without scrolling.
+  - Worked: Direct asset inspection exposed the Mercury defect before changing lighting or UV code; all other major-planet maps were visually checked for comparable blank/cut regions; lint, production build, and all ten tests pass.
+  - Didn't work: Recreating the shader's uniform object from `orbitSpacing` made animation state vulnerable to a React/R3F prop refresh; a render-time ref read was not an acceptable workaround.
+  - Next-time rule: Keep live shader uniform containers stable across UI state changes, mutate their values in effects/frames, and inspect source imagery before diagnosing a globe artifact as lighting or UV mapping.
+
 - 2026-07-19 01:43 EDT — Readiness-gated sci-fi startup sequence
   - Changed: Added a full-screen, responsive Orbital Lab loading interface based on the supplied sci-fi reference; preloads every image surface in parallel; waits for texture completion, Gaia catalog parsing, and three rendered WebGL frames; and starts the workspace deselected at its overview camera.
   - Mistakes/corrections: The first timing ref called `performance.now()` during render and failed React's purity rule; timing capture was moved into an effect before the final validation pass.
@@ -244,6 +251,9 @@
   - Next-time rule: Verify the actual bound port from server output before opening a preview.
 
 ## Mistakes & Corrections
+
+- [perf] [tooling] Keep R3F shader uniform containers stable with a one-time state initializer; never replace the container on a slider change or read `ref.current` during React render.
+- [assumption] [style] Before changing lighting, UVs, or materials for a globe artifact, inspect the source texture itself for blank, clipped, or corrupt regions.
 
 - [tests] [perf] Do not read `performance.now()` while rendering a React component; capture startup timing in an effect so the render stays pure and hydration-safe.
 - [style] [assumption] Do not simulate spherical surfaces with fixed 2D pixel blocks or invented high-contrast craters; use mission maps where available and seamless low-contrast sphere-space variation where the surface is unresolved.

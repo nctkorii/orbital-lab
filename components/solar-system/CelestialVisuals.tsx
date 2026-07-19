@@ -635,18 +635,21 @@ export function AsteroidBeltField({
   const highlightStartedAt = useRef(0);
   const invalidate = useThree((state) => state.invalidate);
   const buffers = useMemo(() => buildAsteroidBelt(), []);
-  const uniforms = useMemo(
-    () => ({
+  const [uniforms] = useState(() => ({
       uDaysSinceJ2000: {
         value:
           (getSimulationDate().getTime() - Date.UTC(2000, 0, 1, 12)) /
           86_400_000,
       },
       uOrbitSpacing: { value: orbitSpacing },
-      uHighlight: { value: highlighted ? 1 : 0 },
-    }),
-    [getSimulationDate, highlighted, orbitSpacing],
-  );
+      uHighlight: { value: 0 },
+    }));
+
+  useEffect(() => {
+    if (!materialRef.current) return;
+    materialRef.current.uniforms.uOrbitSpacing.value = orbitSpacing;
+    invalidate();
+  }, [invalidate, orbitSpacing]);
 
   useEffect(() => {
     if (!highlighted) return;

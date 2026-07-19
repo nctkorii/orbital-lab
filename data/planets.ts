@@ -11,6 +11,7 @@ export const planets: Planet[] = [
     category: "terrestrial",
     color: "#9d968d",
     accentColor: "#d2c7b9",
+    // NASA MESSENGER PIA17386 enhanced-color global cylindrical mosaic.
     texturePath: "/textures/planets/mercury.jpg",
     axialTiltDeg: 0.034,
     radiusKm: 2439.7,
