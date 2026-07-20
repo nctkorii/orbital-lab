@@ -1,12 +1,5 @@
 ## Session Log
 
-- 2026-07-20 16:47 EDT — Exact Parker artwork startup and persistent signal HUD
-  - Changed: Replaced the startup-only 3D Parker renderer and approximate CSS cover with the existing full-resolution approved `og-cyber.png` artwork as the immutable live cover. The reference now supplies the exact probe position, UHD spacecraft detail, full star field, sliced subsystem cards, cyan edge instrumentation, and permanently visible magenta/cyan telemetry. Added isolated probe RGB ghosting, whole-screen stutter, horizontal signal slices, scanline motion, responsive framing, and an accessible READY control positioned over the original JPL plate; the READY control continues to gate the existing black-hole handoff.
-  - Mistakes/corrections: The previous recreation kept magenta clusters visible only during glitch events, used simplified generated cyan bars, retained the softer 3D probe, and placed a separate entry control. The user clarified that the fifth image is the primary exact target, its detailed red/cyan data marks must remain steady, the probe must use the artwork position/quality, the gray disk must disappear, and the JPL plate itself must become READY.
-  - Worked: The approved artwork was already present in `public/og-cyber.png`, allowing exact source-image fidelity without adding another asset. Browser sampling verified both the clean steady state and a clear multi-frame cyan/magenta probe distortion sequence; READY still reaches the fully loaded Lab. Lint, production build, and all ten tests pass.
-  - Didn't work: Rebuilding an exact raster cover from independent 3D/CSS parts introduced unavoidable differences in detail, positioning, and persistent HUD texture.
-  - Next-time rule: When the user designates a supplied cover as an exact primary reference and the approved artwork exists locally, preserve it as the immutable base and implement interaction/motion as isolated overlays.
-
 - 2026-07-20 16:02 EDT — Parker cyber-cover recreation
   - Changed: Rebuilt the existing startup screen around the user-approved cover concept without introducing a separate pre-sequence. The real NASA Parker model is now larger and right-weighted; ORBITAL/LAB is the primary left-side identity; four labeled subsystem leaders, cyan orbital instrumentation, corner/tick framing, bottom readiness scale, outlined dataset plate, and intermittent magenta signal clusters recreate the supplied composition. Added transform/opacity-only title, label, orbit, node, leader, accent, and glitch motion with a complete reduced-motion fallback.
   - Mistakes/corrections: Legacy `globals.css` startup selectors were more specific than the new cover classes, reducing the subtitle to 6 px and leaving the old centered button geometry active. Browser-computed style inspection exposed both conflicts; the final rules now explicitly outrank or reset them.
@@ -341,8 +334,6 @@
 
 ## Mistakes & Corrections
 
-- [style] [assumption] Do not approximate an explicitly exact cover with separate 3D/CSS reconstruction when the approved full-resolution artwork is available; keep the artwork steady and add probe/screen glitches as isolated overlays.
-
 - [style] In the layered startup CSS, legacy `.startup-mission-copy p` and `.startup-begin-wrap` rules can override new cover styling; verify computed font size and geometry, then reset `top`/transforms or use a more specific selector.
 
 - [scope] A supplied motion reference does not authorize a new full-screen sequence by itself; preserve the accepted composition unless the user explicitly requests named effects.
@@ -445,8 +436,6 @@
 - Translating the camera by the focused target’s frame-to-frame delta preserves the user’s viewing offset while simulation time advances.
 - A transparent back-facing scene sphere plus a primary-button movement threshold turns intentional empty-space clicks into deselection without reacting to camera drags.
 ## User Preferences
-
-- For the Parker startup, the fifth supplied cover is the primary visual authority: keep its detailed magenta and cyan telemetry permanently visible, use its exact star field and probe composition, remove the 3D pedestal, and place a glitching READY control directly over the JPL/Gaia plate.
 
 - The preferred startup cover is the supplied Parker-probe composition: large ORBITAL/LAB identity on the left, real spacecraft on the right, four scientific callouts, cyan HUD framing, and intermittent magenta/cyan cyberpunk glitches—implemented on the existing loader rather than as a separate intro gate.
 

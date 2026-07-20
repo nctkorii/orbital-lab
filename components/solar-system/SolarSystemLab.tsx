@@ -52,6 +52,33 @@ const REDUCED_MOTION_TRANSIT_MS = 900;
 
 type StartupPhase = "loading" | "ready" | "launching" | "exiting";
 
+const PROBE_CALLOUTS = [
+  {
+    id: "tps",
+    code: "TPS / 01",
+    title: "Heat shield",
+    detail: "11.43 cm carbon-composite TPS",
+  },
+  {
+    id: "array",
+    code: "PWR / 02",
+    title: "Solar array",
+    detail: "Retractable, liquid-cooled power wing",
+  },
+  {
+    id: "fields",
+    code: "MAG / 03",
+    title: "FIELDS boom",
+    detail: "Magnetometers + electric-field antenna",
+  },
+  {
+    id: "bus",
+    code: "SCI / 04",
+    title: "Science bus",
+    detail: "WISPR · SWEAP · IS⊙IS instrument suites",
+  },
+] as const;
+
 function StartupScreen({
   progress,
   phase,
@@ -102,24 +129,92 @@ function StartupScreen({
 
       {!launching && (
         <>
-          <StartupProbeVisual
-            onReady={onProbeReady}
-            onBegin={onBegin}
-            progress={progress}
-            ready={ready}
-            stage={stage}
-          />
-          <h1 className="sr-only">Orbital Lab — Solar System Mission Lab</h1>
-          <section className="sr-only" role="status" aria-live="polite">
-            <span>{stage}</span>
-            <span
+          <StartupProbeVisual onReady={onProbeReady} />
+          <div className="startup-grid-overlay" aria-hidden="true" />
+          <div className="startup-cover-frame" aria-hidden="true">
+            <span className="startup-cover-corner corner-tl" />
+            <span className="startup-cover-corner corner-tr" />
+            <span className="startup-cover-corner corner-bl" />
+            <span className="startup-cover-corner corner-br" />
+            <span className="startup-cover-orbit orbit-a" />
+            <span className="startup-cover-orbit orbit-b" />
+            <span className="startup-cover-ticks ticks-left" />
+            <span className="startup-cover-ticks ticks-bottom" />
+            <div className="startup-glitch-cluster glitch-top-right">
+              <i /><i /><i /><i />
+            </div>
+            <div className="startup-glitch-cluster glitch-bottom-left">
+              <i /><i /><i /><i />
+            </div>
+          </div>
+          <div className="startup-signal-corruption" aria-hidden="true">
+            <i /><i /><i /><i />
+          </div>
+
+          <section className="startup-mission-copy">
+            <h1 className="startup-glitch-title" aria-label="Orbital Lab">
+              <span className="startup-title-orbital" data-text="ORBITAL" aria-hidden="true">Orbital</span>
+              <span className="startup-title-lab" data-text="/LAB" aria-hidden="true">/Lab</span>
+            </h1>
+            <p className="startup-cover-subtitle">Solar System Mission Lab</p>
+            <div className="startup-dataset-plate" aria-hidden="true">
+              <span>JPL ephemeris · Gaia DR3</span>
+              <i />
+            </div>
+          </section>
+
+          <ul className="startup-probe-callouts" aria-label="Parker Solar Probe subsystems">
+            {PROBE_CALLOUTS.map((callout) => (
+              <li key={callout.id} className={`probe-callout probe-callout-${callout.id}`}>
+                <span className="probe-callout-node" aria-hidden="true" />
+                <span className="probe-callout-leader" aria-hidden="true" />
+                <span className="probe-callout-card">
+                  <small>{callout.code}</small>
+                  <strong>{callout.title}</strong>
+                  <span>{callout.detail}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+
+          <section className="startup-progress-panel" role="status" aria-live="polite">
+            <div className="startup-progress-readout">
+              <span>{stage}</span>
+              <strong>{String(roundedProgress).padStart(3, "0")}<small>%</small></strong>
+            </div>
+            <div
+              className="startup-progress-track"
               role="progressbar"
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={roundedProgress}
               aria-label={stage}
-            />
+            >
+              <span />
+              <i className="tick-25" />
+              <i className="tick-50" />
+              <i className="tick-75" />
+            </div>
+            <div className="startup-progress-scale" aria-hidden="true">
+              <span>000</span><span>025</span><span>050</span><span>075</span><span>100</span>
+            </div>
           </section>
+
+          <div className={`startup-begin-wrap${ready ? " is-ready" : ""}`}>
+            <span className="startup-begin-bracket" aria-hidden="true" />
+            <Button
+              className="startup-begin"
+              variant="accent"
+              size="lg"
+              type="button"
+              onClick={onBegin}
+              disabled={!ready}
+              aria-label="Begin Orbital Lab launch sequence"
+            >
+              <span>Enter Mission Lab</span>
+              <small>Launch interactive workspace</small>
+            </Button>
+          </div>
 
           <footer className="startup-footer" aria-hidden="true">
             <span>OL–01 · PARKER SOLAR PROBE / NASA VTAD</span>
