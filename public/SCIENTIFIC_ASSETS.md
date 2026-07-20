@@ -122,6 +122,41 @@ Planet radii: <https://science.nasa.gov/resource/solar-system-sizes/>
 
 Sun radius: <https://science.nasa.gov/sun/facts/>
 
+### Planet shape
+
+Each major planet now also stores its JPL equatorial radius. The renderer
+derives a volume-preserving polar radius from the listed mean radius using
+`r_polar = r_mean³ / r_equatorial²`, then applies the resulting polar-to-
+equatorial ratio to the visual sphere. This preserves the existing disclosed
+visibility-enhanced overview size while representing the body's flattening
+independently. It is an educational spheroid model rather than a geoid or
+terrain mesh.
+
+JPL planetary physical parameters:
+<https://ssd.jpl.nasa.gov/planets/phys_par.html>
+
+## NASA Eyes comparison methodology
+
+The 2026-07-20 interface and rendering pass used NASA Eyes as a technical
+benchmark, not as source code or a visual template. NASA's public description
+confirms browser-based 3D, real mission data and imagery, and lightweight web
+models derived from more complex mission assets. Inspection of the current
+public Eyes application bundle additionally reveals Three.js/WebGL components
+for spheroid and texture level-of-detail, KTX2/Basis textures,
+Draco-compressed glTF, atmosphere rendering, and multiple surface-detail tiers.
+Those bundle details are implementation inferences rather than an official
+NASA architecture specification.
+
+- NASA Eyes overview: <https://science.nasa.gov/eyes/>
+- NASA Eyes Solar System application: <https://eyes.nasa.gov/apps/solar-system/>
+- JPL browser visualization research: <https://www-robotics.jpl.nasa.gov/what-we-do/research-tasks/browser-based-exoplanet-visualization-for-education-public-outreach-and-engineering/>
+
+Orbital Lab adopts the scalable principles—spheroid shape, focus-dependent
+detail, sun-aware atmospheres, lightweight WebGL assets, and a mission-first
+full-canvas interface—while deferring a compressed-model/texture build pipeline
+and navigation-grade SPICE ingestion until they can be introduced with explicit
+performance budgets.
+
 ## Planet rotation
 
 Planet surface orientation uses the IAU 2015 prime-meridian models from JPL

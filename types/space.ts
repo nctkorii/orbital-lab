@@ -42,6 +42,7 @@ export type Planet = {
   accentColor: string;
   texturePath: string;
   axialTiltDeg: number;
+  equatorialRadiusKm: number;
   radiusKm: number;
   massKg: number;
   surfaceGravity: number;

@@ -343,6 +343,49 @@ function FocusButton({ objectId }: { objectId: CelestialObjectId }) {
   );
 }
 
+type InspectorTabId = "overview" | "climate" | "interior";
+
+const inspectorTabs: Array<{
+  id: InspectorTabId;
+  label: string;
+  icon: typeof Atom;
+}> = [
+  { id: "overview", label: "Overview", icon: Atom },
+  { id: "climate", label: "Climate", icon: Clock3 },
+  { id: "interior", label: "Interior", icon: Layers3 },
+];
+
+function InspectorTabBar({
+  activeTab,
+  onChange,
+}: {
+  activeTab: InspectorTabId;
+  onChange: (tab: InspectorTabId) => void;
+}) {
+  return (
+    <div className="inspector-tabs" role="tablist" aria-label="Object information">
+      {inspectorTabs.map((tab) => {
+        const Icon = tab.icon;
+        const selected = tab.id === activeTab;
+        return (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            className={selected ? "is-active" : undefined}
+            aria-selected={selected}
+            aria-controls="inspector-panel"
+            onClick={() => onChange(tab.id)}
+          >
+            <Icon size={14} aria-hidden="true" />
+            {tab.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function CompositionSection({
   label,
   note,
@@ -458,6 +501,7 @@ function ObjectInterior({
 
 function PlanetInspector({ planet }: { planet: Planet }) {
   const { date } = useSimulation();
+  const [activeTab, setActiveTab] = useState<InspectorTabId>("overview");
   const position = useMemo(
     () => heliocentricPosition(planet.elements, date),
     [date, planet.elements],
@@ -479,130 +523,117 @@ function PlanetInspector({ planet }: { planet: Planet }) {
           <h2>{planet.name}</h2>
           <p>{categoryLabels[planet.category]} planet</p>
         </div>
+        <span className="inspector-object-code" aria-hidden="true">
+          {planet.name.slice(0, 3).toUpperCase()}–{String(planets.indexOf(planet) + 1).padStart(2, "0")}
+        </span>
       </div>
 
       <p className="planet-summary">{education.summary}</p>
 
       <FocusButton objectId={planet.id} />
 
-      <div className="inspector-overview-grid">
-      <Card className="metric-feature">
-        <div className="metric-feature-head">
-          <span>Habitability index</span>
-          <Info size={14} aria-label="Educational heuristic, not a NASA probability" />
-        </div>
-        <strong>
-          <AnimatedNumber value={planet.habitabilityIndex} suffix="%" />
-        </strong>
-        <div className="meter-track" aria-hidden="true">
-          <span style={{ width: `${planet.habitabilityIndex}%` }} />
-        </div>
-        <p>{planet.habitabilitySummary}</p>
-        <small>Educational heuristic · not a probability of life</small>
-      </Card>
+      <InspectorTabBar activeTab={activeTab} onChange={setActiveTab} />
 
-      <section className="stat-section">
-        <h3>Physical profile</h3>
-        <dl className="stat-grid">
-          <div>
-            <dt>Distance now</dt>
-            <dd>{formatDistanceAU(currentDistance)}</dd>
-          </div>
-          <div>
-            <dt>Mean radius</dt>
-            <dd>{formatCompactNumber(planet.radiusKm)} km</dd>
-          </div>
-          <div>
-            <dt>Surface gravity</dt>
-            <dd>{planet.surfaceGravity.toFixed(2)} m/s²</dd>
-          </div>
-          <div>
-            <dt>Escape velocity</dt>
-            <dd>{planet.escapeVelocity.toFixed(2)} km/s</dd>
-          </div>
-          <div>
-            <dt>Orbital period</dt>
-            <dd>{formatCompactNumber(planet.orbitalPeriodDays)} d</dd>
-          </div>
-          <div>
-            <dt>Known moons</dt>
-            <dd>{planet.knownMoons}</dd>
-          </div>
-        </dl>
-      </section>
+      <div
+        className="inspector-tab-panel"
+        id="inspector-panel"
+        role="tabpanel"
+      >
+        {activeTab === "overview" ? (
+          <>
+            <Card className="metric-feature">
+              <div className="metric-feature-head">
+                <span>Habitability index</span>
+                <Info size={14} aria-label="Educational heuristic, not a NASA probability" />
+              </div>
+              <div className="metric-feature-value">
+                <strong>
+                  <AnimatedNumber value={planet.habitabilityIndex} suffix="%" />
+                </strong>
+                <p>{planet.habitabilitySummary}</p>
+              </div>
+              <div className="meter-track" aria-hidden="true">
+                <span style={{ width: `${planet.habitabilityIndex}%` }} />
+              </div>
+            </Card>
+
+            <section className="stat-section profile-section">
+              <div className="section-title-row">
+                <h3>Physical profile</h3>
+                <small>Live at selected date</small>
+              </div>
+              <dl className="stat-grid">
+                <div><dt>Distance now</dt><dd>{formatDistanceAU(currentDistance)}</dd></div>
+                <div><dt>Mean radius</dt><dd>{formatCompactNumber(planet.radiusKm)} km</dd></div>
+                <div><dt>Surface gravity</dt><dd>{planet.surfaceGravity.toFixed(2)} m/s²</dd></div>
+                <div><dt>Escape velocity</dt><dd>{planet.escapeVelocity.toFixed(2)} km/s</dd></div>
+                <div><dt>Orbital period</dt><dd>{formatCompactNumber(planet.orbitalPeriodDays)} d</dd></div>
+                <div><dt>Known moons</dt><dd>{planet.knownMoons}</dd></div>
+              </dl>
+            </section>
+
+            <section className="stat-section atmosphere-section">
+              <h3>Environment</h3>
+              <div className="atmosphere-row">
+                <span>Atmosphere</span><strong>{planet.atmosphere}</strong>
+              </div>
+              <div className="atmosphere-row">
+                <span>Mean temperature</span><strong>{planet.meanTemperatureC} °C</strong>
+              </div>
+            </section>
+
+            <CompositionSection
+              label={education.compositionLabel}
+              note={education.compositionNote}
+              items={education.composition}
+            />
+          </>
+        ) : null}
+
+        {activeTab === "climate" ? (
+          <section className="stat-section climate-section">
+            <div className="section-title-row">
+              <h3 className="section-heading">
+                <Clock3 size={13} aria-hidden="true" />
+                Time & climate
+              </h3>
+              <small>Planetary conditions</small>
+            </div>
+            <dl className="time-grid">
+              <div><dt>Year length</dt><dd>{education.yearLength}</dd></div>
+              <div><dt>Day length</dt><dd>{education.dayLength}</dd></div>
+            </dl>
+            <div className="climate-facts">
+              <article><span>Temperature</span><p>{education.temperature}</p></article>
+              <article><span>Seasons</span><p>{education.seasons}</p></article>
+              <article><span>Peak winds</span><p>{education.winds}</p></article>
+              <article><span>Signature weather</span><p>{education.stormSystem}</p></article>
+            </div>
+          </section>
+        ) : null}
+
+        {activeTab === "interior" ? (
+          <section className="stat-section interior-section">
+            <div className="section-title-row">
+              <h3 className="section-heading">
+                <Layers3 size={13} aria-hidden="true" />
+                Interior layers
+              </h3>
+              <small>Simplified cutaway</small>
+            </div>
+            <div className="interior-kicker">
+              <MousePointer2 size={13} aria-hidden="true" />
+              Hover or focus a layer to inspect it
+            </div>
+            <ObjectInterior
+              key={planet.id}
+              layers={education.interior}
+              ariaLabel={`Interactive simplified ${planet.name} interior`}
+            />
+            <p className="data-note interior-note">Simplified cutaway · not to scale</p>
+          </section>
+        ) : null}
       </div>
-
-      <div className="inspector-data-grid">
-      <section className="stat-section atmosphere-section">
-        <h3>Environment</h3>
-        <div className="atmosphere-row">
-          <span>Atmosphere</span>
-          <strong>{planet.atmosphere}</strong>
-        </div>
-        <div className="atmosphere-row">
-          <span>Mean temperature</span>
-          <strong>{planet.meanTemperatureC} °C</strong>
-        </div>
-      </section>
-
-      <CompositionSection
-        label={education.compositionLabel}
-        note={education.compositionNote}
-        items={education.composition}
-      />
-      </div>
-
-      <section className="stat-section climate-section">
-        <h3 className="section-heading">
-          <Clock3 size={13} aria-hidden="true" />
-          Time & climate
-        </h3>
-        <dl className="time-grid">
-          <div>
-            <dt>Year length</dt>
-            <dd>{education.yearLength}</dd>
-          </div>
-          <div>
-            <dt>Day length</dt>
-            <dd>{education.dayLength}</dd>
-          </div>
-        </dl>
-        <div className="climate-facts">
-          <article>
-            <span>Temperature</span>
-            <p>{education.temperature}</p>
-          </article>
-          <article>
-            <span>Seasons</span>
-            <p>{education.seasons}</p>
-          </article>
-          <article>
-            <span>Peak winds</span>
-            <p>{education.winds}</p>
-          </article>
-          <article>
-            <span>Signature weather</span>
-            <p>{education.stormSystem}</p>
-          </article>
-        </div>
-      </section>
-
-      <section className="stat-section interior-section">
-        <h3 className="section-heading">
-          <Layers3 size={13} aria-hidden="true" />
-          Interior layers
-        </h3>
-        <div className="interior-kicker">
-          <MousePointer2 size={13} aria-hidden="true" />
-          Hover or focus a layer to inspect it
-        </div>
-        <ObjectInterior
-          key={planet.id}
-          layers={education.interior}
-          ariaLabel={`Interactive simplified ${planet.name} interior`}
-        />
-        <p className="data-note interior-note">Simplified cutaway · not to scale</p>
-      </section>
 
       <a
         className="source-link"
@@ -618,6 +649,8 @@ function PlanetInspector({ planet }: { planet: Planet }) {
 }
 
 function SunInspector() {
+  const [activeTab, setActiveTab] = useState<InspectorTabId>("overview");
+
   return (
     <aside
       className="side-panel inspector sun-inspector"
@@ -637,6 +670,16 @@ function SunInspector() {
       <p className="planet-summary">{sunEducation.summary}</p>
 
       <FocusButton objectId="sun" />
+
+      <InspectorTabBar activeTab={activeTab} onChange={setActiveTab} />
+
+      <div
+        className="inspector-tab-panel"
+        id="inspector-panel"
+        role="tabpanel"
+      >
+      {activeTab === "overview" ? (
+      <>
 
       <div className="inspector-overview-grid">
       <Card className="metric-feature solar-mass-feature">
@@ -713,6 +756,10 @@ function SunInspector() {
       />
       </div>
 
+      </>
+      ) : null}
+
+      {activeTab === "climate" ? (
       <section className="stat-section climate-section">
         <h3 className="section-heading">
           <Clock3 size={13} aria-hidden="true" />
@@ -739,7 +786,9 @@ function SunInspector() {
           </article>
         </div>
       </section>
+      ) : null}
 
+      {activeTab === "interior" ? (
       <section className="stat-section interior-section sun-interior-section">
         <h3 className="section-heading">
           <Layers3 size={13} aria-hidden="true" />
@@ -755,6 +804,8 @@ function SunInspector() {
         />
         <p className="data-note interior-note">Simplified cutaway · not to scale</p>
       </section>
+      ) : null}
+      </div>
 
       <a
         className="source-link"

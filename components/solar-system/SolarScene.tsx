@@ -52,6 +52,7 @@ import {
 } from "@/lib/orbital-mechanics";
 import {
   planetRenderRadius,
+  planetPolarScale,
   smallBodyRenderRadius,
   SUN_DISPLAY_RADIUS,
 } from "@/lib/visual-scales";
@@ -61,8 +62,13 @@ import type { Planet, SmallBody, Vector3Tuple } from "@/types/space";
 const atmosphereByPlanet: Partial<
   Record<Planet["id"], { color: string; strength: number; scale: number }>
 > = {
-  venus: { color: "#dca864", strength: 0.4, scale: 1.075 },
-  earth: { color: "#56bfff", strength: 0.66, scale: 1.06 },
+  venus: { color: "#e8ad61", strength: 0.46, scale: 1.062 },
+  earth: { color: "#65c7ff", strength: 0.7, scale: 1.052 },
+  mars: { color: "#d67b50", strength: 0.15, scale: 1.028 },
+  jupiter: { color: "#d8b18d", strength: 0.16, scale: 1.022 },
+  saturn: { color: "#d8c79f", strength: 0.14, scale: 1.02 },
+  uranus: { color: "#8de7ee", strength: 0.24, scale: 1.032 },
+  neptune: { color: "#5e8fff", strength: 0.3, scale: 1.038 },
 };
 
 const SUN_RENDER_RADIUS = SUN_DISPLAY_RADIUS;
@@ -211,6 +217,10 @@ function PlanetMesh({ planet }: { planet: Planet }) {
   const highlighted =
     highlightedObjectId === planet.id || highlightedGroup === "planets";
   const radius = planetRenderRadius(planet.radiusKm);
+  const polarScale = planetPolarScale(
+    planet.radiusKm,
+    planet.equatorialRadiusKm,
+  );
   const sourceTexture = useTexture(planet.texturePath);
   const texture = useMemo(
     () => preparePlanetTexture(sourceTexture),
@@ -323,22 +333,26 @@ function PlanetMesh({ planet }: { planet: Planet }) {
             MathUtils.degToRad(visualPoleTiltDeg(planet.axialTiltDeg)),
           ]}
         >
-          <mesh ref={surfaceRef} rotation={[0, rotationAngle, 0]}>
-            <sphereGeometry args={[radius, 40, 32]} />
-            <meshStandardMaterial
-              ref={materialRef}
-              map={texture}
-              color="#ffffff"
-              emissiveMap={texture}
-              emissive={highlighted ? planet.accentColor : "#b8c7cf"}
-              emissiveIntensity={highlighted ? 0.08 : selected ? 0.1 : hovered ? 0.12 : 0.065}
-              roughness={planet.category === "terrestrial" ? 0.76 : 0.88}
-              metalness={0}
-            />
-          </mesh>
-          {atmosphere && (
-            <AtmosphereShell radius={radius} {...atmosphere} />
-          )}
+          <group scale={[1, polarScale, 1]}>
+            <mesh ref={surfaceRef} rotation={[0, rotationAngle, 0]}>
+              <sphereGeometry
+                args={selected ? [radius, 64, 48] : [radius, 36, 24]}
+              />
+              <meshStandardMaterial
+                ref={materialRef}
+                map={texture}
+                color="#ffffff"
+                emissiveMap={texture}
+                emissive={highlighted ? planet.accentColor : "#b8c7cf"}
+                emissiveIntensity={highlighted ? 0.08 : selected ? 0.1 : hovered ? 0.12 : 0.065}
+                roughness={planet.category === "terrestrial" ? 0.76 : 0.88}
+                metalness={0}
+              />
+            </mesh>
+            {atmosphere && (
+              <AtmosphereShell radius={radius} {...atmosphere} />
+            )}
+          </group>
           {(planet.id === "saturn" || planet.id === "uranus") && (
             <PlanetaryRings radius={radius} kind={planet.id} />
           )}
@@ -539,9 +553,11 @@ function SmallBodyMeshContent({
             scale={body.shapeScale ?? [1, 1, 1]}
           >
             {body.kind === "asteroid" ? (
-              <icosahedronGeometry args={[radius, 3]} />
+              <icosahedronGeometry args={[radius, selected ? 4 : 3]} />
             ) : (
-              <sphereGeometry args={[radius, 32, 24]} />
+              <sphereGeometry
+                args={selected ? [radius, 48, 36] : [radius, 32, 24]}
+              />
             )}
             <meshStandardMaterial
               ref={materialRef}
@@ -695,6 +711,9 @@ function CameraRig({
   const cameraDestination = useRef(new Vector3());
   const controlsDestination = useRef(new Vector3());
   const focusOffset = useRef(new Vector3());
+  const radialDirection = useRef(new Vector3());
+  const tangentDirection = useRef(new Vector3());
+  const worldUp = useRef(new Vector3(0, 1, 0));
   const previousTarget = useRef(new Vector3());
   const trackingDelta = useRef(new Vector3());
   const isTransitioning = useRef(false);
@@ -739,11 +758,28 @@ function CameraRig({
       : focusedSmallBody
         ? smallBodyRenderRadius(focusedSmallBody.radiusKm)
         : SUN_RENDER_RADIUS;
-    const distance = Math.max(0.35, visualRadius * 5.5);
-    focusOffset.current.set(distance, distance * 0.58, distance);
+    const distance = Math.max(0.35, visualRadius * 4.5);
+    if (focusedOrbitingBody) {
+      radialDirection.current.copy(targetPosition.current).setY(0);
+      if (radialDirection.current.lengthSq() < 0.0001) {
+        radialDirection.current.set(1, 0, 0);
+      } else {
+        radialDirection.current.normalize();
+      }
+      tangentDirection.current
+        .crossVectors(worldUp.current, radialDirection.current)
+        .normalize();
+      focusOffset.current
+        .copy(tangentDirection.current)
+        .multiplyScalar(distance * 0.82)
+        .addScaledVector(radialDirection.current, -distance * 0.62)
+        .addScaledVector(worldUp.current, distance * 0.38);
+    } else {
+      focusOffset.current.set(distance, distance * 0.42, distance);
+    }
     cameraDestination.current.copy(targetPosition.current).add(focusOffset.current);
     isTransitioning.current = true;
-  }, [focusRevision, focusedObjectId, focusedPlanet, focusedSmallBody]);
+  }, [focusRevision, focusedObjectId, focusedOrbitingBody, focusedPlanet, focusedSmallBody]);
 
   useFrame(() => {
     if (!focusedObjectId || !controls.current) return;

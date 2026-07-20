@@ -19,12 +19,17 @@ import type { ShaderMaterial, Texture } from "three";
 
 const atmosphereVertexShader = /* glsl */ `
   varying vec3 vNormal;
+  varying vec3 vWorldNormal;
   varying vec3 vViewDirection;
+  varying vec3 vLightDirection;
 
   void main() {
     vec4 viewPosition = modelViewMatrix * vec4(position, 1.0);
+    vec4 worldPosition = modelMatrix * vec4(position, 1.0);
     vNormal = normalize(normalMatrix * normal);
+    vWorldNormal = normalize(mat3(modelMatrix) * normal);
     vViewDirection = normalize(-viewPosition.xyz);
+    vLightDirection = normalize(-worldPosition.xyz);
     gl_Position = projectionMatrix * viewPosition;
   }
 `;
@@ -33,17 +38,21 @@ const atmosphereFragmentShader = /* glsl */ `
   uniform vec3 glowColor;
   uniform float strength;
   varying vec3 vNormal;
+  varying vec3 vWorldNormal;
   varying vec3 vViewDirection;
+  varying vec3 vLightDirection;
 
   void main() {
     float rim = pow(1.0 - max(dot(vNormal, vViewDirection), 0.0), 2.35);
-    gl_FragColor = vec4(glowColor, rim * strength);
+    float sunlight = smoothstep(-0.18, 0.52, dot(vWorldNormal, vLightDirection));
+    float alpha = rim * strength * mix(0.16, 1.0, sunlight);
+    gl_FragColor = vec4(glowColor * mix(0.48, 1.0, sunlight), alpha);
   }
 `;
 
 export function preparePlanetTexture(texture: Texture) {
   texture.colorSpace = SRGBColorSpace;
-  texture.anisotropy = 2;
+  texture.anisotropy = 4;
   return texture;
 }
 

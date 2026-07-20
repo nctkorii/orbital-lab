@@ -38,6 +38,14 @@ const BlackHoleTransit = dynamic(
   { ssr: false, loading: () => null },
 );
 
+const StartupProbeVisual = dynamic(
+  () =>
+    import("./StartupProbeVisual").then(
+      (module) => module.StartupProbeVisual,
+    ),
+  { ssr: false, loading: () => null },
+);
+
 const STARTUP_MINIMUM_MS = 1_150;
 const TRANSIT_DURATION_MS = 5_200;
 const REDUCED_MOTION_TRANSIT_MS = 900;
@@ -88,8 +96,8 @@ function StartupScreen({
 
       {!launching && (
         <>
-          <div className="startup-stars" aria-hidden="true" />
-          <div className="startup-scan" aria-hidden="true" />
+          <StartupProbeVisual />
+          <div className="startup-grid-overlay" aria-hidden="true" />
 
           <header className="startup-header">
             <div className="startup-identity">
@@ -98,66 +106,36 @@ function StartupScreen({
               </span>
               <span>
                 <strong>ORBITAL/LAB</strong>
-                <small>Deep-space navigation protocol</small>
+                <small>Mission visualization system</small>
               </span>
             </div>
             <div className="startup-session">
               <span className="startup-live-dot" />
-              DSN link · J2000 ecliptic
+              JPL ephemeris · Gaia DR3
             </div>
           </header>
 
-          <div className="startup-coordinate coordinate-north" aria-hidden="true">
-            90°00′00″ N
-          </div>
-          <div className="startup-coordinate coordinate-east" aria-hidden="true">
-            180°00′00″ E
-          </div>
-
-          <section className="startup-probe-stage" aria-hidden="true">
-            <span className="startup-target-ring target-ring-one" />
-            <span className="startup-target-ring target-ring-two" />
-            <span className="startup-target-ring target-ring-three" />
-            <span className="startup-probe-axis probe-axis-horizontal" />
-            <span className="startup-probe-axis probe-axis-vertical" />
-            <span className="startup-probe-scanline" />
-            <div className="startup-probe">
-              <span className="probe-panel probe-panel-left"><i /><i /><i /><i /><i /><i /></span>
-              <span className="probe-panel probe-panel-right"><i /><i /><i /><i /><i /><i /></span>
-              <span className="probe-boom probe-boom-left" />
-              <span className="probe-boom probe-boom-right" />
-              <span className="probe-body">
-                <i className="probe-body-rib rib-one" />
-                <i className="probe-body-rib rib-two" />
-                <i className="probe-status-light" />
-                <b>OL–01</b>
-              </span>
-              <span className="probe-dish"><i /></span>
-              <span className="probe-mast" />
-              <span className="probe-thruster" />
-            </div>
-            <span className="startup-probe-caption">INTERSTELLAR PROBE · OL–01</span>
-            <span className="startup-probe-bearing bearing-nw">AZ 047.2°</span>
-            <span className="startup-probe-bearing bearing-se">RANGE 00.00 AU</span>
-          </section>
-
           <section className="startup-mission-copy">
-            <span>MISSION / 01</span>
-            <h1>Beyond the known.</h1>
-            <p>Solar system visual laboratory</p>
+            <span>MISSION ENVIRONMENT / 01</span>
+            <h1>Solar System<br />Mission Lab</h1>
+            <p>
+              Reconstructing a live, date-aware atlas from planetary surface
+              archives and orbital solutions.
+            </p>
           </section>
 
           <section className="startup-system-readout" aria-hidden="true">
-            <span>ORBital ephemeris</span><b>{progress >= 22 ? "SYNC" : "WAIT"}</b>
-            <span>Surface archives</span><b>{progress >= 62 ? "SYNC" : "WAIT"}</b>
-            <span>Gaia DR3 field</span><b>{progress >= 90 ? "SYNC" : "WAIT"}</b>
-            <span>Navigation core</span><b>{ready ? "READY" : "LOAD"}</b>
+            <small>Readiness matrix</small>
+            <span>Orbital ephemeris</span><b>{progress >= 22 ? "Synchronized" : "Pending"}</b>
+            <span>Surface archive</span><b>{progress >= 62 ? "Decoded" : "Pending"}</b>
+            <span>Gaia field</span><b>{progress >= 90 ? "Reconstructed" : "Pending"}</b>
+            <span>Navigation core</span><b>{ready ? "Ready" : "Calibrating"}</b>
           </section>
 
           <section className="startup-progress-panel" role="status" aria-live="polite">
             <div className="startup-progress-readout">
               <span>{stage}</span>
-              <strong>{String(roundedProgress).padStart(3, "0")}</strong>
+              <strong>{String(roundedProgress).padStart(3, "0")}<small>%</small></strong>
             </div>
             <div
               className="startup-progress-track"
@@ -188,14 +166,14 @@ function StartupScreen({
               disabled={!ready}
               aria-label="Begin Orbital Lab launch sequence"
             >
-              <span>Begin</span>
-              <small>Enter navigation corridor</small>
+              <span>Enter Mission Lab</span>
+              <small>Launch interactive workspace</small>
             </Button>
           </div>
 
           <footer className="startup-footer" aria-hidden="true">
-            <span>OL · NAVIGATION CORE 3.0</span>
-            <span>Scientific visualization · Educational model</span>
+            <span>OL–01 · SURVEYOR MODEL</span>
+            <span>WebGL mission visualization · Educational model</span>
           </footer>
         </>
       )}

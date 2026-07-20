@@ -1,5 +1,12 @@
 ## Session Log
 
+- 2026-07-20 10:46 EDT — Full-canvas mission lab and NASA Eyes rendering pass
+  - Changed: Replaced the light three-column dashboard with a dark full-canvas mission-control workspace, floating catalog/telemetry/timeline instruments, a tabbed object inspector, wide-screen readability rules, and a real-time 3D survey-probe readiness screen. Added JPL-derived oblate planet shapes, selected-object geometry detail, sun-aware atmosphere shading, and illuminated-side focus framing.
+  - Mistakes/corrections: The initial fixed close-focus offset put the Sun directly behind Mercury and presented its night side; live browser QA caught it and the camera now frames orbiting bodies from a sunward/tangential direction. The user explicitly removed the earlier positional restriction and asked for a substantially different futuristic layout based on reference image two.
+  - Worked: Lint, production build, all ten tests, exact 1440×900 and 2826×1464 browser inspection, tab interaction checks, one-screen wide Overview, startup teardown, font checks, and browser logs are clean. The main renderer still has no blur-heavy post-processing.
+  - Didn't work: A universal diagonal camera offset is not suitable for orbiting targets because conjunction can place the Sun on the camera-body centerline.
+  - Next-time rule: For planetary focus views, derive framing from the body's Sun-relative radial and tangent vectors, then verify the lit hemisphere and nearby-body composition at both standard and ultra-wide viewports.
+
 - 2026-07-20 08:43 EDT — Major makeover correction
   - Changed: Replaced the conservative dark restyle with an unmistakably different lunar-instrument workspace: a light off-white application shell, floating rounded panels, black central universe viewport, wider modern catalog/inspector surfaces, Geist typography, teal instrument controls, and orange solar accents. Also corrected form metadata, the repository link, and a duplicate GLSL position declaration in the launch transition.
   - Mistakes/corrections: The first shadcn pass changed tokens, radii, and primitives but preserved too much of the prior visual language; the user explicitly said the result showed “no major changes.” During the corrective pass, the new font token initially resolved empty and fell back to Times; computed-style QA caught it and the tokens now resolve directly to Geist.
@@ -292,6 +299,9 @@
 
 ## Mistakes & Corrections
 
+- [style] [scope] When the user grants layout freedom and supplies a futuristic HUD reference, do not preserve the old three-column dashboard silhouette; make the 3D scene the workspace and float task-specific instruments above it.
+- [assumption] A fixed world-space camera offset can align an inner planet with the Sun and expose its night side; derive focus framing from Sun-relative radial and tangent vectors.
+
 - [style] A major UI makeover cannot stop at colors, border radii, and component primitives; it must be unmistakably different in silhouette, hierarchy, density, and surface composition at first glance.
 
 - [tooling] In this Vinext project, do not run a UI initializer that can overwrite `app/globals.css` or reintroduce a Tailwind package import; integrate shadcn primitives manually and verify the production build.
@@ -343,6 +353,10 @@
 
 ## What Worked / What Didn’t
 
+- A full-canvas scene with floating catalog, timeline, layer, and tabbed telemetry instruments reads as a mission lab rather than a generic dashboard while keeping all existing interactions discoverable.
+- Focus-dependent sphere detail and JPL-derived spheroid flattening improve close views without raising overview geometry cost; sun-aware rim shading adds depth without a post-processing pass.
+- A small constructed R3F survey probe creates a materially richer readiness screen and is fully removed after entry, leaving only the main scene canvas.
+
 - NASA mission diffuse maps work for Ceres, Pluto, and Vesta; continuous 3D noise on unit-sphere coordinates prevents seams and polar pinwheels for bodies without global imaging.
 - Procedural silhouette, directional rock shading, and a crater cue make close asteroid particles read as bodies while retaining one draw call; thousands of individual meshes are unnecessary here.
 - Distance-aware shader point size keeps the representative belt visible both in the overview and at close range without increasing draw calls.
@@ -376,7 +390,8 @@
 - A transparent back-facing scene sphere plus a primary-button movement threshold turns intentional empty-space clicks into deselection without reacting to camera drags.
 ## User Preferences
 
-- Prefer an unmistakably new, award-quality observatory interface over dense “AI-generated” sci-fi chrome; keep established feature positions, but make a requested major redesign visibly different at first glance through silhouette, surface hierarchy, typography, spacing, and control presentation.
+- Prefer a dark, full-canvas futuristic mission-control interface based on the clean NASA-style reference; major redesigns may rearrange the workspace freely and must change silhouette, hierarchy, information flow, typography, spacing, and control presentation—not only colors or component primitives.
+- Keep dense educational information separated into task-focused Overview, Climate, and Interior views instead of stacking every section in one long inspector.
 - Use shadcn/ui for interface makeovers, but preserve the database, scientific renderer, existing feature behavior, and performance budget.
 
 - The user is interested in extending Codex with reputable third-party skills and wants both a plain-language explanation and installation handled directly.
@@ -416,6 +431,10 @@
 - Selection markers should look like HUD interface chrome and must not resemble a planet’s physical features.
 
 ## Repo-Specific Conventions
+
+- Derive major-planet polar display scale from the stored JPL equatorial radius and mean radius; keep this shape correction independent from the disclosed visibility-enhanced overview radius.
+- Use Sun-relative radial/tangent camera framing for focused orbiting bodies so the selected surface is illuminated and the Sun does not sit on the body centerline.
+- Keep the startup survey-probe canvas isolated to the readiness screen and verify it is destroyed before the main workspace is interactive.
 
 - Preload all scene image paths at bundle initialization, keep the full body/background set under one Suspense boundary, and dismiss startup only after Gaia parsing plus three demand-rendered frames.
 - Use local 2048×1024 NASA mission derivatives for Ceres, Pluto, and Vesta; keep unresolved small-body surfaces seamless, low-contrast, and explicitly labeled as observation-constrained illustrations.

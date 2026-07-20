@@ -59,7 +59,10 @@ test("gates startup on the complete scene and begins with no selected object", a
       new URL("../contexts/SimulationContext.tsx", import.meta.url),
       "utf8",
     ),
-    readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
+    Promise.all([
+      readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
+      readFile(new URL("../app/observatory.css", import.meta.url), "utf8"),
+    ]).then((parts) => parts.join("\n")),
   ]);
 
   assert.match(context, /useState<CelestialObjectId \| null>\(null\)/);
@@ -67,7 +70,7 @@ test("gates startup on the complete scene and begins with no selected object", a
   assert.match(lab, /role="progressbar"/);
   assert.match(lab, /Launch corridor ready/);
   assert.match(lab, /startup-begin/);
-  assert.match(lab, />\s*Begin\s*</);
+  assert.match(lab, />\s*Enter Mission Lab\s*</);
   assert.match(lab, /setStartupPhase\("ready"\)/);
   assert.match(lab, /setStartupPhase\("launching"\)/);
   assert.match(lab, /prefers-reduced-motion: reduce/);
@@ -85,7 +88,7 @@ test("gates startup on the complete scene and begins with no selected object", a
   assert.match(styles, /\.startup-screen\s*\{/);
   assert.match(styles, /--startup-progress/);
   assert.match(styles, /@keyframes startup-scan/);
-  assert.match(styles, /\.startup-probe\s*\{/);
+  assert.match(styles, /\.startup-probe-render\s*\{/);
   assert.match(styles, /\.startup-flight-hud\s*\{/);
   assert.match(transit, /function TransitPlane/);
   assert.match(transit, /uProgress/);
