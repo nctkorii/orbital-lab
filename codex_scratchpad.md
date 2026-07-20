@@ -1,5 +1,12 @@
 ## Session Log
 
+- 2026-07-20 15:18 EDT — Vimeo motion pass rollback
+  - Changed: Removed the complete Vimeo-inspired neon acquisition gate, scanline/slice animations, acid-green verification chip, supporting tests, and reduced-motion rules. Restored the approved pre-Vimeo Parker mission startup exactly while preserving all earlier probe sharpness, NASA model, typography, callouts, and Lab behavior.
+  - Mistakes/corrections: The user asked to “revert and undo the Vimeo video changes,” confirming that translating the reference into a new opening gate changed the accepted startup too much.
+  - Worked: The three product files now match pre-Vimeo commit `504117e` byte-for-byte; the rollback is isolated and does not alter prior approved work.
+  - Didn't work: Adding a prominent full-screen neon scan sequence was an unnecessary expansion from “use this video as a sample” and overrode the established startup hierarchy.
+  - Next-time rule: Treat motion references as non-binding inspiration unless the user identifies specific effects to add; preserve an accepted screen's hierarchy by default.
+
 - 2026-07-20 15:05 EDT — Block-2 motion-language startup pass
   - Changed: Inspected the user-provided Vimeo “Block-2” sequence frame by frame and translated its neon diagnostic gate, oversized scan typography, sparse black-space composition, registration card, scanlines, and hard-cut signal slices into an original Orbital Lab startup beat. Kept all effects CSS-only and startup-scoped, preserved the sharp 2× Parker renderer, added a full reduced-motion bypass, and left the main simulation renderer untouched.
   - Mistakes/corrections: The first lint run caught raw `//` text inside JSX children; converting those labels to string expressions fixed it. A shell health-check briefly used zsh's read-only `status` variable; it was immediately replaced with a task-specific variable.
@@ -320,6 +327,8 @@
 
 ## Mistakes & Corrections
 
+- [scope] A supplied motion reference does not authorize a new full-screen sequence by itself; preserve the accepted composition unless the user explicitly requests named effects.
+
 - [tooling] In zsh, never use reserved/read-only names such as `status` for task variables; use a descriptive task-specific name.
 
 - [style] [tooling] When `:root` typography tokens reference `next/font` variables, apply the generated variable classes to `<html>`; body-scoped variables cannot resolve root-scoped aliases and silently fall back to Times.
@@ -419,7 +428,7 @@
 - A transparent back-facing scene sphere plus a primary-button movement threshold turns intentional empty-space clicks into deselection without reacting to camera drags.
 ## User Preferences
 
-- When a motion-design video is supplied, use its timing, contrast, signal behavior, and information hierarchy as inspiration while keeping Orbital Lab's content and visual execution original.
+- Do not retain the Vimeo-inspired acid-green acquisition gate, scanline transition, or verification chip; keep the previously approved Parker probe startup.
 
 - The main menu should strongly emphasize a crisp cyberpunk mission-system aesthetic: tight uppercase grotesk typography, angular technical controls, RGB signal corruption, brief glitch/flicker events, and labeled spacecraft subsystem bubbles—while avoiding persistent blur or unreadable motion.
 
