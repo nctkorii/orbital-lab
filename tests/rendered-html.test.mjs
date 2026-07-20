@@ -38,13 +38,17 @@ test("server-renders the Orbital Lab workspace", async () => {
 });
 
 test("gates startup on the complete scene and begins with no selected object", async () => {
-  const [lab, transit, scene, visuals, context, styles] = await Promise.all([
+  const [lab, transit, probe, scene, visuals, context, styles] = await Promise.all([
     readFile(
       new URL("../components/solar-system/SolarSystemLab.tsx", import.meta.url),
       "utf8",
     ),
     readFile(
       new URL("../components/solar-system/BlackHoleTransit.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../components/solar-system/StartupProbeVisual.tsx", import.meta.url),
       "utf8",
     ),
     readFile(
@@ -77,6 +81,14 @@ test("gates startup on the complete scene and begins with no selected object", a
   assert.doesNotMatch(lab, /remainingMinimum \+ 820/);
   assert.match(lab, /onProgress=\{handleSceneProgress\}/);
   assert.match(lab, /onReady=\{handleSceneReady\}/);
+  assert.match(lab, /if \(!sceneReady \|\| !probeReady\) return/);
+  assert.match(lab, /onProbeReady=\{handleProbeReady\}/);
+  assert.match(lab, /PARKER SOLAR PROBE \/ NASA VTAD/);
+  assert.match(probe, /parker-solar-probe\.glb/);
+  assert.match(probe, /function ParkerSolarProbe/);
+  assert.match(probe, /useGLTF\(PARKER_MODEL_PATH, true, true\)/);
+  assert.match(probe, /useGLTF\.preload\(PARKER_MODEL_PATH, true, true\)/);
+  assert.match(probe, /reportedReady\.current = true/);
   assert.match(scene, /SCENE_TEXTURE_PATHS/);
   assert.match(scene, /useTexture\.preload\(path\)/);
   assert.match(scene, /function TextureAssetsReady/);

@@ -55,21 +55,27 @@ type StartupPhase = "loading" | "ready" | "launching" | "exiting";
 function StartupScreen({
   progress,
   phase,
+  probeReady,
   transitDurationMs,
   onBegin,
+  onProbeReady,
   onTransitComplete,
 }: {
   progress: number;
   phase: StartupPhase;
+  probeReady: boolean;
   transitDurationMs: number;
   onBegin: () => void;
+  onProbeReady: () => void;
   onTransitComplete: () => void;
 }) {
   const roundedProgress = Math.round(progress);
   const ready = phase === "ready";
   const launching = phase === "launching" || phase === "exiting";
   const stage =
-    progress < 22
+    !probeReady
+      ? "Decoding NASA spacecraft geometry"
+      : progress < 22
       ? "Aligning JPL ephemerides"
       : progress < 62
         ? "Decoding planetary surface maps"
@@ -96,7 +102,7 @@ function StartupScreen({
 
       {!launching && (
         <>
-          <StartupProbeVisual />
+          <StartupProbeVisual onReady={onProbeReady} />
           <div className="startup-grid-overlay" aria-hidden="true" />
 
           <header className="startup-header">
@@ -126,6 +132,7 @@ function StartupScreen({
 
           <section className="startup-system-readout" aria-hidden="true">
             <small>Readiness matrix</small>
+            <span>Parker spacecraft</span><b>{probeReady ? "Decoded" : "Streaming"}</b>
             <span>Orbital ephemeris</span><b>{progress >= 22 ? "Synchronized" : "Pending"}</b>
             <span>Surface archive</span><b>{progress >= 62 ? "Decoded" : "Pending"}</b>
             <span>Gaia field</span><b>{progress >= 90 ? "Reconstructed" : "Pending"}</b>
@@ -172,7 +179,7 @@ function StartupScreen({
           </div>
 
           <footer className="startup-footer" aria-hidden="true">
-            <span>OL–01 · SURVEYOR MODEL</span>
+            <span>OL–01 · PARKER SOLAR PROBE / NASA VTAD</span>
             <span>WebGL mission visualization · Educational model</span>
           </footer>
         </>
@@ -209,6 +216,7 @@ function SolarSystemWorkspace() {
   const startupBeganAt = useRef<number | null>(null);
   const [loadProgress, setLoadProgress] = useState(4);
   const [sceneReady, setSceneReady] = useState(false);
+  const [probeReady, setProbeReady] = useState(false);
   const [startupPhase, setStartupPhase] = useState<StartupPhase>("loading");
   const [loaderVisible, setLoaderVisible] = useState(true);
   const [transitDurationMs, setTransitDurationMs] = useState(TRANSIT_DURATION_MS);
@@ -219,6 +227,10 @@ function SolarSystemWorkspace() {
 
   const handleSceneReady = useCallback(() => {
     setSceneReady(true);
+  }, []);
+
+  const handleProbeReady = useCallback(() => {
+    setProbeReady(true);
   }, []);
 
   useEffect(() => {
@@ -234,7 +246,7 @@ function SolarSystemWorkspace() {
   }, [sceneReady]);
 
   useEffect(() => {
-    if (!sceneReady) return;
+    if (!sceneReady || !probeReady) return;
     const startedAt = startupBeganAt.current ?? performance.now();
     const remainingMinimum = Math.max(
       0,
@@ -247,7 +259,7 @@ function SolarSystemWorkspace() {
     return () => {
       window.clearTimeout(completeTimer);
     };
-  }, [sceneReady]);
+  }, [probeReady, sceneReady]);
 
   const handleBegin = useCallback(() => {
     setTransitDurationMs(
@@ -283,8 +295,10 @@ function SolarSystemWorkspace() {
           <StartupScreen
             progress={loadProgress}
             phase={startupPhase}
+            probeReady={probeReady}
             transitDurationMs={transitDurationMs}
             onBegin={handleBegin}
+            onProbeReady={handleProbeReady}
             onTransitComplete={handleTransitComplete}
           />
         )}

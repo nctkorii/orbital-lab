@@ -1,17 +1,21 @@
 "use client";
 
-import { Canvas, useFrame } from "@react-three/fiber";
-import { Line } from "@react-three/drei";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Center, Line, useGLTF } from "@react-three/drei";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
   AdditiveBlending,
   Color,
   DoubleSide,
+  Mesh,
+  MeshStandardMaterial,
+  Texture,
   Vector3,
   type Group,
 } from "three";
 
-const SOLAR_CELLS = Array.from({ length: 12 }, (_, index) => index);
+const PARKER_MODEL_PATH =
+  "/models/parker-solar-probe/parker-solar-probe.glb";
 
 function useReducedMotion() {
   const [reduced, setReduced] = useState(false);
@@ -64,95 +68,91 @@ function ProbeStars() {
   );
 }
 
-function SolarWing({ side }: { side: -1 | 1 }) {
+function ParkerSolarProbe({ onReady }: { onReady: () => void }) {
+  const ref = useRef<Group>(null);
+  const reportedReady = useRef(false);
+  const reducedMotion = useReducedMotion();
+  const { scene } = useGLTF(PARKER_MODEL_PATH, true, true);
+  const maxAnisotropy = useThree((state) =>
+    Math.min(4, state.gl.capabilities.getMaxAnisotropy()),
+  );
+  const model = useMemo(() => scene.clone(true), [scene]);
+
+  useEffect(() => {
+    const tuneTexture = (texture: Texture | null | undefined) => {
+      if (!texture) return;
+      texture.anisotropy = maxAnisotropy;
+      texture.needsUpdate = true;
+    };
+
+    model.traverse((object) => {
+      if (!(object instanceof Mesh)) return;
+      object.castShadow = false;
+      object.receiveShadow = false;
+      object.frustumCulled = true;
+
+      const materials = Array.isArray(object.material)
+        ? object.material
+        : [object.material];
+      materials.forEach((material) => {
+        if (!(material instanceof MeshStandardMaterial)) return;
+        tuneTexture(material.map);
+        tuneTexture(material.normalMap);
+        material.envMapIntensity = 0.7;
+      });
+    });
+  }, [maxAnisotropy, model]);
+
+  useFrame(({ clock }) => {
+    if (!reportedReady.current) {
+      reportedReady.current = true;
+      onReady();
+    }
+    if (!ref.current || reducedMotion) return;
+    const time = clock.getElapsedTime();
+    ref.current.rotation.y = time * 0.028 - 0.28;
+    ref.current.rotation.z = Math.sin(time * 0.31) * 0.022 - 0.04;
+    ref.current.position.y = 0.24 + Math.sin(time * 0.46) * 0.045;
+  });
+
   return (
-    <group position={[side * 1.66, 0, 0]}>
-      <mesh position={[side * -0.74, 0, 0]}>
-        <boxGeometry args={[1.48, 0.07, 0.1]} />
-        <meshStandardMaterial color="#8c9ba9" metalness={0.78} roughness={0.3} />
-      </mesh>
-      <mesh rotation={[Math.PI / 2, 0, 0]}>
-        <boxGeometry args={[1.85, 1.02, 0.055]} />
-        <meshStandardMaterial color="#0a2c56" metalness={0.36} roughness={0.42} />
-      </mesh>
-      {SOLAR_CELLS.map((cell) => {
-        const column = cell % 4;
-        const row = Math.floor(cell / 4);
-        return (
-          <mesh
-            key={cell}
-            position={[-0.68 + column * 0.455, 0.034, -0.34 + row * 0.34]}
-            rotation={[Math.PI / 2, 0, 0]}
-          >
-            <planeGeometry args={[0.4, 0.29]} />
-            <meshBasicMaterial
-              color={cell % 3 === 0 ? "#2c72ad" : "#194e82"}
-              side={DoubleSide}
-            />
-          </mesh>
-        );
-      })}
+    <group ref={ref} position={[0.35, 0.24, 0]} rotation={[0, -0.28, -0.04]}>
+      <group rotation={[-0.72, 2.38, -0.12]} scale={0.78}>
+        <Center>
+          <primitive object={model} />
+        </Center>
+      </group>
     </group>
   );
 }
 
-function SurveyorProbe() {
+function ProbeLoadingGeometry() {
   const ref = useRef<Group>(null);
-  const reducedMotion = useReducedMotion();
 
   useFrame(({ clock }) => {
-    if (!ref.current || reducedMotion) return;
-    const time = clock.getElapsedTime();
-    ref.current.rotation.y = time * 0.12 - 0.34;
-    ref.current.rotation.x = Math.sin(time * 0.34) * 0.055 - 0.12;
-    ref.current.position.y = Math.sin(time * 0.58) * 0.08;
+    if (!ref.current) return;
+    ref.current.rotation.y = clock.getElapsedTime() * 0.34;
   });
 
   return (
-    <group ref={ref} rotation={[-0.12, -0.34, 0.08]}>
-      <SolarWing side={-1} />
-      <SolarWing side={1} />
-
+    <group ref={ref}>
       <mesh>
-        <cylinderGeometry args={[0.64, 0.72, 1.18, 12]} />
-        <meshStandardMaterial color="#9a7550" metalness={0.7} roughness={0.34} />
+        <icosahedronGeometry args={[0.72, 1]} />
+        <meshBasicMaterial
+          color="#76dff3"
+          transparent
+          opacity={0.08}
+          wireframe
+        />
       </mesh>
-      <mesh position={[0, 0.08, 0]}>
-        <dodecahedronGeometry args={[0.7, 0]} />
-        <meshStandardMaterial color="#d3a45d" metalness={0.62} roughness={0.46} />
-      </mesh>
-      <mesh position={[0, 0.71, 0]}>
-        <cylinderGeometry args={[0.48, 0.58, 0.16, 16]} />
-        <meshStandardMaterial color="#d3dbe1" metalness={0.76} roughness={0.25} />
-      </mesh>
-
-      <group position={[0, 1.08, 0]} rotation={[0.14, 0, 0.08]}>
-        <mesh scale={[1, 0.32, 1]} rotation={[Math.PI, 0, 0]}>
-          <sphereGeometry args={[0.72, 36, 14, 0, Math.PI * 2, 0, Math.PI * 0.43]} />
-          <meshStandardMaterial
-            color="#e5edf1"
-            metalness={0.42}
-            roughness={0.26}
-            side={DoubleSide}
-          />
-        </mesh>
-        <mesh position={[0, 0.26, 0]}>
-          <cylinderGeometry args={[0.025, 0.025, 0.62, 8]} />
-          <meshStandardMaterial color="#b8c7cf" metalness={0.8} roughness={0.25} />
-        </mesh>
-        <mesh position={[0, 0.58, 0]}>
-          <sphereGeometry args={[0.085, 12, 8]} />
-          <meshBasicMaterial color="#8eeaff" toneMapped={false} />
-        </mesh>
-      </group>
-
-      <mesh position={[0, -0.79, 0]}>
-        <cylinderGeometry args={[0.31, 0.5, 0.38, 12]} />
-        <meshStandardMaterial color="#3b454e" metalness={0.74} roughness={0.34} />
-      </mesh>
-      <mesh position={[0, -1.03, 0]}>
-        <cylinderGeometry args={[0.22, 0.34, 0.18, 12]} />
-        <meshBasicMaterial color="#7ce9ff" transparent opacity={0.58} toneMapped={false} />
+      <mesh rotation={[Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[1.12, 1.14, 80]} />
+        <meshBasicMaterial
+          color="#76dff3"
+          transparent
+          opacity={0.24}
+          side={DoubleSide}
+        />
       </mesh>
     </group>
   );
@@ -199,17 +199,21 @@ function OrbitalGuides() {
   );
 }
 
-function ProbeScene() {
+function ProbeScene({ onReady }: { onReady: () => void }) {
   return (
     <>
       <color attach="background" args={[new Color("#03070d")]} />
       <fog attach="fog" args={["#03070d", 14, 34]} />
-      <ambientLight color="#7fa6bd" intensity={0.7} />
-      <directionalLight position={[4, 6, 5]} color="#d9f3ff" intensity={3.4} />
-      <pointLight position={[-4, -2, 3]} color="#2479c5" intensity={28} distance={12} />
+      <hemisphereLight args={["#dff6ff", "#071019", 0.72]} />
+      <ambientLight color="#8caebd" intensity={0.48} />
+      <directionalLight position={[6, 8, 8]} color="#f4fbff" intensity={1.65} />
+      <directionalLight position={[-5, 1, 4]} color="#2c8ed1" intensity={1.3} />
+      <pointLight position={[1, -4, 5]} color="#66e2ff" intensity={10} distance={14} />
       <ProbeStars />
       <OrbitalGuides />
-      <SurveyorProbe />
+      <Suspense fallback={<ProbeLoadingGeometry />}>
+        <ParkerSolarProbe onReady={onReady} />
+      </Suspense>
       <mesh position={[0, -1.15, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[0.38, 1.45, 64]} />
         <meshBasicMaterial
@@ -225,12 +229,12 @@ function ProbeScene() {
   );
 }
 
-export function StartupProbeVisual() {
+export function StartupProbeVisual({ onReady }: { onReady: () => void }) {
   return (
     <div className="startup-probe-render" aria-hidden="true">
       <Canvas
         dpr={[1, 1.25]}
-        camera={{ position: [5.4, 3.1, 7.8], fov: 34, near: 0.05, far: 80 }}
+        camera={{ position: [6.8, 3.8, 9.4], fov: 32, near: 0.05, far: 80 }}
         gl={{
           antialias: true,
           alpha: false,
@@ -238,8 +242,10 @@ export function StartupProbeVisual() {
           powerPreference: "high-performance",
         }}
       >
-        <ProbeScene />
+        <ProbeScene onReady={onReady} />
       </Canvas>
     </div>
   );
 }
+
+useGLTF.preload(PARKER_MODEL_PATH, true, true);

@@ -1,5 +1,12 @@
 ## Session Log
 
+- 2026-07-20 12:40 EDT — NASA Parker Solar Probe startup asset
+  - Changed: Replaced the hand-built low-poly startup satellite with NASA VTAD's official Parker Solar Probe GLB, preserved all 39,245 triangles, deduplicated and WebP-compressed its embedded maps, and Meshopt-compressed the local derivative from 6.29 MB to about 475 KB. Added anisotropy limits, restrained studio lighting, a reduced-motion-safe slow survey turn, model-specific loading fallback, NASA credit/provenance, and a real model-render readiness gate.
+  - Mistakes/corrections: The first inspection angle stretched the magnetometer boom vertically and the second faced the white heat shield directly into the camera; wide and standard desktop browser QA caught both before handoff. The accepted three-quarter angle exposes the shield, truss, foil, instruments, arrays, and boom without covering the title or entry control.
+  - Worked: NASA's source page and media guidelines verified the asset's intended web/simulation use; the optimized model renders cleanly at 2048×1080 and 1440×900, the startup cannot finish before its first model frame, the startup renderer is destroyed after launch, only one main canvas remains, browser logs are clean, and lint/build/all ten tests pass.
+  - Didn't work: A technically correct model can still look simplistic or compositionally broken when its longest axis is aligned to the screen or the heat shield is lit face-on.
+  - Next-time rule: Stage real spacecraft models at a three-quarter angle that reveals their defining subsystems, and validate both the asset gate and final composition at wide plus standard desktop sizes.
+
 - 2026-07-20 10:46 EDT — Full-canvas mission lab and NASA Eyes rendering pass
   - Changed: Replaced the light three-column dashboard with a dark full-canvas mission-control workspace, floating catalog/telemetry/timeline instruments, a tabbed object inspector, wide-screen readability rules, and a real-time 3D survey-probe readiness screen. Added JPL-derived oblate planet shapes, selected-object geometry detail, sun-aware atmosphere shading, and illuminated-side focus framing.
   - Mistakes/corrections: The initial fixed close-focus offset put the Sun directly behind Mercury and presented its night side; live browser QA caught it and the camera now frames orbiting bodies from a sunward/tangential direction. The user explicitly removed the earlier positional restriction and asked for a substantially different futuristic layout based on reference image two.
@@ -299,6 +306,7 @@
 
 ## Mistakes & Corrections
 
+- [style] [tests] Do not accept a model's default or axis-aligned presentation; inspect real spacecraft from several angles and choose a three-quarter view that reveals defining subsystems without colliding with HUD copy.
 - [style] [scope] When the user grants layout freedom and supplies a futuristic HUD reference, do not preserve the old three-column dashboard silhouette; make the 3D scene the workspace and float task-specific instruments above it.
 - [assumption] A fixed world-space camera offset can align an inner planet with the Sun and expose its night side; derive focus framing from Sun-relative radial and tangent vectors.
 
@@ -353,6 +361,7 @@
 
 ## What Worked / What Didn’t
 
+- NASA's 39,245-triangle Parker Solar Probe model remains visually detailed after duplicate removal, WebP texture conversion, and Meshopt geometry compression; a 475 KB local GLB is a better startup asset than either the 6.29 MB source or a primitive approximation.
 - A full-canvas scene with floating catalog, timeline, layer, and tabbed telemetry instruments reads as a mission lab rather than a generic dashboard while keeping all existing interactions discoverable.
 - Focus-dependent sphere detail and JPL-derived spheroid flattening improve close views without raising overview geometry cost; sun-aware rim shading adds depth without a post-processing pass.
 - A small constructed R3F survey probe creates a materially richer readiness screen and is fully removed after entry, leaving only the main scene canvas.
@@ -390,6 +399,7 @@
 - A transparent back-facing scene sphere plus a primary-button movement threshold turns intentional empty-space clicks into deselection without reacting to camera drags.
 ## User Preferences
 
+- Loading-screen spacecraft should use detailed, credible NASA/open-source 3D models rather than primitive stand-ins, while remaining optimized and visually composed as part of the mission HUD.
 - Prefer a dark, full-canvas futuristic mission-control interface based on the clean NASA-style reference; major redesigns may rearrange the workspace freely and must change silhouette, hierarchy, information flow, typography, spacing, and control presentation—not only colors or component primitives.
 - Keep dense educational information separated into task-focused Overview, Climate, and Interior views instead of stacking every section in one long inspector.
 - Use shadcn/ui for interface makeovers, but preserve the database, scientific renderer, existing feature behavior, and performance budget.
@@ -432,6 +442,7 @@
 
 ## Repo-Specific Conventions
 
+- Store the optimized Parker startup asset at `public/models/parker-solar-probe/parker-solar-probe.glb`; preserve geometry, cap diffuse maps at 1024 px, use WebP/Meshopt, credit NASA VTAD, and require its first rendered frame before the startup becomes ready.
 - Derive major-planet polar display scale from the stored JPL equatorial radius and mean radius; keep this shape correction independent from the disclosed visibility-enhanced overview radius.
 - Use Sun-relative radial/tangent camera framing for focused orbiting bodies so the selected surface is illuminated and the Sun does not sit on the body centerline.
 - Keep the startup survey-probe canvas isolated to the readiness screen and verify it is destroyed before the main workspace is interactive.

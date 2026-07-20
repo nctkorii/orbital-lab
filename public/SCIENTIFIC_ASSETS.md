@@ -197,3 +197,23 @@ NASA Goddard accretion-disk visualization: <https://svs.gsfc.nasa.gov/13326/>
 NASA simplified optical-model visualization: <https://svs.gsfc.nasa.gov/14619/>
 
 NASA black-hole plunge visualization: <https://science.nasa.gov/universe/black-holes/supermassive-black-holes/new-nasa-black-hole-visualization-takes-viewers-beyond-the-brink/>
+
+## Parker Solar Probe startup model
+
+The startup sequence renders NASA VTAD's official Parker Solar Probe glTF
+model rather than a hand-built spacecraft approximation. The NASA source is a
+6.29 MB GLB with 39,245 triangles, 13 meshes, and textured foil, spacecraft-bus,
+instrument, antenna, solar-array, heat-shield, and magnetometer-boom geometry.
+
+`models/parker-solar-probe/parker-solar-probe.glb` is a browser derivative of
+that file. Duplicate embedded textures are removed, color and normal maps are
+encoded as WebP with the diffuse map capped at 1024 px, and vertex data uses
+Meshopt compression and quantization. Geometry is not simplified. The result is
+approximately 475 KB on disk while retaining the source model's 39,245
+triangles. It is loaded only for the startup experience and its WebGL renderer
+is removed before the main Solar System renderer becomes interactive.
+
+- NASA Parker Solar Probe 3D model: <https://science.nasa.gov/resource/parker-solar-probe-3d-model/>
+- NASA 3D Resources: <https://science.nasa.gov/3d-resources/>
+- NASA Images and Media Usage Guidelines: <https://www.nasa.gov/nasa-brand-center/images-and-media/>
+- Credit: NASA Visualization Technology Applications and Development (VTAD)
