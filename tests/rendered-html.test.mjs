@@ -38,9 +38,13 @@ test("server-renders the Orbital Lab workspace", async () => {
 });
 
 test("gates startup on the complete scene and begins with no selected object", async () => {
-  const [lab, scene, visuals, context, styles] = await Promise.all([
+  const [lab, transit, scene, visuals, context, styles] = await Promise.all([
     readFile(
       new URL("../components/solar-system/SolarSystemLab.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../components/solar-system/BlackHoleTransit.tsx", import.meta.url),
       "utf8",
     ),
     readFile(
@@ -61,6 +65,13 @@ test("gates startup on the complete scene and begins with no selected object", a
   assert.match(context, /useState<CelestialObjectId \| null>\(null\)/);
   assert.match(lab, /function StartupScreen/);
   assert.match(lab, /role="progressbar"/);
+  assert.match(lab, /Launch corridor ready/);
+  assert.match(lab, /startup-begin/);
+  assert.match(lab, />\s*Begin\s*</);
+  assert.match(lab, /setStartupPhase\("ready"\)/);
+  assert.match(lab, /setStartupPhase\("launching"\)/);
+  assert.match(lab, /prefers-reduced-motion: reduce/);
+  assert.doesNotMatch(lab, /remainingMinimum \+ 820/);
   assert.match(lab, /onProgress=\{handleSceneProgress\}/);
   assert.match(lab, /onReady=\{handleSceneReady\}/);
   assert.match(scene, /SCENE_TEXTURE_PATHS/);
@@ -74,6 +85,14 @@ test("gates startup on the complete scene and begins with no selected object", a
   assert.match(styles, /\.startup-screen\s*\{/);
   assert.match(styles, /--startup-progress/);
   assert.match(styles, /@keyframes startup-scan/);
+  assert.match(styles, /\.startup-probe\s*\{/);
+  assert.match(styles, /\.startup-flight-hud\s*\{/);
+  assert.match(transit, /function TransitPlane/);
+  assert.match(transit, /uProgress/);
+  assert.match(transit, /float photonRing/);
+  assert.match(transit, /float approaching/);
+  assert.match(transit, /frameloop="always"/);
+  assert.match(transit, /dpr=\{\[1, 1\.2\]\}/);
   assert.doesNotMatch(lab, /Initializing orbital renderer/);
 });
 

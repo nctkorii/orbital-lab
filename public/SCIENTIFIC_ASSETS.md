@@ -139,3 +139,26 @@ sub-degree cartographic targeting.
 JPL NAIF generic PCK: <https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/pck00011.tpc>
 
 PCK orientation model documentation: <https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/req/pck.html>
+
+## Black-hole transit visualization
+
+The startup flight uses a short-lived, single-pass WebGL shader rather than a
+pre-rendered movie or a numerical general-relativistic simulation. Its visual
+anatomy follows NASA's public black-hole explanations: a central shadow bounded
+by a photon ring, a hot accretion disk whose far side appears above and below
+the shadow through gravitational lensing, and an approaching side that appears
+brighter and bluer through relativistic Doppler beaming. Procedural disk bands
+and the flight path are illustrative; they do not represent a named observed
+black hole or navigation-grade ray tracing.
+
+The renderer is capped at 1.2 device pixel ratio, uses one full-screen draw
+call, exists only during the launch transition, and is removed before the Solar
+System workspace becomes interactive.
+
+NASA black-hole anatomy: <https://science.nasa.gov/universe/black-holes/anatomy/>
+
+NASA Goddard accretion-disk visualization: <https://svs.gsfc.nasa.gov/13326/>
+
+NASA simplified optical-model visualization: <https://svs.gsfc.nasa.gov/14619/>
+
+NASA black-hole plunge visualization: <https://science.nasa.gov/universe/black-holes/supermassive-black-holes/new-nasa-black-hole-visualization-takes-viewers-beyond-the-brink/>

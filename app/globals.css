@@ -2636,6 +2636,606 @@ select:focus-visible {
   }
 }
 
+/* Probe-first startup and spacecraft transit */
+.startup-screen {
+  background:
+    radial-gradient(circle at 50% 48%, rgba(50, 148, 159, 0.105), transparent 30%),
+    linear-gradient(180deg, #020609 0%, #010407 54%, #02070a 100%);
+}
+
+.startup-screen.is-exiting {
+  background: #fff;
+  transform: none;
+}
+
+.startup-screen.is-exiting::before,
+.startup-screen.is-exiting::after {
+  opacity: 0;
+}
+
+.startup-mission-copy {
+  position: absolute;
+  z-index: 7;
+  top: 43%;
+  left: clamp(34px, 5vw, 78px);
+  width: min(260px, 19vw);
+  color: #6e8991;
+  text-transform: uppercase;
+}
+
+.startup-mission-copy::before {
+  content: "";
+  display: block;
+  width: 48px;
+  height: 1px;
+  margin-bottom: 13px;
+  background: var(--cyan);
+  box-shadow: 0 0 8px rgba(104, 221, 219, 0.5);
+}
+
+.startup-mission-copy > span,
+.startup-mission-copy p {
+  font-size: 6px;
+  letter-spacing: 0.18em;
+}
+
+.startup-mission-copy h1 {
+  margin: 8px 0;
+  color: #dbeaec;
+  font-family: var(--font-ui);
+  font-size: clamp(19px, 2.2vw, 34px);
+  font-weight: 510;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+
+.startup-mission-copy p {
+  margin: 0;
+  color: #455d65;
+  line-height: 1.6;
+}
+
+.startup-system-readout {
+  position: absolute;
+  z-index: 7;
+  top: 39%;
+  right: clamp(34px, 5vw, 78px);
+  width: min(220px, 18vw);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  border-top: 1px solid rgba(104, 221, 219, 0.27);
+  color: #536d76;
+  font-size: 6px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.startup-system-readout span,
+.startup-system-readout b {
+  padding: 9px 0;
+  border-bottom: 1px solid rgba(89, 132, 140, 0.13);
+}
+
+.startup-system-readout b {
+  color: #79c9c9;
+  font-weight: 500;
+  text-align: right;
+}
+
+.startup-probe-stage {
+  position: absolute;
+  z-index: 4;
+  top: 49%;
+  left: 50%;
+  width: min(52vw, 700px);
+  aspect-ratio: 1.35;
+  transform: translate(-50%, -50%);
+  transition: transform 600ms cubic-bezier(0.22, 0.82, 0.25, 1), opacity 400ms ease;
+}
+
+.startup-screen.is-ready .startup-probe-stage {
+  opacity: 0.72;
+  transform: translate(-50%, -61%) scale(0.83);
+}
+
+.startup-target-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border: 1px solid rgba(98, 194, 199, 0.18);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.startup-target-ring::before,
+.startup-target-ring::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 16px;
+  height: 1px;
+  background: rgba(104, 221, 219, 0.55);
+}
+
+.startup-target-ring::before { left: -8px; }
+.startup-target-ring::after { right: -8px; }
+.target-ring-one { width: 34%; aspect-ratio: 1; }
+.target-ring-two {
+  width: 58%;
+  aspect-ratio: 1;
+  border-style: dashed;
+  animation: startup-rotate-centered 28s linear infinite;
+}
+.target-ring-three {
+  width: 84%;
+  height: 54%;
+  border-color: rgba(101, 149, 158, 0.11);
+}
+
+.startup-probe-axis {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  opacity: 0.58;
+  background: linear-gradient(90deg, transparent, rgba(91, 179, 183, 0.25), transparent);
+}
+
+.probe-axis-horizontal {
+  width: 100%;
+  height: 1px;
+  transform: translate(-50%, -50%);
+}
+
+.probe-axis-vertical {
+  width: 1px;
+  height: 100%;
+  background: linear-gradient(180deg, transparent, rgba(91, 179, 183, 0.22), transparent);
+  transform: translate(-50%, -50%);
+}
+
+.startup-probe-scanline {
+  position: absolute;
+  z-index: 2;
+  top: 12%;
+  bottom: 12%;
+  left: 50%;
+  width: 1px;
+  background: linear-gradient(180deg, transparent, var(--cyan), transparent);
+  box-shadow: 0 0 16px rgba(104, 221, 219, 0.38);
+  animation: startup-probe-scan 3.1s ease-in-out infinite;
+}
+
+.startup-probe {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  left: 50%;
+  width: 64%;
+  height: 34%;
+  filter: drop-shadow(0 15px 22px rgba(0, 0, 0, 0.8));
+  transform: translate(-50%, -50%) rotate(-7deg);
+  animation: startup-probe-float 4.8s ease-in-out infinite;
+}
+
+.probe-panel {
+  position: absolute;
+  z-index: 1;
+  top: 35%;
+  width: 32%;
+  height: 38%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid #6f8589;
+  background: #111b20;
+  box-shadow: inset 0 0 13px rgba(104, 221, 219, 0.07);
+}
+
+.probe-panel i {
+  border: 1px solid rgba(111, 179, 184, 0.28);
+  background:
+    linear-gradient(135deg, rgba(96, 190, 197, 0.11), transparent 50%),
+    #071116;
+}
+
+.probe-panel-left { left: 0; }
+.probe-panel-right { right: 0; }
+
+.probe-boom {
+  position: absolute;
+  z-index: 2;
+  top: 53%;
+  width: 15%;
+  height: 3px;
+  border-block: 1px solid #839499;
+  background: #19252a;
+}
+
+.probe-boom-left { left: 28%; }
+.probe-boom-right { right: 28%; }
+
+.probe-body {
+  position: absolute;
+  z-index: 4;
+  top: 22%;
+  left: 50%;
+  width: 22%;
+  height: 62%;
+  display: grid;
+  place-items: center;
+  border: 1px solid #99aaad;
+  color: #a8bdc1;
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.11), transparent 28% 68%, rgba(0, 0, 0, 0.35)),
+    #273238;
+  clip-path: polygon(14% 0, 86% 0, 100% 19%, 93% 100%, 7% 100%, 0 19%);
+  transform: translateX(-50%);
+}
+
+.probe-body b {
+  font-size: 8px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+}
+
+.probe-body-rib {
+  position: absolute;
+  right: 8%;
+  left: 8%;
+  height: 1px;
+  background: rgba(190, 211, 214, 0.3);
+}
+
+.rib-one { top: 27%; }
+.rib-two { bottom: 23%; }
+
+.probe-status-light {
+  position: absolute;
+  right: 16%;
+  bottom: 12%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 7px var(--cyan);
+  animation: startup-signal 1.1s steps(2, end) infinite;
+}
+
+.probe-dish {
+  position: absolute;
+  z-index: 5;
+  top: -2%;
+  left: 43%;
+  width: 14%;
+  height: 37%;
+  overflow: hidden;
+  border: 1px solid #899b9e;
+  border-radius: 50% 50% 12% 12%;
+  background: radial-gradient(circle at 50% 75%, #9eb0b2 0 4%, #526268 5% 17%, #182429 18% 100%);
+  transform: rotate(8deg);
+}
+
+.probe-dish i {
+  position: absolute;
+  top: 11%;
+  left: 50%;
+  width: 1px;
+  height: 57%;
+  background: #b3c2c4;
+}
+
+.probe-mast {
+  position: absolute;
+  z-index: 4;
+  top: 7%;
+  left: 50%;
+  width: 1px;
+  height: 25%;
+  background: #839499;
+}
+
+.probe-thruster {
+  position: absolute;
+  z-index: 4;
+  bottom: 1%;
+  left: 46%;
+  width: 8%;
+  height: 21%;
+  border: 1px solid #697b7f;
+  background: linear-gradient(#1b262b, #8cb9bb 75%, rgba(104, 221, 219, 0.3));
+  clip-path: polygon(13% 0, 87% 0, 100% 100%, 0 100%);
+}
+
+.startup-probe-caption {
+  position: absolute;
+  bottom: 9%;
+  left: 50%;
+  color: #6f8991;
+  font-size: 6px;
+  letter-spacing: 0.19em;
+  transform: translateX(-50%);
+}
+
+.startup-probe-bearing {
+  position: absolute;
+  padding: 4px 7px;
+  border-left: 1px solid rgba(104, 221, 219, 0.44);
+  color: #506970;
+  background: rgba(2, 9, 12, 0.74);
+  font-size: 5px;
+  letter-spacing: 0.13em;
+}
+
+.bearing-nw { top: 18%; left: 13%; }
+.bearing-se { right: 11%; bottom: 18%; }
+
+.startup-progress-panel {
+  right: clamp(30px, 5vw, 78px);
+  bottom: 52px;
+  left: clamp(30px, 5vw, 78px);
+}
+
+.startup-progress-readout {
+  justify-content: space-between;
+}
+
+.startup-progress-readout strong {
+  font-size: 29px;
+}
+
+.startup-begin-wrap {
+  position: absolute;
+  z-index: 12;
+  top: 61%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 12px);
+  transition: opacity 450ms ease 120ms, transform 600ms cubic-bezier(0.16, 0.8, 0.24, 1) 120ms;
+}
+
+.startup-begin-wrap.is-ready {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(-50%, 0);
+}
+
+.startup-begin-bracket {
+  position: absolute;
+  width: 254px;
+  height: 78px;
+  border: 1px solid rgba(104, 221, 219, 0.26);
+  clip-path: polygon(0 0, 24px 0, 24px 1px, calc(100% - 24px) 1px, calc(100% - 24px) 0, 100% 0, 100% 19px, calc(100% - 1px) 19px, calc(100% - 1px) calc(100% - 19px), 100% calc(100% - 19px), 100% 100%, calc(100% - 24px) 100%, calc(100% - 24px) calc(100% - 1px), 24px calc(100% - 1px), 24px 100%, 0 100%, 0 calc(100% - 19px), 1px calc(100% - 19px), 1px 19px, 0 19px);
+  animation: startup-begin-pulse 2.2s ease-in-out infinite;
+}
+
+.startup-begin {
+  position: relative;
+  z-index: 2;
+  width: 224px;
+  min-height: 56px;
+  border: 1px solid rgba(104, 221, 219, 0.67);
+  color: #dffeff;
+  background: rgba(5, 22, 27, 0.86);
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: inset 0 0 24px rgba(104, 221, 219, 0.06), 0 0 28px rgba(104, 221, 219, 0.08);
+  clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px);
+}
+
+.startup-begin:hover {
+  color: #031012;
+  background: var(--cyan);
+  box-shadow: 0 0 28px rgba(104, 221, 219, 0.32);
+}
+
+.startup-begin span,
+.startup-begin small {
+  display: block;
+}
+
+.startup-begin span {
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 720;
+  letter-spacing: 0.28em;
+  text-indent: 0.28em;
+}
+
+.startup-begin small {
+  margin-top: 5px;
+  color: #6d9499;
+  font-size: 5px;
+  letter-spacing: 0.14em;
+}
+
+.startup-begin:hover small { color: #0f5a5d; }
+
+.startup-transit {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: #000;
+}
+
+.startup-transit canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.startup-flight-hud {
+  position: absolute;
+  z-index: 6;
+  inset: 0;
+  overflow: hidden;
+  color: rgba(173, 232, 234, 0.76);
+  font-family: var(--font-data);
+  pointer-events: none;
+  animation: flight-hud-arrive 800ms ease both;
+}
+
+.startup-flight-hud::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.38), transparent 22%, transparent 70%, rgba(0, 0, 0, 0.68));
+}
+
+.flight-cockpit-frame { position: absolute; inset: 0; }
+
+.cockpit-wing {
+  position: absolute;
+  bottom: -4%;
+  width: 43%;
+  height: 30%;
+  border-top: 2px solid rgba(106, 159, 167, 0.42);
+  background: linear-gradient(180deg, rgba(13, 25, 31, 0.28), rgba(1, 4, 7, 0.96));
+  box-shadow: inset 0 18px 35px rgba(104, 221, 219, 0.035);
+}
+
+.cockpit-wing-left {
+  left: -7%;
+  clip-path: polygon(0 48%, 100% 0, 82% 100%, 0 100%);
+  transform: skewY(4deg);
+}
+
+.cockpit-wing-right {
+  right: -7%;
+  clip-path: polygon(0 0, 100% 48%, 100% 100%, 18% 100%);
+  transform: skewY(-4deg);
+}
+
+.cockpit-centerline {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  height: 20%;
+  background: linear-gradient(transparent, rgba(104, 221, 219, 0.43));
+}
+
+.cockpit-reticle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 50px;
+  height: 50px;
+  border: 1px solid rgba(104, 221, 219, 0.4);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.cockpit-reticle::before,
+.cockpit-reticle::after,
+.cockpit-reticle i::before,
+.cockpit-reticle i::after {
+  content: "";
+  position: absolute;
+  background: rgba(104, 221, 219, 0.63);
+}
+
+.cockpit-reticle::before { top: 50%; left: -14px; width: 24px; height: 1px; }
+.cockpit-reticle::after { top: 50%; right: -14px; width: 24px; height: 1px; }
+.cockpit-reticle i::before { top: -14px; left: 50%; width: 1px; height: 24px; }
+.cockpit-reticle i::after { bottom: -14px; left: 50%; width: 1px; height: 24px; }
+
+.flight-readout {
+  position: absolute;
+  top: 34px;
+  padding: 11px 14px;
+  border-top: 1px solid rgba(104, 221, 219, 0.42);
+  background: rgba(1, 8, 12, 0.45);
+  text-transform: uppercase;
+}
+
+.flight-readout-left { left: 35px; }
+.flight-readout-right { right: 35px; text-align: right; }
+.flight-readout small,
+.flight-readout strong,
+.flight-readout span { display: block; }
+.flight-readout small { font-size: 5px; letter-spacing: 0.16em; }
+.flight-readout strong { margin: 5px 0; color: #d3f2f3; font-size: 11px; letter-spacing: 0.12em; }
+.flight-readout span { color: #536f77; font-size: 5px; letter-spacing: 0.11em; }
+
+.flight-warning {
+  position: absolute;
+  bottom: 28px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #e1a760;
+  font-size: 6px;
+  letter-spacing: 0.18em;
+  transform: translateX(-50%);
+}
+
+.flight-warning span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 0 9px var(--amber);
+  animation: startup-signal 700ms steps(2, end) infinite;
+}
+
+@keyframes startup-rotate-centered {
+  to { transform: translate(-50%, -50%) rotate(1turn); }
+}
+
+@keyframes startup-probe-scan {
+  0%, 100% { transform: translateX(-220px); opacity: 0; }
+  15%, 85% { opacity: 0.86; }
+  50% { transform: translateX(220px); opacity: 0.3; }
+}
+
+@keyframes startup-probe-float {
+  50% { transform: translate(-50%, calc(-50% - 7px)) rotate(-6deg); }
+}
+
+@keyframes startup-begin-pulse {
+  50% { opacity: 0.54; transform: scale(1.025); }
+}
+
+@keyframes flight-hud-arrive {
+  from { opacity: 0; transform: scale(1.03); }
+}
+
+@media (max-width: 900px) {
+  .startup-mission-copy,
+  .startup-system-readout {
+    display: none;
+  }
+
+  .startup-probe-stage {
+    width: min(82vw, 620px);
+  }
+}
+
+@media (max-width: 620px) {
+  .startup-probe-stage {
+    top: 46%;
+    width: min(96vw, 520px);
+  }
+
+  .startup-screen.is-ready .startup-probe-stage {
+    transform: translate(-50%, -64%) scale(0.78);
+  }
+
+  .startup-begin-wrap { top: 61%; }
+  .startup-progress-panel { right: 23px; left: 23px; }
+  .startup-probe-caption,
+  .startup-probe-bearing { display: none; }
+  .flight-readout { top: 20px; }
+  .flight-readout-left { left: 20px; }
+  .flight-readout-right { right: 20px; }
+  .flight-readout span { display: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

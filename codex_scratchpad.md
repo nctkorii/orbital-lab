@@ -1,5 +1,31 @@
 ## Session Log
 
+- 2026-07-20 02:42 EDT — shadcn observatory interface makeover
+  - Changed: Integrated a protected shadcn/ui foundation (CVA buttons, badges, cards, Radix tooltips, separators, and scroll areas), rebuilt the full interface skin as a quieter modern observatory system, and preserved the header/browser/scene/inspector/timeline geometry plus every simulation and data contract.
+  - Mistakes/corrections: No user correction was needed. Repository-wide `tsc --noEmit` still reports only the pre-existing missing Cloudflare Worker ambient types, so verification used the clean ESLint run, Vinext production build, and ten source/runtime tests.
+  - Worked: Manual shadcn integration avoided overwriting the Vinext-safe stylesheet setup; the UI renderer remains isolated from WebGL, and lint, production build, and all ten tests pass.
+  - Didn't work: Blindly running the shadcn initializer was intentionally avoided because it could reintroduce the removed Tailwind import or replace the large project stylesheet.
+  - Next-time rule: In this Vinext app, adopt shadcn as owned component source and CSS-variable contracts, never as a generator that may overwrite build-critical CSS.
+
+- 2026-07-19 10:21 EDT — Installed Vercel Labs find-skills
+  - Changed: Reviewed the skills.sh listing and complete upstream `SKILL.md`, then installed `vercel-labs/skills/skills/find-skills` globally at `~/.codex/skills/find-skills` with the system skill-installer.
+  - Mistakes/corrections: None.
+  - Worked: Confirmed the package contains only `SKILL.md`, verified its metadata and SHA-256 checksum, and left the Orbital Lab project source unchanged apart from this required scratchpad entry.
+  - Didn't work: N/A.
+  - Next-time rule: Inspect third-party skill instructions and bundled files before installing, then verify the installed metadata and activation path.
+
+- 2026-07-19 10:16 EDT — Local development host
+  - Changed: Started the Vinext development server at `http://localhost:3000/` for review of the probe loader and transition.
+  - Worked: Confirmed the local route returns HTTP 200.
+  - Next-time rule: Reuse the project’s `npm run dev` command and verify the requested local URL before handing it off.
+
+- 2026-07-19 09:31 EDT — Probe-gated loader and black-hole transit
+  - Changed: Rebuilt the startup experience around a detailed CSS-modeled OL–01 probe, real scene-readiness counter, persistent centered BEGIN gate, keyboard activation, and a short-lived spacecraft-POV WebGL transit with a cockpit HUD, event-horizon shadow, photon ring, lensed accretion-disk arcs, Doppler-asymmetric color, star streaks, and a whiteout-to-Lab handoff.
+  - Mistakes/corrections: Native QuickTime access and every available local video decoder could not decode the supplied reference recording, so an exact frame-by-frame comparison was unavailable; local browser rendering and Sites source push were then blocked by the environment's URL/network policy. The user's non-negotiable interaction contract—probe, loading counter, user-clicked BEGIN, black-hole flight, white fade—was implemented directly and documented honestly.
+  - Worked: The readiness gate no longer auto-dismisses; the transition exists only after BEGIN, caps DPR at 1.2, uses one shader draw call, honors reduced motion, and passes lint, production build, all ten tests, and source diff checks.
+  - Didn't work: The sandbox denied local port binding, browser injection, and the Sites Git host, so a live visual QA/deployment pass could not be completed in this session despite the validated build.
+  - Next-time rule: When an exact motion reference cannot be decoded, preserve every explicit interaction beat, document inference boundaries, and never weaken the asset-readiness gate to imitate timing.
+
 - 2026-07-19 02:37 EDT — Continuous asteroid playback, compact inspector, and Mercury map repair
   - Changed: Kept the asteroid belt shader uniforms stable while orbit spacing changes, updating the spacing value in place so simulation-date motion continues; widened and reorganized the inspector into readable two-column groups with a non-scrolling compact-height layout; and replaced Mercury's damaged half-blank JPEG with NASA MESSENGER PIA17386 at an optimized 2048×1024 resolution.
   - Mistakes/corrections: The first stable-uniform implementation read `ref.current` during render and failed the React refs lint rule; it was replaced with a one-time state initializer before final validation. The user clarified that slider interaction must never stop belt motion, and that the object inspector must be readable without scrolling.
@@ -252,6 +278,10 @@
 
 ## Mistakes & Corrections
 
+- [tooling] In this Vinext project, do not run a UI initializer that can overwrite `app/globals.css` or reintroduce a Tailwind package import; integrate shadcn primitives manually and verify the production build.
+
+- [tooling] When a supplied motion reference cannot be decoded, do not claim frame-exact reproduction; implement the explicit visual/interaction contract and identify the visual-comparison limitation.
+
 - [perf] [tooling] Keep R3F shader uniform containers stable with a one-time state initializer; never replace the container on a slider change or read `ref.current` during React render.
 - [assumption] [style] Before changing lighting, UVs, or materials for a globe artifact, inspect the source texture itself for blank, clipped, or corrupt regions.
 
@@ -329,6 +359,12 @@
 - Translating the camera by the focused target’s frame-to-frame delta preserves the user’s viewing offset while simulation time advances.
 - A transparent back-facing scene sphere plus a primary-button movement threshold turns intentional empty-space clicks into deselection without reacting to camera drags.
 ## User Preferences
+
+- Prefer a restrained, award-quality observatory interface over dense “AI-generated” sci-fi chrome; keep the established UI positions while improving typography, hierarchy, spacing, and component consistency.
+- Use shadcn/ui for interface makeovers, but preserve the database, scientific renderer, existing feature behavior, and performance budget.
+
+- The user is interested in extending Codex with reputable third-party skills and wants both a plain-language explanation and installation handled directly.
+- Startup must remain on the completed loader until the user explicitly selects BEGIN; cinematic transitions may be major and highly detailed when confined to this pre-entry sequence.
 
 - Startup should feel like a detailed, high-quality sci-fi systems sequence while serving as a real readiness gate; never reveal a partially assembled solar system behind it.
 - Small-body surfaces must avoid visibly tiled texture wrapping and should distinguish real mission maps from scientifically constrained illustrations.

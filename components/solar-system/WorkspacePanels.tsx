@@ -51,6 +51,16 @@ import {
   formatDistanceAU,
   heliocentricPosition,
 } from "@/lib/orbital-mechanics";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 const categoryLabels = {
   terrestrial: "Terrestrial",
@@ -76,12 +86,14 @@ export function ObjectBrowser() {
 
   return (
     <aside className="side-panel object-browser" aria-label="Solar system objects">
+      <ScrollArea className="object-browser-scroll">
+      <div className="object-browser-content">
       <div className="panel-heading">
         <div>
           <span className="eyebrow">Object browser</span>
           <h2>Solar system</h2>
         </div>
-        <span className="count-badge">17</span>
+        <Badge variant="muted" className="count-badge">17 objects</Badge>
       </div>
 
       <label className="search-box">
@@ -104,8 +116,9 @@ export function ObjectBrowser() {
               <span>1</span>
             </h3>
             <div className="object-list">
-              <button
+              <Button
                 type="button"
+                variant="ghost"
                 className={`object-row${selectedObjectId === "sun" ? " is-selected" : ""}`}
                 onClick={() => selectObjectFromBrowser("sun")}
                 onDoubleClick={() => focusObject("sun")}
@@ -123,7 +136,7 @@ export function ObjectBrowser() {
                   <small>G2 V · central star</small>
                 </span>
                 <span className="object-status" aria-label="Dataset available" />
-              </button>
+              </Button>
             </div>
           </section>
         )}
@@ -143,9 +156,10 @@ export function ObjectBrowser() {
                 {categoryPlanets.map((planet) => {
                   const selected = planet.id === selectedObjectId;
                   return (
-                    <button
+                    <Button
                       key={planet.id}
                       type="button"
+                      variant="ghost"
                       className={`object-row${selected ? " is-selected" : ""}`}
                       onClick={() => selectObjectFromBrowser(planet.id)}
                       onDoubleClick={() => focusObject(planet.id)}
@@ -162,7 +176,7 @@ export function ObjectBrowser() {
                         <small>{planet.meanDistanceAU.toFixed(planet.meanDistanceAU < 10 ? 2 : 1)} AU</small>
                       </span>
                       <span className="object-status" aria-label="Dataset available" />
-                    </button>
+                    </Button>
                   );
                 })}
               </div>
@@ -185,25 +199,28 @@ export function ObjectBrowser() {
         />
       </div>
 
-      <div className="module-roadmap">
+      <Separator className="browser-separator" />
+      <div className="module-roadmap" id="modules">
         <span className="eyebrow">Simulation modules</span>
-        <button type="button" className="roadmap-card is-active">
+        <Button type="button" variant="outline" className="roadmap-card is-active">
           <Orbit size={16} aria-hidden="true" />
           <span>
             Orbital positions
             <small>JPL approximate elements</small>
           </span>
-          <span className="live-dot">Live</span>
-        </button>
-        <button type="button" className="roadmap-card" disabled>
+          <Badge variant="success" className="live-dot">Live</Badge>
+        </Button>
+        <Button type="button" variant="outline" className="roadmap-card" disabled>
           <Gauge size={16} aria-hidden="true" />
           <span>
             Gravity lab
             <small>Next module</small>
           </span>
           <span>02</span>
-        </button>
+        </Button>
       </div>
+      </div>
+      </ScrollArea>
     </aside>
   );
 }
@@ -234,9 +251,10 @@ function SmallBodyBrowserGroup({
         {bodies.map((body) => {
           const selected = body.id === selectedObjectId;
           return (
-            <button
+            <Button
               key={body.id}
               type="button"
+              variant="ghost"
               className={`object-row${selected ? " is-selected" : ""}`}
               onClick={() => selectObjectFromBrowser(body.id)}
               onDoubleClick={() => focusObject(body.id)}
@@ -253,7 +271,7 @@ function SmallBodyBrowserGroup({
                 <small>{body.meanDistanceAU.toFixed(1)} AU</small>
               </span>
               <span className="object-status" aria-label="JPL solution available" />
-            </button>
+            </Button>
           );
         })}
       </div>
@@ -309,8 +327,9 @@ function FocusButton({ objectId }: { objectId: CelestialObjectId }) {
   const isLocked = focusedObjectId === objectId;
 
   return (
-    <button
+    <Button
       type="button"
+      variant="outline"
       className={`focus-button${isLocked ? " is-locked" : ""}`}
       onClick={requestFocus}
       aria-pressed={isLocked}
@@ -318,7 +337,7 @@ function FocusButton({ objectId }: { objectId: CelestialObjectId }) {
       <Crosshair size={15} aria-hidden="true" />
       {isLocked ? "Camera locked" : "Focus camera"}
       <span>F</span>
-    </button>
+    </Button>
   );
 }
 
@@ -337,7 +356,7 @@ function CompositionSection({
         <Atom size={13} aria-hidden="true" />
         Composition
       </h3>
-      <div className="composition-card">
+      <Card className="composition-card">
         <div className="composition-head">
           <span>{label}</span>
           <small>Approx. %</small>
@@ -379,7 +398,7 @@ function CompositionSection({
           })}
         </ul>
         <p className="data-note">{note}</p>
-      </div>
+      </Card>
     </section>
   );
 }
@@ -465,7 +484,7 @@ function PlanetInspector({ planet }: { planet: Planet }) {
       <FocusButton objectId={planet.id} />
 
       <div className="inspector-overview-grid">
-      <section className="metric-feature">
+      <Card className="metric-feature">
         <div className="metric-feature-head">
           <span>Habitability index</span>
           <Info size={14} aria-label="Educational heuristic, not a NASA probability" />
@@ -478,7 +497,7 @@ function PlanetInspector({ planet }: { planet: Planet }) {
         </div>
         <p>{planet.habitabilitySummary}</p>
         <small>Educational heuristic · not a probability of life</small>
-      </section>
+      </Card>
 
       <section className="stat-section">
         <h3>Physical profile</h3>
@@ -618,7 +637,7 @@ function SunInspector() {
       <FocusButton objectId="sun" />
 
       <div className="inspector-overview-grid">
-      <section className="metric-feature solar-mass-feature">
+      <Card className="metric-feature solar-mass-feature">
         <div className="metric-feature-head">
           <span>Solar system mass</span>
           <Info size={14} aria-label="Share of solar system mass held by the Sun" />
@@ -635,7 +654,7 @@ function SunInspector() {
         </div>
         <p>The Sun contains nearly all of the solar system’s mass.</p>
         <small>NASA estimate · rounded</small>
-      </section>
+      </Card>
 
       <section className="stat-section">
         <h3>Stellar profile</h3>
@@ -772,7 +791,7 @@ function SmallBodyInspector({ body }: { body: SmallBody }) {
       <p className="planet-summary">{body.summary}</p>
       <FocusButton objectId={body.id} />
 
-      <section className="metric-feature small-body-feature">
+      <Card className="metric-feature small-body-feature">
         <div className="metric-feature-head">
           <span>{body.kind === "dwarf-planet" ? "Small world profile" : "Main-belt profile"}</span>
           <Info size={14} aria-label="Scientific values use NASA and JPL sources" />
@@ -782,7 +801,7 @@ function SmallBodyInspector({ body }: { body: SmallBody }) {
         </strong>
         <p>{body.surface}</p>
         <small>Render radius is visibility-enhanced · values below are physical</small>
-      </section>
+      </Card>
 
       <section className="stat-section">
         <h3>Physical & orbital profile</h3>
@@ -894,30 +913,46 @@ export function TimelineControls() {
     <div className="timeline-panel" aria-label="Simulation timeline">
       <div className="timeline-main">
         <div className="transport-controls">
-          <button
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                className="icon-button"
+                onClick={() => jumpDays(-1)}
+                aria-label="Previous day"
+              >
+                <Minus size={15} />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Previous day</TooltipContent>
+          </Tooltip>
+          <Button
             type="button"
-            className="icon-button"
-            onClick={() => jumpDays(-1)}
-            aria-label="Previous day"
-          >
-            <Minus size={15} />
-          </button>
-          <button
-            type="button"
+            variant="accent"
+            size="icon"
             className="play-button"
             onClick={() => setIsPlaying(!isPlaying)}
             aria-label={isPlaying ? "Pause simulation" : "Play simulation"}
           >
             {isPlaying ? <Pause size={16} /> : <Play size={16} fill="currentColor" />}
-          </button>
-          <button
-            type="button"
-            className="icon-button"
-            onClick={() => jumpDays(1)}
-            aria-label="Next day"
-          >
-            <Plus size={15} />
-          </button>
+          </Button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                className="icon-button"
+                onClick={() => jumpDays(1)}
+                aria-label="Next day"
+              >
+                <Plus size={15} />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Next day</TooltipContent>
+          </Tooltip>
         </div>
 
         <label className="date-control">
@@ -955,10 +990,10 @@ export function TimelineControls() {
           </select>
         </label>
 
-        <button type="button" className="today-button" onClick={resetToNow}>
+        <Button type="button" variant="secondary" size="sm" className="today-button" onClick={resetToNow}>
           <RotateCcw size={14} aria-hidden="true" />
           Today
-        </button>
+        </Button>
       </div>
 
       <div className="timeline-settings">
@@ -976,24 +1011,28 @@ export function TimelineControls() {
             onChange={(event) => setOrbitSpacing(Number(event.target.value))}
           />
         </label>
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
           className={`view-toggle${showOrbits ? " is-active" : ""}`}
           onClick={() => setShowOrbits(!showOrbits)}
           aria-pressed={showOrbits}
         >
           <Orbit size={14} aria-hidden="true" />
           Orbits
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
           className={`view-toggle${showLabels ? " is-active" : ""}`}
           onClick={() => setShowLabels(!showLabels)}
           aria-pressed={showLabels}
         >
           {showLabels ? <Eye size={14} /> : <EyeOff size={14} />}
           Labels
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -1025,15 +1064,17 @@ function SceneLayerMenu() {
 
   return (
     <div className={`scene-layer-menu${open ? " is-open" : ""}`}>
-      <button
+      <Button
         type="button"
+        variant="outline"
+        size="icon"
         className="scene-layer-trigger"
         onClick={() => setOpen((current) => !current)}
         aria-label="Open scene object visibility"
         aria-expanded={open}
       >
         <Layers3 size={16} aria-hidden="true" />
-      </button>
+      </Button>
       {open && (
         <div className="scene-layer-popover">
           <div className="layer-popover-heading">
@@ -1041,9 +1082,9 @@ function SceneLayerMenu() {
               <small>Viewport</small>
               Scene objects
             </span>
-            <button type="button" onClick={() => setOpen(false)} aria-label="Close scene objects">
+            <Button type="button" variant="ghost" size="icon-sm" onClick={() => setOpen(false)} aria-label="Close scene objects">
               <ChevronDown size={14} />
-            </button>
+            </Button>
           </div>
           <div className="scene-layer-list">
             {layerRows.map((row) => {
@@ -1054,8 +1095,9 @@ function SceneLayerMenu() {
                   key={row.group}
                   className={`scene-layer-row${highlighted ? " is-locating" : ""}`}
                 >
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
                     className="scene-layer-locate"
                     onClick={() => highlightGroup(row.group)}
                     title={`Locate ${row.label}`}
@@ -1065,16 +1107,18 @@ function SceneLayerMenu() {
                       {row.label}
                       <small>{row.detail}</small>
                     </span>
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="icon-sm"
                     className="scene-layer-visibility"
                     onClick={() => setSceneGroupVisible(row.group, !visible)}
                     aria-label={`${visible ? "Hide" : "Show"} ${row.label}`}
                     aria-pressed={visible}
                   >
                     {visible ? <Eye size={14} /> : <EyeOff size={14} />}
-                  </button>
+                  </Button>
                 </div>
               );
             })}
@@ -1090,12 +1134,12 @@ export function SceneHud() {
   return (
     <>
       <div className="scene-hud-top">
-        <span className="scene-chip">
+        <Badge className="scene-chip">
           <span className="status-pulse" />
           Heliocentric model
-        </span>
-        <span className="scene-chip subtle">J2000 ecliptic</span>
-        <span className="scene-chip subtle">Gaia DR3 · NASA SVS sky</span>
+        </Badge>
+        <Badge variant="muted" className="scene-chip subtle">J2000 ecliptic</Badge>
+        <Badge variant="muted" className="scene-chip subtle">Gaia DR3 · NASA SVS sky</Badge>
       </div>
       <div className="scene-scale-note">
         <Sparkles size={13} aria-hidden="true" />
