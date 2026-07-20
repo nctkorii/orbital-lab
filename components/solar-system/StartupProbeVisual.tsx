@@ -116,8 +116,8 @@ function ParkerSolarProbe({ onReady }: { onReady: () => void }) {
   });
 
   return (
-    <group ref={ref} position={[0.35, 0.24, 0]} rotation={[0, -0.28, -0.04]}>
-      <group rotation={[-0.72, 2.38, -0.12]} scale={0.78}>
+    <group ref={ref} position={[3, 0.08, 0]} rotation={[0, -0.28, -0.12]}>
+      <group rotation={[-0.72, 2.38, -0.2]} scale={0.96}>
         <Center>
           <primitive object={model} />
         </Center>

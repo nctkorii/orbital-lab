@@ -1,5 +1,12 @@
 ## Session Log
 
+- 2026-07-20 16:02 EDT — Parker cyber-cover recreation
+  - Changed: Rebuilt the existing startup screen around the user-approved cover concept without introducing a separate pre-sequence. The real NASA Parker model is now larger and right-weighted; ORBITAL/LAB is the primary left-side identity; four labeled subsystem leaders, cyan orbital instrumentation, corner/tick framing, bottom readiness scale, outlined dataset plate, and intermittent magenta signal clusters recreate the supplied composition. Added transform/opacity-only title, label, orbit, node, leader, accent, and glitch motion with a complete reduced-motion fallback.
+  - Mistakes/corrections: Legacy `globals.css` startup selectors were more specific than the new cover classes, reducing the subtitle to 6 px and leaving the old centered button geometry active. Browser-computed style inspection exposed both conflicts; the final rules now explicitly outrank or reset them.
+  - Worked: Exact 1280×720 browser QA confirmed the final cover hierarchy, all four callouts, a visible live glitch frame, a 2× canvas, and a successful BEGIN-to-Lab transition. Lint, production build, and all ten tests pass.
+  - Didn't work: Styling only the new class name was insufficient where a legacy element selector such as `.startup-mission-copy p` had higher specificity.
+  - Next-time rule: Before visual tuning in this layered stylesheet, inspect computed styles for every key cover element and explicitly neutralize older startup geometry.
+
 - 2026-07-20 15:18 EDT — Vimeo motion pass rollback
   - Changed: Removed the complete Vimeo-inspired neon acquisition gate, scanline/slice animations, acid-green verification chip, supporting tests, and reduced-motion rules. Restored the approved pre-Vimeo Parker mission startup exactly while preserving all earlier probe sharpness, NASA model, typography, callouts, and Lab behavior.
   - Mistakes/corrections: The user asked to “revert and undo the Vimeo video changes,” confirming that translating the reference into a new opening gate changed the accepted startup too much.
@@ -327,6 +334,8 @@
 
 ## Mistakes & Corrections
 
+- [style] In the layered startup CSS, legacy `.startup-mission-copy p` and `.startup-begin-wrap` rules can override new cover styling; verify computed font size and geometry, then reset `top`/transforms or use a more specific selector.
+
 - [scope] A supplied motion reference does not authorize a new full-screen sequence by itself; preserve the accepted composition unless the user explicitly requests named effects.
 
 - [tooling] In zsh, never use reserved/read-only names such as `status` for task variables; use a descriptive task-specific name.
@@ -427,6 +436,8 @@
 - Translating the camera by the focused target’s frame-to-frame delta preserves the user’s viewing offset while simulation time advances.
 - A transparent back-facing scene sphere plus a primary-button movement threshold turns intentional empty-space clicks into deselection without reacting to camera drags.
 ## User Preferences
+
+- The preferred startup cover is the supplied Parker-probe composition: large ORBITAL/LAB identity on the left, real spacecraft on the right, four scientific callouts, cyan HUD framing, and intermittent magenta/cyan cyberpunk glitches—implemented on the existing loader rather than as a separate intro gate.
 
 - Do not retain the Vimeo-inspired acid-green acquisition gate, scanline transition, or verification chip; keep the previously approved Parker probe startup.
 

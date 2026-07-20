@@ -56,8 +56,8 @@ const PROBE_CALLOUTS = [
   {
     id: "tps",
     code: "TPS / 01",
-    title: "Thermal shield",
-    detail: "11.43 cm carbon-composite protection",
+    title: "Heat shield",
+    detail: "11.43 cm carbon-composite TPS",
   },
   {
     id: "array",
@@ -131,36 +131,36 @@ function StartupScreen({
         <>
           <StartupProbeVisual onReady={onProbeReady} />
           <div className="startup-grid-overlay" aria-hidden="true" />
+          <div className="startup-cover-frame" aria-hidden="true">
+            <span className="startup-cover-corner corner-tl" />
+            <span className="startup-cover-corner corner-tr" />
+            <span className="startup-cover-corner corner-bl" />
+            <span className="startup-cover-corner corner-br" />
+            <span className="startup-cover-orbit orbit-a" />
+            <span className="startup-cover-orbit orbit-b" />
+            <span className="startup-cover-ticks ticks-left" />
+            <span className="startup-cover-ticks ticks-bottom" />
+            <div className="startup-glitch-cluster glitch-top-right">
+              <i /><i /><i /><i />
+            </div>
+            <div className="startup-glitch-cluster glitch-bottom-left">
+              <i /><i /><i /><i />
+            </div>
+          </div>
           <div className="startup-signal-corruption" aria-hidden="true">
             <i /><i /><i /><i />
           </div>
 
-          <header className="startup-header">
-            <div className="startup-identity">
-              <span className="startup-identity-mark">
-                <Orbit size={23} strokeWidth={1.35} aria-hidden="true" />
-              </span>
-              <span>
-                <strong>ORBITAL/LAB</strong>
-                <small>Mission visualization system</small>
-              </span>
-            </div>
-            <div className="startup-session">
-              <span className="startup-live-dot" />
-              JPL ephemeris · Gaia DR3
-            </div>
-          </header>
-
           <section className="startup-mission-copy">
-            <span>MISSION ENVIRONMENT / 01</span>
-            <h1 className="startup-glitch-title" aria-label="Solar System Mission Lab">
-              <span data-text="SOLAR SYSTEM" aria-hidden="true">Solar System</span>
-              <span data-text="MISSION LAB" aria-hidden="true">Mission Lab</span>
+            <h1 className="startup-glitch-title" aria-label="Orbital Lab">
+              <span className="startup-title-orbital" data-text="ORBITAL" aria-hidden="true">Orbital</span>
+              <span className="startup-title-lab" data-text="/LAB" aria-hidden="true">/Lab</span>
             </h1>
-            <p>
-              Reconstructing a live, date-aware atlas from planetary surface
-              archives and orbital solutions.
-            </p>
+            <p className="startup-cover-subtitle">Solar System Mission Lab</p>
+            <div className="startup-dataset-plate" aria-hidden="true">
+              <span>JPL ephemeris · Gaia DR3</span>
+              <i />
+            </div>
           </section>
 
           <ul className="startup-probe-callouts" aria-label="Parker Solar Probe subsystems">
@@ -176,15 +176,6 @@ function StartupScreen({
               </li>
             ))}
           </ul>
-
-          <section className="startup-system-readout" aria-hidden="true">
-            <small>Readiness matrix</small>
-            <span>Parker spacecraft</span><b>{probeReady ? "Decoded" : "Streaming"}</b>
-            <span>Orbital ephemeris</span><b>{progress >= 22 ? "Synchronized" : "Pending"}</b>
-            <span>Surface archive</span><b>{progress >= 62 ? "Decoded" : "Pending"}</b>
-            <span>Gaia field</span><b>{progress >= 90 ? "Reconstructed" : "Pending"}</b>
-            <span>Navigation core</span><b>{ready ? "Ready" : "Calibrating"}</b>
-          </section>
 
           <section className="startup-progress-panel" role="status" aria-live="polite">
             <div className="startup-progress-readout">

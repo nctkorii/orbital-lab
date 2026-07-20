@@ -88,6 +88,8 @@ test("gates startup on the complete scene and begins with no selected object", a
   assert.match(lab, /PROBE_CALLOUTS/);
   assert.match(lab, /startup-signal-corruption/);
   assert.match(lab, /startup-glitch-title/);
+  assert.match(lab, /startup-cover-frame/);
+  assert.match(lab, /startup-dataset-plate/);
   assert.match(probe, /parker-solar-probe\.glb/);
   assert.match(probe, /function ParkerSolarProbe/);
   assert.match(probe, /useGLTF\(PARKER_MODEL_PATH, true, true\)/);
@@ -109,6 +111,8 @@ test("gates startup on the complete scene and begins with no selected object", a
   assert.match(styles, /\.startup-probe-render\s*\{/);
   assert.match(styles, /\.probe-callout-card\s*\{/);
   assert.match(styles, /@keyframes startup-title-glitch-a/);
+  assert.match(styles, /@keyframes startup-cover-glitch/);
+  assert.match(styles, /@keyframes startup-callout-line/);
   assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/);
   assert.match(styles, /\.startup-flight-hud\s*\{/);
   assert.match(layout, /Space_Grotesk/);
