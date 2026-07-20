@@ -79,6 +79,55 @@ const PROBE_CALLOUTS = [
   },
 ] as const;
 
+const STARTUP_SIGNAL_ROWS = [
+  "01001011 1100 / NAV",
+  "JPL:2459051.472",
+  "ΔV 03.418 KM·S⁻¹",
+  "FDS 071 / WISPR",
+  "RX 2118.4 MHz",
+  "GAIA DR3 / LOCK",
+  "CRC 8E7A 0041",
+  "PLASMA VECTOR 03",
+  "SUN–PROBE 0.061 AU",
+  "TPS THERMAL NOMINAL",
+  "EPHEMERIS SOLVED",
+  "CORRIDOR OL–01",
+] as const;
+
+function StartupSignalField({ position }: { position: "top" | "bottom" }) {
+  return (
+    <div
+      className={`startup-signal-field signal-field-${position}`}
+      aria-hidden="true"
+    >
+      {STARTUP_SIGNAL_ROWS.map((label, index) => (
+        <span key={`${position}-${label}`} className={`signal-row signal-row-${index + 1}`}>
+          <i /><i /><i />
+          <b>{label}</b>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function StartupHudDetails() {
+  return (
+    <div className="startup-hud-details" aria-hidden="true">
+      <span className="hud-ruler-horizontal" />
+      <span className="hud-ruler-vertical" />
+      <span className="hud-target-box"><i /></span>
+      <span className="hud-cross cross-a" />
+      <span className="hud-cross cross-b" />
+      <span className="hud-cross cross-c" />
+      <span className="hud-dot-matrix" />
+      <span className="hud-coordinate coordinate-a">RA 17H 41M 20S</span>
+      <span className="hud-coordinate coordinate-b">DEC +04° 13′</span>
+      <span className="hud-right-rail" />
+      <span className="hud-bottom-rail"><i /><i /><i /></span>
+    </div>
+  );
+}
+
 function StartupScreen({
   progress,
   phase,
@@ -140,12 +189,9 @@ function StartupScreen({
             <span className="startup-cover-orbit orbit-b" />
             <span className="startup-cover-ticks ticks-left" />
             <span className="startup-cover-ticks ticks-bottom" />
-            <div className="startup-glitch-cluster glitch-top-right">
-              <i /><i /><i /><i />
-            </div>
-            <div className="startup-glitch-cluster glitch-bottom-left">
-              <i /><i /><i /><i />
-            </div>
+            <StartupHudDetails />
+            <StartupSignalField position="top" />
+            <StartupSignalField position="bottom" />
           </div>
           <div className="startup-signal-corruption" aria-hidden="true">
             <i /><i /><i /><i />
@@ -157,10 +203,21 @@ function StartupScreen({
               <span className="startup-title-lab" data-text="/LAB" aria-hidden="true">/Lab</span>
             </h1>
             <p className="startup-cover-subtitle">Solar System Mission Lab</p>
-            <div className="startup-dataset-plate" aria-hidden="true">
-              <span>JPL ephemeris · Gaia DR3</span>
+            <button
+              className={`startup-ready-plate${ready ? " is-ready" : ""}`}
+              type="button"
+              onClick={onBegin}
+              disabled={!ready}
+              aria-label={
+                ready
+                  ? "Ready. Enter Orbital Lab"
+                  : `${stage}. ${roundedProgress} percent complete`
+              }
+            >
+              <span>Ready</span>
+              <small>{ready ? "Enter mission lab" : `${String(roundedProgress).padStart(3, "0")} / SYNCHRONIZING`}</small>
               <i />
-            </div>
+            </button>
           </section>
 
           <ul className="startup-probe-callouts" aria-label="Parker Solar Probe subsystems">
@@ -199,22 +256,6 @@ function StartupScreen({
               <span>000</span><span>025</span><span>050</span><span>075</span><span>100</span>
             </div>
           </section>
-
-          <div className={`startup-begin-wrap${ready ? " is-ready" : ""}`}>
-            <span className="startup-begin-bracket" aria-hidden="true" />
-            <Button
-              className="startup-begin"
-              variant="accent"
-              size="lg"
-              type="button"
-              onClick={onBegin}
-              disabled={!ready}
-              aria-label="Begin Orbital Lab launch sequence"
-            >
-              <span>Enter Mission Lab</span>
-              <small>Launch interactive workspace</small>
-            </Button>
-          </div>
 
           <footer className="startup-footer" aria-hidden="true">
             <span>OL–01 · PARKER SOLAR PROBE / NASA VTAD</span>

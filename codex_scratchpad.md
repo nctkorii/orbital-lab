@@ -1,5 +1,12 @@
 ## Session Log
 
+- 2026-07-20 18:49 EDT — Restored live Parker launch interface
+  - Changed: Reverted the unacceptable flattened-cover commit and rebuilt the approved fifth-image composition as independent live layers: the official NASA Parker GLB, native 2× WebGL canvas, pointer-driven 3D hover, restrained probe stutter, procedural dual thrusters, camera-anchored live star shader, 24 persistent magenta telemetry rows, detailed cyan rulers/targets/rails, four subsystem callouts, a sliced READY control, and the existing real loading/transit gate. Removed the gray pedestal and the separate BEGIN button.
+  - Mistakes/corrections: The previous iteration used the reference artwork as the visible menu instead of decomposing it into UI and 3D systems. The user correctly rejected that as a generic image replacement and required a live probe, steady telemetry, 3D mouse response, and real interface controls.
+  - Worked: Browser QA at 1280×720 proved there are zero startup images, one 2560×1440 WebGL canvas, four independent callouts, 24 live telemetry rows, no gray disk, no console warnings/errors, and a successful READY-to-black-hole transition. Lint, production build, and all ten tests pass.
+  - Didn't work: The first spherical point-cloud star pass was too sparse in the fixed camera frustum, and the first enlarged pass exposed square point primitives. A camera-anchored procedural shader produced a full, soft-edged starfield without a texture or extra network asset.
+  - Next-time rule: Translate a visual reference into an explicit layer inventory—3D subject, background, HUD, data, motion, and control—and verify that every interactive layer remains independently addressable before visual handoff.
+
 - 2026-07-20 16:02 EDT — Parker cyber-cover recreation
   - Changed: Rebuilt the existing startup screen around the user-approved cover concept without introducing a separate pre-sequence. The real NASA Parker model is now larger and right-weighted; ORBITAL/LAB is the primary left-side identity; four labeled subsystem leaders, cyan orbital instrumentation, corner/tick framing, bottom readiness scale, outlined dataset plate, and intermittent magenta signal clusters recreate the supplied composition. Added transform/opacity-only title, label, orbit, node, leader, accent, and glitch motion with a complete reduced-motion fallback.
   - Mistakes/corrections: Legacy `globals.css` startup selectors were more specific than the new cover classes, reducing the subtitle to 6 px and leaving the old centered button geometry active. Browser-computed style inspection exposed both conflicts; the final rules now explicitly outrank or reset them.
@@ -334,6 +341,8 @@
 
 ## Mistakes & Corrections
 
+- [scope] [style] Never replace an interactive startup/menu with a flattened reference image; decompose the reference into independent live 3D, HTML/CSS HUD, controls, and motion layers unless the user explicitly asks for a static image treatment.
+
 - [style] In the layered startup CSS, legacy `.startup-mission-copy p` and `.startup-begin-wrap` rules can override new cover styling; verify computed font size and geometry, then reset `top`/transforms or use a more specific selector.
 
 - [scope] A supplied motion reference does not authorize a new full-screen sequence by itself; preserve the accepted composition unless the user explicitly requests named effects.
@@ -436,6 +445,8 @@
 - Translating the camera by the focused target’s frame-to-frame delta preserves the user’s viewing offset while simulation time advances.
 - A transparent back-facing scene sphere plus a primary-button movement threshold turns intentional empty-space clicks into deselection without reacting to camera drags.
 ## User Preferences
+
+- The Parker startup must remain a live interface: independently rendered HUD marks and callouts, a sharp 3D probe with thruster motion, mouse-driven depth/parallax, persistent magenta/cyan telemetry, and a real READY control. The fifth image is a layout/detail guide, not a background replacement.
 
 - The preferred startup cover is the supplied Parker-probe composition: large ORBITAL/LAB identity on the left, real spacecraft on the right, four scientific callouts, cyan HUD framing, and intermittent magenta/cyan cyberpunk glitches—implemented on the existing loader rather than as a separate intro gate.
 
