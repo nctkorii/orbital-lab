@@ -131,6 +131,28 @@ function StartupScreen({
         <>
           <StartupProbeVisual onReady={onProbeReady} />
           <div className="startup-grid-overlay" aria-hidden="true" />
+          {!ready && (
+            <div className="startup-acquisition-gate" aria-hidden="true">
+              <div className="startup-acquisition-heading">
+                <span data-text="SYSTEM SCAN">System scan</span>
+                <strong>{String(roundedProgress).padStart(3, "0")}%</strong>
+              </div>
+              <div className="startup-acquisition-reticle">
+                <i /><i />
+              </div>
+              <div className="startup-acquisition-meta">
+                <span>[ OL 01–P ]</span>
+                <small>{"// VERIFYING SPACECRAFT + ORBITAL ARCHIVES"}</small>
+              </div>
+              <div className="startup-acquisition-source">
+                <small>AUTHENTICATED SCIENCE ASSETS</small>
+                <span>[ NASA / JPL / GAIA ]</span>
+              </div>
+              <div className="startup-acquisition-slices">
+                <i /><i /><i /><i /><i />
+              </div>
+            </div>
+          )}
           <div className="startup-signal-corruption" aria-hidden="true">
             <i /><i /><i /><i />
           </div>
@@ -161,6 +183,10 @@ function StartupScreen({
               Reconstructing a live, date-aware atlas from planetary surface
               archives and orbital solutions.
             </p>
+            <div className="startup-verified-chip" aria-hidden="true">
+              <b>OL</b>
+              <span>[ 12 345 ]<small>{"// verified trajectory"}</small></span>
+            </div>
           </section>
 
           <ul className="startup-probe-callouts" aria-label="Parker Solar Probe subsystems">

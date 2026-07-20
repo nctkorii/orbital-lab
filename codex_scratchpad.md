@@ -1,5 +1,12 @@
 ## Session Log
 
+- 2026-07-20 15:05 EDT — Block-2 motion-language startup pass
+  - Changed: Inspected the user-provided Vimeo “Block-2” sequence frame by frame and translated its neon diagnostic gate, oversized scan typography, sparse black-space composition, registration card, scanlines, and hard-cut signal slices into an original Orbital Lab startup beat. Kept all effects CSS-only and startup-scoped, preserved the sharp 2× Parker renderer, added a full reduced-motion bypass, and left the main simulation renderer untouched.
+  - Mistakes/corrections: The first lint run caught raw `//` text inside JSX children; converting those labels to string expressions fixed it. A shell health-check briefly used zsh's read-only `status` variable; it was immediately replaced with a task-specific variable.
+  - Worked: Frame sampling at 0.7–16.9 seconds exposed the reference's actual motion grammar; local browser QA then confirmed a crisp acid-green acquisition gate, a readable dark mission-ready layout, a full 100% readiness state, and no blur or persistent scene effect. Lint, production build, and all ten tests pass.
+  - Didn't work: Static screenshots alone would not have revealed the reference's sequence timing or its transition from diagnostic color field to sparse subject layout.
+  - Next-time rule: For motion references, sample the full timeline before styling, then translate rhythm and hierarchy rather than copying the source's literal content.
+
 - 2026-07-20 14:21 EDT — Retina cyber-mission startup refinement
   - Changed: Raised the isolated startup renderer from 1.25× to native 2× Retina density, restored the official Parker model's diffuse map to 2048 px while keeping the GLB at 559 KB, raised anisotropic filtering, and replaced continuous spin with a restrained survey drift. Added NASA-supported probe subsystem callouts, angular mission panels, rare cyan/magenta signal-corruption bursts, RGB title slices, technical button/table treatments, and a Space Grotesk + Oxanium typography system across startup and Lab. Refreshed the social card to match the completed cyber-mission design.
   - Mistakes/corrections: The first font-token pass placed `next/font` variable classes on `<body>` while `:root` aliases referenced them, producing an empty computed token and Times fallback; moving the generated classes to `<html>` fixed it. The first generated social card invented subsystem claims, so it was rejected and regenerated with only NASA-supported labels.
@@ -313,6 +320,8 @@
 
 ## Mistakes & Corrections
 
+- [tooling] In zsh, never use reserved/read-only names such as `status` for task variables; use a descriptive task-specific name.
+
 - [style] [tooling] When `:root` typography tokens reference `next/font` variables, apply the generated variable classes to `<html>`; body-scoped variables cannot resolve root-scoped aliases and silently fall back to Times.
 
 - [style] [tests] Do not accept a model's default or axis-aligned presentation; inspect real spacecraft from several angles and choose a three-quarter view that reveals defining subsystems without colliding with HUD copy.
@@ -409,6 +418,8 @@
 - Translating the camera by the focused target’s frame-to-frame delta preserves the user’s viewing offset while simulation time advances.
 - A transparent back-facing scene sphere plus a primary-button movement threshold turns intentional empty-space clicks into deselection without reacting to camera drags.
 ## User Preferences
+
+- When a motion-design video is supplied, use its timing, contrast, signal behavior, and information hierarchy as inspiration while keeping Orbital Lab's content and visual execution original.
 
 - The main menu should strongly emphasize a crisp cyberpunk mission-system aesthetic: tight uppercase grotesk typography, angular technical controls, RGB signal corruption, brief glitch/flicker events, and labeled spacecraft subsystem bubbles—while avoiding persistent blur or unreadable motion.
 
