@@ -74,7 +74,7 @@ function ParkerSolarProbe({ onReady }: { onReady: () => void }) {
   const reducedMotion = useReducedMotion();
   const { scene } = useGLTF(PARKER_MODEL_PATH, true, true);
   const maxAnisotropy = useThree((state) =>
-    Math.min(4, state.gl.capabilities.getMaxAnisotropy()),
+    Math.min(8, state.gl.capabilities.getMaxAnisotropy()),
   );
   const model = useMemo(() => scene.clone(true), [scene]);
 
@@ -110,9 +110,9 @@ function ParkerSolarProbe({ onReady }: { onReady: () => void }) {
     }
     if (!ref.current || reducedMotion) return;
     const time = clock.getElapsedTime();
-    ref.current.rotation.y = time * 0.028 - 0.28;
-    ref.current.rotation.z = Math.sin(time * 0.31) * 0.022 - 0.04;
-    ref.current.position.y = 0.24 + Math.sin(time * 0.46) * 0.045;
+    ref.current.rotation.y = -0.28 + Math.sin(time * 0.17) * 0.045;
+    ref.current.rotation.z = Math.sin(time * 0.23) * 0.012 - 0.04;
+    ref.current.position.y = 0.24 + Math.sin(time * 0.32) * 0.028;
   });
 
   return (
@@ -233,7 +233,7 @@ export function StartupProbeVisual({ onReady }: { onReady: () => void }) {
   return (
     <div className="startup-probe-render" aria-hidden="true">
       <Canvas
-        dpr={[1, 1.25]}
+        dpr={[1, 2]}
         camera={{ position: [6.8, 3.8, 9.4], fov: 32, near: 0.05, far: 80 }}
         gl={{
           antialias: true,

@@ -52,6 +52,33 @@ const REDUCED_MOTION_TRANSIT_MS = 900;
 
 type StartupPhase = "loading" | "ready" | "launching" | "exiting";
 
+const PROBE_CALLOUTS = [
+  {
+    id: "tps",
+    code: "TPS / 01",
+    title: "Thermal shield",
+    detail: "11.43 cm carbon-composite protection",
+  },
+  {
+    id: "array",
+    code: "PWR / 02",
+    title: "Solar array",
+    detail: "Retractable, liquid-cooled power wing",
+  },
+  {
+    id: "fields",
+    code: "MAG / 03",
+    title: "FIELDS boom",
+    detail: "Magnetometers + electric-field antenna",
+  },
+  {
+    id: "bus",
+    code: "SCI / 04",
+    title: "Science bus",
+    detail: "WISPR · SWEAP · IS⊙IS instrument suites",
+  },
+] as const;
+
 function StartupScreen({
   progress,
   phase,
@@ -104,6 +131,9 @@ function StartupScreen({
         <>
           <StartupProbeVisual onReady={onProbeReady} />
           <div className="startup-grid-overlay" aria-hidden="true" />
+          <div className="startup-signal-corruption" aria-hidden="true">
+            <i /><i /><i /><i />
+          </div>
 
           <header className="startup-header">
             <div className="startup-identity">
@@ -123,12 +153,29 @@ function StartupScreen({
 
           <section className="startup-mission-copy">
             <span>MISSION ENVIRONMENT / 01</span>
-            <h1>Solar System<br />Mission Lab</h1>
+            <h1 className="startup-glitch-title" aria-label="Solar System Mission Lab">
+              <span data-text="SOLAR SYSTEM" aria-hidden="true">Solar System</span>
+              <span data-text="MISSION LAB" aria-hidden="true">Mission Lab</span>
+            </h1>
             <p>
               Reconstructing a live, date-aware atlas from planetary surface
               archives and orbital solutions.
             </p>
           </section>
+
+          <ul className="startup-probe-callouts" aria-label="Parker Solar Probe subsystems">
+            {PROBE_CALLOUTS.map((callout) => (
+              <li key={callout.id} className={`probe-callout probe-callout-${callout.id}`}>
+                <span className="probe-callout-node" aria-hidden="true" />
+                <span className="probe-callout-leader" aria-hidden="true" />
+                <span className="probe-callout-card">
+                  <small>{callout.code}</small>
+                  <strong>{callout.title}</strong>
+                  <span>{callout.detail}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
 
           <section className="startup-system-readout" aria-hidden="true">
             <small>Readiness matrix</small>

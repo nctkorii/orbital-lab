@@ -1,5 +1,12 @@
 ## Session Log
 
+- 2026-07-20 14:21 EDT — Retina cyber-mission startup refinement
+  - Changed: Raised the isolated startup renderer from 1.25× to native 2× Retina density, restored the official Parker model's diffuse map to 2048 px while keeping the GLB at 559 KB, raised anisotropic filtering, and replaced continuous spin with a restrained survey drift. Added NASA-supported probe subsystem callouts, angular mission panels, rare cyan/magenta signal-corruption bursts, RGB title slices, technical button/table treatments, and a Space Grotesk + Oxanium typography system across startup and Lab. Refreshed the social card to match the completed cyber-mission design.
+  - Mistakes/corrections: The first font-token pass placed `next/font` variable classes on `<body>` while `:root` aliases referenced them, producing an empty computed token and Times fallback; moving the generated classes to `<html>` fixed it. The first generated social card invented subsystem claims, so it was rejected and regenerated with only NASA-supported labels.
+  - Worked: Live browser inspection proved the original 1.25× canvas on a 2× display, and the final canvas is 2560×1440 for a 1280×720 CSS viewport with no CSS filter. The startup shows 2 clear callouts at laptop width and 4 detailed callouts on wider screens, all signal motion disables under reduced motion, the startup renderer tears down after entry, computed fonts are correct in both screens, and lint/build/all 10 tests pass.
+  - Didn't work: Root-scoped aliases cannot resolve body-scoped generated variables, and generated technical artwork cannot be trusted without a claim-by-claim review.
+  - Next-time rule: Verify backing-buffer density and computed font tokens in the browser before styling around perceived sharpness, and audit every generated scientific label against primary sources before shipping.
+
 - 2026-07-20 12:40 EDT — NASA Parker Solar Probe startup asset
   - Changed: Replaced the hand-built low-poly startup satellite with NASA VTAD's official Parker Solar Probe GLB, preserved all 39,245 triangles, deduplicated and WebP-compressed its embedded maps, and Meshopt-compressed the local derivative from 6.29 MB to about 475 KB. Added anisotropy limits, restrained studio lighting, a reduced-motion-safe slow survey turn, model-specific loading fallback, NASA credit/provenance, and a real model-render readiness gate.
   - Mistakes/corrections: The first inspection angle stretched the magnetometer boom vertically and the second faced the white heat shield directly into the camera; wide and standard desktop browser QA caught both before handoff. The accepted three-quarter angle exposes the shield, truss, foil, instruments, arrays, and boom without covering the title or entry control.
@@ -306,6 +313,8 @@
 
 ## Mistakes & Corrections
 
+- [style] [tooling] When `:root` typography tokens reference `next/font` variables, apply the generated variable classes to `<html>`; body-scoped variables cannot resolve root-scoped aliases and silently fall back to Times.
+
 - [style] [tests] Do not accept a model's default or axis-aligned presentation; inspect real spacecraft from several angles and choose a three-quarter view that reveals defining subsystems without colliding with HUD copy.
 - [style] [scope] When the user grants layout freedom and supplies a futuristic HUD reference, do not preserve the old three-column dashboard silhouette; make the 3D scene the workspace and float task-specific instruments above it.
 - [assumption] A fixed world-space camera offset can align an inner planet with the Sun and expose its night side; derive focus framing from Sun-relative radial and tangent vectors.
@@ -361,6 +370,8 @@
 
 ## What Worked / What Didn’t
 
+- A 2× startup-only canvas plus a 2048 px WebP diffuse map removes Retina softness without increasing the persistent Lab renderer's cost; rare transform/opacity signal bursts provide cyberpunk character without a full-screen post-processing pass.
+
 - NASA's 39,245-triangle Parker Solar Probe model remains visually detailed after duplicate removal, WebP texture conversion, and Meshopt geometry compression; a 475 KB local GLB is a better startup asset than either the 6.29 MB source or a primitive approximation.
 - A full-canvas scene with floating catalog, timeline, layer, and tabbed telemetry instruments reads as a mission lab rather than a generic dashboard while keeping all existing interactions discoverable.
 - Focus-dependent sphere detail and JPL-derived spheroid flattening improve close views without raising overview geometry cost; sun-aware rim shading adds depth without a post-processing pass.
@@ -398,6 +409,8 @@
 - Translating the camera by the focused target’s frame-to-frame delta preserves the user’s viewing offset while simulation time advances.
 - A transparent back-facing scene sphere plus a primary-button movement threshold turns intentional empty-space clicks into deselection without reacting to camera drags.
 ## User Preferences
+
+- The main menu should strongly emphasize a crisp cyberpunk mission-system aesthetic: tight uppercase grotesk typography, angular technical controls, RGB signal corruption, brief glitch/flicker events, and labeled spacecraft subsystem bubbles—while avoiding persistent blur or unreadable motion.
 
 - Loading-screen spacecraft should use detailed, credible NASA/open-source 3D models rather than primitive stand-ins, while remaining optimized and visually composed as part of the mission HUD.
 - Prefer a dark, full-canvas futuristic mission-control interface based on the clean NASA-style reference; major redesigns may rearrange the workspace freely and must change silhouette, hierarchy, information flow, typography, spacing, and control presentation—not only colors or component primitives.
@@ -441,6 +454,8 @@
 - Selection markers should look like HUD interface chrome and must not resemble a planet’s physical features.
 
 ## Repo-Specific Conventions
+
+- Keep the startup Parker renderer at native 2× DPR with no CSS blur/filter, cap its diffuse map at 2048 px, and tear that renderer down before the main Lab is interactive; use Space Grotesk for display/body and Oxanium for technical data labels.
 
 - Store the optimized Parker startup asset at `public/models/parker-solar-probe/parker-solar-probe.glb`; preserve geometry, cap diffuse maps at 1024 px, use WebP/Meshopt, credit NASA VTAD, and require its first rendered frame before the startup becomes ready.
 - Derive major-planet polar display scale from the stored JPL equatorial radius and mean radius; keep this shape correction independent from the disclosed visibility-enhanced overview radius.

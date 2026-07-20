@@ -207,9 +207,10 @@ instrument, antenna, solar-array, heat-shield, and magnetometer-boom geometry.
 
 `models/parker-solar-probe/parker-solar-probe.glb` is a browser derivative of
 that file. Duplicate embedded textures are removed, color and normal maps are
-encoded as WebP with the diffuse map capped at 1024 px, and vertex data uses
-Meshopt compression and quantization. Geometry is not simplified. The result is
-approximately 475 KB on disk while retaining the source model's 39,245
+encoded as WebP with the diffuse map preserved at 2048 px for Retina startup
+rendering, and vertex data uses Meshopt compression and quantization. Geometry
+is not simplified. The result is approximately 559 KB on disk while retaining
+the source model's 39,245
 triangles. It is loaded only for the startup experience and its WebGL renderer
 is removed before the main Solar System renderer becomes interactive.
 

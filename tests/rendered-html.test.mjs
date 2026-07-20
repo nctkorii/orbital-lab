@@ -38,7 +38,7 @@ test("server-renders the Orbital Lab workspace", async () => {
 });
 
 test("gates startup on the complete scene and begins with no selected object", async () => {
-  const [lab, transit, probe, scene, visuals, context, styles] = await Promise.all([
+  const [lab, transit, probe, scene, visuals, context, styles, layout] = await Promise.all([
     readFile(
       new URL("../components/solar-system/SolarSystemLab.tsx", import.meta.url),
       "utf8",
@@ -67,6 +67,7 @@ test("gates startup on the complete scene and begins with no selected object", a
       readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
       readFile(new URL("../app/observatory.css", import.meta.url), "utf8"),
     ]).then((parts) => parts.join("\n")),
+    readFile(new URL("../app/layout.tsx", import.meta.url), "utf8"),
   ]);
 
   assert.match(context, /useState<CelestialObjectId \| null>\(null\)/);
@@ -84,11 +85,16 @@ test("gates startup on the complete scene and begins with no selected object", a
   assert.match(lab, /if \(!sceneReady \|\| !probeReady\) return/);
   assert.match(lab, /onProbeReady=\{handleProbeReady\}/);
   assert.match(lab, /PARKER SOLAR PROBE \/ NASA VTAD/);
+  assert.match(lab, /PROBE_CALLOUTS/);
+  assert.match(lab, /startup-signal-corruption/);
+  assert.match(lab, /startup-glitch-title/);
   assert.match(probe, /parker-solar-probe\.glb/);
   assert.match(probe, /function ParkerSolarProbe/);
   assert.match(probe, /useGLTF\(PARKER_MODEL_PATH, true, true\)/);
   assert.match(probe, /useGLTF\.preload\(PARKER_MODEL_PATH, true, true\)/);
   assert.match(probe, /reportedReady\.current = true/);
+  assert.match(probe, /dpr=\{\[1, 2\]\}/);
+  assert.match(probe, /Math\.min\(8, state\.gl\.capabilities\.getMaxAnisotropy\(\)\)/);
   assert.match(scene, /SCENE_TEXTURE_PATHS/);
   assert.match(scene, /useTexture\.preload\(path\)/);
   assert.match(scene, /function TextureAssetsReady/);
@@ -101,7 +107,13 @@ test("gates startup on the complete scene and begins with no selected object", a
   assert.match(styles, /--startup-progress/);
   assert.match(styles, /@keyframes startup-scan/);
   assert.match(styles, /\.startup-probe-render\s*\{/);
+  assert.match(styles, /\.probe-callout-card\s*\{/);
+  assert.match(styles, /@keyframes startup-title-glitch-a/);
+  assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/);
   assert.match(styles, /\.startup-flight-hud\s*\{/);
+  assert.match(layout, /Space_Grotesk/);
+  assert.match(layout, /Oxanium/);
+  assert.match(layout, /className=\{`\$\{spaceGrotesk\.variable\} \$\{oxanium\.variable\}`\}/);
   assert.match(transit, /function TransitPlane/);
   assert.match(transit, /uProgress/);
   assert.match(transit, /float photonRing/);

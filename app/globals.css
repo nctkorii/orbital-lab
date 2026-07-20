@@ -10,8 +10,8 @@
   --cyan: #68dddb;
   --cyan-soft: rgba(104, 221, 219, 0.12);
   --amber: #ffb64d;
-  --font-ui: var(--font-geist-sans), Arial, Helvetica, sans-serif;
-  --font-data: var(--font-geist-mono), "SFMono-Regular", Consolas, monospace;
+  --font-ui: var(--font-space-grotesk), "Helvetica Neue", Arial, sans-serif;
+  --font-data: var(--font-oxanium), "SFMono-Regular", Consolas, monospace;
 }
 
 * {
