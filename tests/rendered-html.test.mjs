@@ -30,8 +30,8 @@ test("server-renders the Orbital Lab workspace", async () => {
 
   const html = await response.text();
   assert.match(html, /<title>Orbital Lab — Interactive Solar System<\/title>/i);
-  assert.match(html, /ORBITAL/);
-  assert.match(html, /Solar system workspace/);
+  assert.match(html, /Orbital/);
+  assert.match(html, /Interactive solar atlas/);
   assert.match(html, /NASA\/JPL model/);
   assert.match(html, /Simulation date/);
   assert.doesNotMatch(html, /codex-preview|Your site is taking shape/i);

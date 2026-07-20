@@ -315,9 +315,9 @@ function SolarSystemWorkspace() {
             <span className="brand-mark">
               <Orbit size={20} aria-hidden="true" />
             </span>
-            <span>
-              ORBITAL<span>/LAB</span>
-              <small>Solar system workspace</small>
+            <span className="brand-copy">
+              Orbital <span>Lab</span>
+              <small>Interactive solar atlas</small>
             </span>
           </a>
 
@@ -366,10 +366,10 @@ function SolarSystemWorkspace() {
               <TooltipTrigger asChild>
                 <Button asChild variant="ghost" size="icon-sm" className="header-icon desktop-only">
                   <a
-                    href="https://github.com/"
+                    href="https://github.com/nctkorii/orbital-lab"
                     target="_blank"
                     rel="noreferrer"
-                    aria-label="Project repository placeholder"
+                    aria-label="Open the Orbital Lab project repository"
                   >
                     <Github size={17} />
                   </a>

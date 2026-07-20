@@ -1,5 +1,19 @@
 ## Session Log
 
+- 2026-07-20 08:43 EDT — Major makeover correction
+  - Changed: Replaced the conservative dark restyle with an unmistakably different lunar-instrument workspace: a light off-white application shell, floating rounded panels, black central universe viewport, wider modern catalog/inspector surfaces, Geist typography, teal instrument controls, and orange solar accents. Also corrected form metadata, the repository link, and a duplicate GLSL position declaration in the launch transition.
+  - Mistakes/corrections: The first shadcn pass changed tokens, radii, and primitives but preserved too much of the prior visual language; the user explicitly said the result showed “no major changes.” During the corrective pass, the new font token initially resolved empty and fell back to Times; computed-style QA caught it and the tokens now resolve directly to Geist.
+  - Worked: Exact-size 2826×1464 browser QA confirmed a 300/2066/420 catalog-scene-inspector composition, the inspector stays in bounds, the launch transition completes, browser logs are clean, and lint/build/all ten tests pass.
+  - Didn't work: A component-library migration and subtle polish do not constitute a visual makeover when the information density, silhouette, panel treatment, and hierarchy remain recognizably unchanged. Relying on an inherited custom font token without checking its computed value also produced an unacceptable fallback.
+  - Next-time rule: Before calling a major redesign complete, compare its first-glance silhouette at the user's exact viewport and verify computed fonts, responsive panel dimensions, and browser logs—not only source tokens and component primitives.
+
+- 2026-07-20 08:40 EDT — Local development host
+  - Changed: Started the Vinext development server for the current UI makeover on `http://localhost:3001/`; port 3000 was already occupied by another process.
+  - Mistakes/corrections: None.
+  - Worked: Confirmed the local route returns HTTP 200.
+  - Didn't work: The pre-existing process on port 3000 did not answer the short HTTP health check, so a new server correctly selected the next free port.
+  - Next-time rule: When the default development port is occupied, hand off the verified alternate Vinext URL rather than interrupting an unknown existing process.
+
 - 2026-07-20 02:42 EDT — shadcn observatory interface makeover
   - Changed: Integrated a protected shadcn/ui foundation (CVA buttons, badges, cards, Radix tooltips, separators, and scroll areas), rebuilt the full interface skin as a quieter modern observatory system, and preserved the header/browser/scene/inspector/timeline geometry plus every simulation and data contract.
   - Mistakes/corrections: No user correction was needed. Repository-wide `tsc --noEmit` still reports only the pre-existing missing Cloudflare Worker ambient types, so verification used the clean ESLint run, Vinext production build, and ten source/runtime tests.
@@ -278,6 +292,8 @@
 
 ## Mistakes & Corrections
 
+- [style] A major UI makeover cannot stop at colors, border radii, and component primitives; it must be unmistakably different in silhouette, hierarchy, density, and surface composition at first glance.
+
 - [tooling] In this Vinext project, do not run a UI initializer that can overwrite `app/globals.css` or reintroduce a Tailwind package import; integrate shadcn primitives manually and verify the production build.
 
 - [tooling] When a supplied motion reference cannot be decoded, do not claim frame-exact reproduction; implement the explicit visual/interaction contract and identify the visual-comparison limitation.
@@ -360,7 +376,7 @@
 - A transparent back-facing scene sphere plus a primary-button movement threshold turns intentional empty-space clicks into deselection without reacting to camera drags.
 ## User Preferences
 
-- Prefer a restrained, award-quality observatory interface over dense “AI-generated” sci-fi chrome; keep the established UI positions while improving typography, hierarchy, spacing, and component consistency.
+- Prefer an unmistakably new, award-quality observatory interface over dense “AI-generated” sci-fi chrome; keep established feature positions, but make a requested major redesign visibly different at first glance through silhouette, surface hierarchy, typography, spacing, and control presentation.
 - Use shadcn/ui for interface makeovers, but preserve the database, scientific renderer, existing feature behavior, and performance budget.
 
 - The user is interested in extending Codex with reputable third-party skills and wants both a plain-language explanation and installation handled directly.

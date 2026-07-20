@@ -90,8 +90,8 @@ export function ObjectBrowser() {
       <div className="object-browser-content">
       <div className="panel-heading">
         <div>
-          <span className="eyebrow">Object browser</span>
-          <h2>Solar system</h2>
+          <span className="eyebrow">Object catalog</span>
+          <h2>Solar System</h2>
         </div>
         <Badge variant="muted" className="count-badge">17 objects</Badge>
       </div>
@@ -100,9 +100,11 @@ export function ObjectBrowser() {
         <Search size={15} aria-hidden="true" />
         <span className="sr-only">Search solar system objects</span>
         <input
+          name="object-search"
+          autoComplete="off"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search objects"
+          placeholder="Search objects…"
         />
         <kbd>/</kbd>
       </label>
@@ -960,6 +962,7 @@ export function TimelineControls() {
           <span>
             Simulation date
             <input
+              name="simulation-date"
               type="date"
               min="1800-01-01"
               max="2050-12-31"
@@ -975,6 +978,7 @@ export function TimelineControls() {
         <label className="speed-control">
           Rate
           <select
+            name="simulation-rate"
             value={simulationRate}
             onChange={(event) =>
               setSimulationRate(event.target.value as SimulationRateId)
