@@ -38,7 +38,7 @@ test("server-renders the Orbital Lab workspace", async () => {
 });
 
 test("gates startup on the complete scene and begins with no selected object", async () => {
-  const [lab, transit, probe, scene, visuals, context, styles, layout] = await Promise.all([
+  const [lab, transit, probe, menuPreloader, scene, visuals, context, styles, layout] = await Promise.all([
     readFile(
       new URL("../components/solar-system/SolarSystemLab.tsx", import.meta.url),
       "utf8",
@@ -49,6 +49,10 @@ test("gates startup on the complete scene and begins with no selected object", a
     ),
     readFile(
       new URL("../components/solar-system/StartupProbeVisual.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../components/solar-system/MainMenuPreloader.tsx", import.meta.url),
       "utf8",
     ),
     readFile(
@@ -95,8 +99,14 @@ test("gates startup on the complete scene and begins with no selected object", a
   assert.match(lab, /parallaxPointerRef\.current\.active/);
   assert.match(lab, /onPointerMove/);
   assert.match(lab, /requestAnimationFrame\(updateParallax\)/);
+  assert.match(lab, /const unsettled/);
+  assert.match(lab, /parallaxWakeRef/);
+  assert.match(lab, /is-pointer-moving/);
   assert.match(lab, /--startup-scene-transform/);
   assert.match(lab, /--startup-near-transform/);
+  assert.match(lab, /--probe-near-x/);
+  assert.match(lab, /menuPreloaderVisible/);
+  assert.match(lab, /ready=\{probeReady && menuFontsReady\}/);
   assert.doesNotMatch(lab, /startup-begin/);
   assert.doesNotMatch(lab, /og-cyber\.png/);
   assert.match(probe, /parker-probe-rig\.png/);
@@ -108,8 +118,20 @@ test("gates startup on the complete scene and begins with no selected object", a
   assert.doesNotMatch(probe, /function ProbeThrusters/);
   assert.match(probe, /startup-probe-attitude-jet--port/);
   assert.match(probe, /startup-probe-attitude-jet--starboard/);
+  assert.match(probe, /startup-probe-relight/);
+  assert.match(probe, /startup-probe-signal-noise/);
+  assert.match(probe, /image\s*\.decode\(\)/);
+  assert.match(probe, /function BackdropFrameReady/);
+  assert.match(probe, /renderedFrames\.current < 2/);
+  assert.doesNotMatch(probe, /startup-probe-plate-image--glitch/);
   assert.match(probe, /reportedReady\.current = true/);
   assert.match(probe, /dpr=\{\[1, 1\.5\]\}/);
+  assert.match(menuPreloader, /PRELOADER_MINIMUM_MS = 1_350/);
+  assert.match(menuPreloader, /readyAtRef/);
+  assert.match(menuPreloader, /--preloader-progress/);
+  assert.match(menuPreloader, /requestAnimationFrame\(update\)/);
+  assert.match(menuPreloader, /menu-preloader-assembly/);
+  assert.match(menuPreloader, /is-exiting/);
   assert.match(scene, /SCENE_TEXTURE_PATHS/);
   assert.match(scene, /useTexture\.preload\(path\)/);
   assert.match(scene, /function TextureAssetsReady/);
@@ -126,10 +148,14 @@ test("gates startup on the complete scene and begins with no selected object", a
   assert.match(styles, /--startup-far-transform/);
   assert.match(styles, /--startup-mid-transform/);
   assert.match(styles, /--startup-near-transform/);
+  assert.match(styles, /\.menu-preloader\s*\{/);
+  assert.match(styles, /@keyframes menu-preloader-board-acquire/);
+  assert.match(styles, /@keyframes menu-preloader-scan/);
   assert.match(styles, /\.startup-probe-plate\s*\{/);
   assert.match(styles, /@keyframes startup-probe-plate-drift/);
   assert.match(styles, /@keyframes startup-probe-attitude-pulse/);
-  assert.match(styles, /@keyframes startup-probe-plate-glitch-cyan/);
+  assert.match(styles, /@keyframes startup-probe-signal-pass/);
+  assert.match(styles, /\.startup-parallax-scene\.is-pointer-moving/);
   assert.match(styles, /\.probe-callout-card\s*\{/);
   assert.match(styles, /\.startup-signal-field\s*\{/);
   assert.match(styles, /\.startup-hud-details\s*\{/);
@@ -142,6 +168,9 @@ test("gates startup on the complete scene and begins with no selected object", a
   assert.match(styles, /\.startup-flight-hud\s*\{/);
   assert.match(layout, /Space_Grotesk/);
   assert.match(layout, /Oxanium/);
+  assert.match(layout, /rel="preload"/);
+  assert.match(layout, /parker-probe-rig\.png/);
+  assert.match(layout, /fetchPriority="high"/);
   assert.match(layout, /className=\{`\$\{spaceGrotesk\.variable\} \$\{oxanium\.variable\}`\}/);
   assert.match(transit, /function TransitPlane/);
   assert.match(transit, /uProgress/);

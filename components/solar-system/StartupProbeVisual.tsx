@@ -9,6 +9,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type SyntheticEvent,
 } from "react";
 import {
   AdditiveBlending,
@@ -257,7 +258,22 @@ function OrbitalGuides() {
   );
 }
 
-function ProbeBackdrop() {
+function BackdropFrameReady({ onReady }: { onReady: () => void }) {
+  const renderedFrames = useRef(0);
+  const reportedReady = useRef(false);
+
+  useFrame(() => {
+    if (reportedReady.current) return;
+    renderedFrames.current += 1;
+    if (renderedFrames.current < 2) return;
+    reportedReady.current = true;
+    onReady();
+  });
+
+  return null;
+}
+
+function ProbeBackdrop({ onReady }: { onReady: () => void }) {
   return (
     <>
       <color attach="background" args={[new Color("#03070d")]} />
@@ -267,6 +283,7 @@ function ProbeBackdrop() {
         <ProbeStars count={180} seed={913} size={4.8} opacity={0.94} />
       </group>
       <OrbitalGuides />
+      <BackdropFrameReady onReady={onReady} />
     </>
   );
 }
@@ -278,7 +295,7 @@ function ProbePlateImage({
   priority = false,
 }: {
   className?: string;
-  onLoad?: () => void;
+  onLoad?: (event: SyntheticEvent<HTMLImageElement>) => void;
   onError?: () => void;
   priority?: boolean;
 }) {
@@ -311,13 +328,24 @@ function ParkerProbePlate({
     onReady();
   }, [onReady]);
 
+  const handleBaseLoad = useCallback(
+    (event: SyntheticEvent<HTMLImageElement>) => {
+      const image = event.currentTarget;
+      void image
+        .decode()
+        .catch(() => undefined)
+        .then(reportReady);
+    },
+    [reportReady],
+  );
+
   return (
     <div className="startup-probe-plate">
       <div className="startup-probe-plate-hover">
         <div className="startup-probe-plate-drift">
           <ProbePlateImage
             className="startup-probe-plate-image--base"
-            onLoad={reportReady}
+            onLoad={handleBaseLoad}
             onError={reportReady}
             priority
           />
@@ -338,11 +366,14 @@ function ParkerProbePlate({
             <ProbePlateImage />
           </span>
 
+          <span className="startup-probe-relight" />
+
           <span className="startup-probe-attitude-jet startup-probe-attitude-jet--port" />
           <span className="startup-probe-attitude-jet startup-probe-attitude-jet--starboard" />
 
-          <ProbePlateImage className="startup-probe-plate-image--glitch startup-probe-plate-image--glitch-cyan" />
-          <ProbePlateImage className="startup-probe-plate-image--glitch startup-probe-plate-image--glitch-magenta" />
+          <span className="startup-probe-signal-noise">
+            <i /><i /><i />
+          </span>
         </div>
       </div>
     </div>
@@ -350,6 +381,31 @@ function ParkerProbePlate({
 }
 
 export function StartupProbeVisual({ onReady }: { onReady: () => void }) {
+  const readiness = useRef({ plate: false, backdrop: false, reported: false });
+
+  const reportReadyPart = useCallback(
+    (part: "plate" | "backdrop") => {
+      readiness.current[part] = true;
+      if (
+        readiness.current.plate &&
+        readiness.current.backdrop &&
+        !readiness.current.reported
+      ) {
+        readiness.current.reported = true;
+        onReady();
+      }
+    },
+    [onReady],
+  );
+
+  const handlePlateReady = useCallback(() => {
+    reportReadyPart("plate");
+  }, [reportReadyPart]);
+
+  const handleBackdropReady = useCallback(() => {
+    reportReadyPart("backdrop");
+  }, [reportReadyPart]);
+
   return (
     <div
       className="startup-probe-render"
@@ -365,9 +421,9 @@ export function StartupProbeVisual({ onReady }: { onReady: () => void }) {
           powerPreference: "high-performance",
         }}
       >
-        <ProbeBackdrop />
+        <ProbeBackdrop onReady={handleBackdropReady} />
       </Canvas>
-      <ParkerProbePlate onReady={onReady} />
+      <ParkerProbePlate onReady={handlePlateReady} />
     </div>
   );
 }

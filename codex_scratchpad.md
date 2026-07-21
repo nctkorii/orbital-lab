@@ -1,5 +1,12 @@
 ## Session Log
 
+- 2026-07-20 21:02 EDT — Main-menu acquisition preloader and stable probe depth
+  - Changed: Added a separate image-free cyberpunk acquisition gate inspired by the supplied Arago timing: a dark orbital hardware core, staged diagnostics, true readiness counter, progress rail, signal accents, and split-shutter reveal. The gate now waits for the preloaded Parker PNG to decode, two live backdrop frames, and font readiness before exposing the menu. Replaced two displaced photographic glitch copies with lightweight masked signal bars, added cursor-reactive hardware relighting and three depth tiers, and made the shared pointer loop event-driven so it sleeps after settling.
+  - Mistakes/corrections: The previous menu exposed its HUD before the Parker bitmap had loaded, and its duplicate cyan/magenta probe plates could shear across pointer movement. The user clarified that menu preload, pointer depth, and glitch motion must be independent systems.
+  - Worked: Cold-load browser capture shows the CSS-only gate before any probe image exists, the final menu releases only with a decoded 921px plate and rendered backdrop, Enter cannot bypass the gate, aggressive cursor motion keeps the base probe at full opacity, signal slices pause while the pointer is moving, all depth planes diverge correctly, and viewport overflow remains zero. Lint, production build, all ten tests, and diff checks pass.
+  - Didn't work: A first keyboard-gate check happened after the prior preload had already completed; reloading and sending Enter within 90ms verified the real locked state.
+  - Next-time rule: Never expose a photographic hero interface until the hero asset is decoded and its live backdrop has painted; keep pointer transforms, signal corruption, and readiness gating independently controlled.
+
 - 2026-07-20 20:15 EDT — Full startup-menu pointer depth
   - Changed: Moved pointer capture from the Parker plate to the complete startup cover and added one parent requestAnimationFrame controller that drives shallow scene tilt plus far, mid, and near HUD planes through inherited CSS variables. Preserved a stronger nested probe response, the centered composition, every control, all copy, and the launch transition.
   - Mistakes/corrections: No implementation mistake remained in the final pass. The user expanded the accepted probe-only hover behavior to the entire menu, so the interaction scope changed without authorizing a visual redesign.
@@ -355,6 +362,9 @@
 
 ## Mistakes & Corrections
 
+- [perf] [style] Do not render displaced full-image glitch duplicates on a pointer-tilted hero; they shear against parallax and amplify flicker. Use independent masked signal accents, and hide or pause those accents during active pointer movement.
+- [perf] [scope] The Parker menu must remain covered by a lightweight preloader until the plate is decoded, the backdrop has painted, and fonts are ready; preloading the request alone does not guarantee an attractive first visible frame.
+
 - [scope] [style] The user permits a high-resolution animated image treatment for the Parker probe only; keep the surrounding startup HUD, telemetry, callouts, starfield, progress, and READY control structurally live and visually unchanged.
 - [style] [assumption] Do not invent a central rocket exhaust for Parker Solar Probe; research its real propulsion/thruster placement and use a restrained 2.5D motion treatment when a source 3D model cannot meet close-up detail expectations.
 
@@ -463,6 +473,9 @@
 - A transparent back-facing scene sphere plus a primary-button movement threshold turns intentional empty-space clicks into deselection without reacting to camera drags.
 ## User Preferences
 
+- Show a polished futuristic preloader before the Parker main menu so no late probe appearance is visible; use a dark technical hardware-acquisition sequence with a restrained transition into the already-approved menu.
+- Probe parallax, cursor-driven relighting, and cyberpunk signal glitches must be visually independent; cursor movement should deepen the spacecraft without triggering or magnifying flicker.
+
 - Apply startup pointer depth to the entire live cover, not only the probe; keep the whole-menu tilt shallower than the nested probe parallax and do not reposition the accepted UI.
 
 - For the current Parker refinement, prioritize high-resolution image detail with Live2D/Spine-like layered parallax, deformation, and subtle independent motion; no other UI changes are allowed.
@@ -517,6 +530,9 @@
 - Selection markers should look like HUD interface chrome and must not resemble a planet’s physical features.
 
 ## Repo-Specific Conventions
+
+- Preload `public/images/probe/parker-probe-rig.png` from the document head, explicitly decode the base image, wait for two startup-backdrop frames plus fonts, and keep the CSS-only `MainMenuPreloader` mounted until all three readiness conditions are satisfied.
+- Keep startup parallax event-driven: wake one animation-frame loop on pointer input, ease until settled, then stop; do not restore a perpetual UI style-write loop.
 
 - Drive startup parallax from one requestAnimationFrame loop in `StartupScreen`, fan it out through inherited CSS variables, preserve an identity transform at the centered pointer, and reset all scene planes under reduced motion.
 

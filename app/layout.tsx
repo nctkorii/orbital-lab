@@ -70,6 +70,15 @@ export default function RootLayout({
       lang="en"
       className={`${spaceGrotesk.variable} ${oxanium.variable}`}
     >
+      <head>
+        <link
+          rel="preload"
+          href="/images/probe/parker-probe-rig.png"
+          as="image"
+          type="image/png"
+          fetchPriority="high"
+        />
+      </head>
       <body className="antialiased">{children}</body>
     </html>
   );

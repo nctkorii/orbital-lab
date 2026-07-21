@@ -24,6 +24,7 @@ import {
   SceneHud,
   TimelineControls,
 } from "./WorkspacePanels";
+import { MainMenuPreloader } from "./MainMenuPreloader";
 
 const SolarScene = dynamic(
   () => import("./SolarScene").then((module) => module.SolarScene),
@@ -132,6 +133,7 @@ function StartupScreen({
   progress,
   phase,
   probeReady,
+  interactionLocked,
   transitDurationMs,
   onBegin,
   onProbeReady,
@@ -140,6 +142,7 @@ function StartupScreen({
   progress: number;
   phase: StartupPhase;
   probeReady: boolean;
+  interactionLocked: boolean;
   transitDurationMs: number;
   onBegin: () => void;
   onProbeReady: () => void;
@@ -149,6 +152,8 @@ function StartupScreen({
   const parallaxFrameRef = useRef<number | null>(null);
   const parallaxPointerRef = useRef({ x: 0, y: 0, active: false });
   const parallaxCurrentRef = useRef({ x: 0, y: 0 });
+  const parallaxWakeRef = useRef<(() => void) | null>(null);
+  const pointerMotionTimerRef = useRef<number | null>(null);
   const roundedProgress = Math.round(progress);
   const ready = phase === "ready";
   const launching = phase === "launching" || phase === "exiting";
@@ -172,6 +177,7 @@ function StartupScreen({
     if (launching || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       return;
     }
+    const sceneElement = parallaxSceneRef.current;
 
     const updateParallax = () => {
       const targetX = parallaxPointerRef.current.active
@@ -187,7 +193,7 @@ function StartupScreen({
 
       const x = parallaxCurrentRef.current.x;
       const y = parallaxCurrentRef.current.y;
-      const scene = parallaxSceneRef.current;
+      const scene = sceneElement;
       if (scene) {
         scene.style.setProperty(
           "--startup-scene-transform",
@@ -207,20 +213,43 @@ function StartupScreen({
         );
         scene.style.setProperty(
           "--probe-hover-transform",
-          `translate3d(${(x * 12).toFixed(3)}px, ${(y * 8).toFixed(3)}px, 0) rotateX(${(-y * 3).toFixed(3)}deg) rotateY(${(x * 4).toFixed(3)}deg)`,
+          `translate3d(${(x * 15).toFixed(3)}px, ${(y * 10).toFixed(3)}px, 0) rotateX(${(-y * 4.8).toFixed(3)}deg) rotateY(${(x * 6.2).toFixed(3)}deg)`,
         );
-        scene.style.setProperty("--probe-layer-x", `${(x * 5).toFixed(3)}px`);
-        scene.style.setProperty("--probe-layer-y", `${(y * 4).toFixed(3)}px`);
+        scene.style.setProperty("--probe-far-x", `${(x * 1.8).toFixed(3)}px`);
+        scene.style.setProperty("--probe-far-y", `${(y * 1.4).toFixed(3)}px`);
+        scene.style.setProperty("--probe-mid-x", `${(x * 4.8).toFixed(3)}px`);
+        scene.style.setProperty("--probe-mid-y", `${(y * 3.6).toFixed(3)}px`);
+        scene.style.setProperty("--probe-near-x", `${(x * 8.5).toFixed(3)}px`);
+        scene.style.setProperty("--probe-near-y", `${(y * 6.4).toFixed(3)}px`);
+        scene.style.setProperty("--probe-light-x", `${(-x * 22).toFixed(3)}px`);
+        scene.style.setProperty("--probe-light-y", `${(-y * 16).toFixed(3)}px`);
       }
 
+      const unsettled =
+        Math.abs(targetX - x) > 0.0005 || Math.abs(targetY - y) > 0.0005;
+      parallaxFrameRef.current = unsettled
+        ? window.requestAnimationFrame(updateParallax)
+        : null;
+    };
+
+    const wakeParallax = () => {
+      if (parallaxFrameRef.current !== null) return;
       parallaxFrameRef.current = window.requestAnimationFrame(updateParallax);
     };
 
-    parallaxFrameRef.current = window.requestAnimationFrame(updateParallax);
+    parallaxWakeRef.current = wakeParallax;
+    wakeParallax();
     return () => {
+      parallaxWakeRef.current = null;
       if (parallaxFrameRef.current !== null) {
         window.cancelAnimationFrame(parallaxFrameRef.current);
       }
+      parallaxFrameRef.current = null;
+      if (pointerMotionTimerRef.current !== null) {
+        window.clearTimeout(pointerMotionTimerRef.current);
+        pointerMotionTimerRef.current = null;
+      }
+      sceneElement?.classList.remove("is-pointer-moving");
     };
   }, [launching]);
 
@@ -229,6 +258,7 @@ function StartupScreen({
       className={`startup-screen is-${phase}`}
       style={style}
       aria-label={launching ? "Spacecraft launch sequence" : undefined}
+      aria-hidden={interactionLocked ? true : undefined}
       onPointerMove={(event) => {
         const bounds = event.currentTarget.getBoundingClientRect();
         parallaxPointerRef.current.x =
@@ -236,9 +266,24 @@ function StartupScreen({
         parallaxPointerRef.current.y =
           ((event.clientY - bounds.top) / bounds.height) * 2 - 1;
         parallaxPointerRef.current.active = true;
+        parallaxWakeRef.current?.();
+        parallaxSceneRef.current?.classList.add("is-pointer-moving");
+        if (pointerMotionTimerRef.current !== null) {
+          window.clearTimeout(pointerMotionTimerRef.current);
+        }
+        pointerMotionTimerRef.current = window.setTimeout(() => {
+          parallaxSceneRef.current?.classList.remove("is-pointer-moving");
+          pointerMotionTimerRef.current = null;
+        }, 140);
       }}
       onPointerLeave={() => {
         parallaxPointerRef.current.active = false;
+        parallaxWakeRef.current?.();
+        if (pointerMotionTimerRef.current !== null) {
+          window.clearTimeout(pointerMotionTimerRef.current);
+          pointerMotionTimerRef.current = null;
+        }
+        parallaxSceneRef.current?.classList.remove("is-pointer-moving");
       }}
     >
       {launching && (
@@ -279,7 +324,7 @@ function StartupScreen({
               className={`startup-ready-plate${ready ? " is-ready" : ""}`}
               type="button"
               onClick={onBegin}
-              disabled={!ready}
+              disabled={!ready || interactionLocked}
               aria-label={
                 ready
                   ? "Ready. Enter Orbital Lab"
@@ -368,6 +413,8 @@ function SolarSystemWorkspace() {
   const [loadProgress, setLoadProgress] = useState(4);
   const [sceneReady, setSceneReady] = useState(false);
   const [probeReady, setProbeReady] = useState(false);
+  const [menuFontsReady, setMenuFontsReady] = useState(false);
+  const [menuPreloaderVisible, setMenuPreloaderVisible] = useState(true);
   const [startupPhase, setStartupPhase] = useState<StartupPhase>("loading");
   const [loaderVisible, setLoaderVisible] = useState(true);
   const [transitDurationMs, setTransitDurationMs] = useState(TRANSIT_DURATION_MS);
@@ -386,6 +433,17 @@ function SolarSystemWorkspace() {
 
   useEffect(() => {
     startupBeganAt.current = performance.now();
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const fontsReady = document.fonts?.ready ?? Promise.resolve();
+    void fontsReady.then(() => {
+      if (!cancelled) setMenuFontsReady(true);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -426,8 +484,12 @@ function SolarSystemWorkspace() {
     window.setTimeout(() => setLoaderVisible(false), 620);
   }, []);
 
+  const handleMenuPreloaderComplete = useCallback(() => {
+    setMenuPreloaderVisible(false);
+  }, []);
+
   useEffect(() => {
-    if (startupPhase !== "ready") return;
+    if (startupPhase !== "ready" || menuPreloaderVisible) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Enter" && event.key !== " ") return;
       event.preventDefault();
@@ -435,18 +497,25 @@ function SolarSystemWorkspace() {
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [handleBegin, startupPhase]);
+  }, [handleBegin, menuPreloaderVisible, startupPhase]);
 
   return (
     <main className="space-lab" aria-busy={loaderVisible}>
         <a className="skip-link" href="#workspace">
           Skip to solar system workspace
         </a>
+        {menuPreloaderVisible && (
+          <MainMenuPreloader
+            ready={probeReady && menuFontsReady}
+            onComplete={handleMenuPreloaderComplete}
+          />
+        )}
         {loaderVisible && (
           <StartupScreen
             progress={loadProgress}
             phase={startupPhase}
             probeReady={probeReady}
+            interactionLocked={menuPreloaderVisible}
             transitDurationMs={transitDurationMs}
             onBegin={handleBegin}
             onProbeReady={handleProbeReady}
