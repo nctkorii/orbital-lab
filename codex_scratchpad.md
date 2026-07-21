@@ -1,5 +1,12 @@
 ## Session Log
 
+- 2026-07-20 23:07 EDT — Data-corridor loader, stable Parker plate, and mission handoff
+  - Changed: Replaced the rejected central preload hardware figure with an image-free, full-frame data corridor built from nested angular frames, perspective grid motion, oversized ORBITAL/LAB typography, scan sweeps, live readiness count, diagnostics, persistent magenta corruption, and the approved cyan border system. Removed every clipped duplicate Parker image and probe-local signal slice, bounded pointer tilt to a stable single-plate transform, synchronized the subsystem callout group with the probe's pointer translation and slow drift, and replaced the five-second black-hole WebGL sequence with a 2.65-second CSS mission-control handoff that reveals the Lab directly.
+  - Mistakes/corrections: The previous loader's motherboard-like central figure did not meet the requested aesthetic, and the attempt to create 2.5D depth from five clipped copies of the same photographic plate produced apparent flipping while the callouts lived on a separate motion plane. The user required a fully remade loader, stable probe, attached callouts, and a cleaner post-READY transition.
+  - Worked: Frame-by-frame recording review isolated the visual instability; exact browser QA confirms zero loader images/canvases, seven live corridor frames, no old board figure, one full-opacity probe image, zero depth/signal duplicates, shared callout drift, no overflow, zero black-hole canvases, and a clean transition into an unselected workspace. Lint, production build, all ten tests, and diff checks pass.
+  - Didn't work: The browser page sandbox does not expose DOM event constructors or direct style mutation, so pointer stress verification relied on the simplified single-plate architecture, computed animation state, source assertions, and visual recordings rather than synthetic pointer injection.
+  - Next-time rule: Never simulate photographic depth by reprojecting clipped duplicates under 3D rotation; use one stable plate with bounded parallax and move every anchored annotation through the same rig variables.
+
 - 2026-07-20 21:02 EDT — Main-menu acquisition preloader and stable probe depth
   - Changed: Added a separate image-free cyberpunk acquisition gate inspired by the supplied Arago timing: a dark orbital hardware core, staged diagnostics, true readiness counter, progress rail, signal accents, and split-shutter reveal. The gate now waits for the preloaded Parker PNG to decode, two live backdrop frames, and font readiness before exposing the menu. Replaced two displaced photographic glitch copies with lightweight masked signal bars, added cursor-reactive hardware relighting and three depth tiers, and made the shared pointer loop event-driven so it sleeps after settling.
   - Mistakes/corrections: The previous menu exposed its HUD before the Parker bitmap had loaded, and its duplicate cyan/magenta probe plates could shear across pointer movement. The user clarified that menu preload, pointer depth, and glitch motion must be independent systems.
@@ -362,6 +369,10 @@
 
 ## Mistakes & Corrections
 
+- [style] [perf] The central motherboard figure was visually generic and added needless loader CSS; prefer typography, spatial data corridors, scan fields, and diagnostic motion for this product's preload language.
+- [style] [perf] Clipped full-image depth copies can appear to flip or tear under nested 3D transforms; keep the Parker subject to one photographic plate and create depth through bounded translation, relighting, and shared annotation motion.
+- [scope] Probe callouts must remain visually attached to the moving spacecraft; drive their pointer translation and idle drift from the same rig timing instead of a general UI parallax plane.
+
 - [perf] [style] Do not render displaced full-image glitch duplicates on a pointer-tilted hero; they shear against parallax and amplify flicker. Use independent masked signal accents, and hide or pause those accents during active pointer movement.
 - [perf] [scope] The Parker menu must remain covered by a lightweight preloader until the plate is decoded, the backdrop has painted, and fonts are ready; preloading the request alone does not guarantee an attractive first visible frame.
 
@@ -473,6 +484,10 @@
 - A transparent back-facing scene sphere plus a primary-button movement threshold turns intentional empty-space clicks into deselection without reacting to camera drags.
 ## User Preferences
 
+- The preload should be a highly animated cyberpunk data environment with the existing cyan border language, persistent magenta corruption, strong typography, and no central motherboard/device figure.
+- Parker subsystem callouts must travel smoothly with the probe, and probe motion must never flicker, flip, or distort whether the pointer is moving or stationary.
+- After READY, use a short, clean, same-theme mission handoff into the Lab rather than the prior long black-hole flight sequence.
+
 - Show a polished futuristic preloader before the Parker main menu so no late probe appearance is visible; use a dark technical hardware-acquisition sequence with a restrained transition into the already-approved menu.
 - Probe parallax, cursor-driven relighting, and cyberpunk signal glitches must be visually independent; cursor movement should deepen the spacecraft without triggering or magnifying flicker.
 
@@ -530,6 +545,10 @@
 - Selection markers should look like HUD interface chrome and must not resemble a planet’s physical features.
 
 ## Repo-Specific Conventions
+
+- Render the Parker hero with exactly one base `<Image>` plus a masked relight; do not restore clipped duplicate probe plates or probe-local signal slices.
+- Keep `--probe-rig-x` and `--probe-rig-y` as the shared pointer offset for the spacecraft and `startup-probe-callouts`; synchronize their 11.8-second idle drift keyframes.
+- Keep the main-menu preload image-free and canvas-free, and use `MissionEntryTransition` for the lightweight post-READY handoff; the retired black-hole component must remain outside the active bundle.
 
 - Preload `public/images/probe/parker-probe-rig.png` from the document head, explicitly decode the base image, wait for two startup-backdrop frames plus fonts, and keep the CSS-only `MainMenuPreloader` mounted until all three readiness conditions are satisfied.
 - Keep startup parallax event-driven: wake one animation-frame loop on pointer input, ease until settled, then stop; do not restore a perpetual UI style-write loop.

@@ -25,6 +25,7 @@ import {
   TimelineControls,
 } from "./WorkspacePanels";
 import { MainMenuPreloader } from "./MainMenuPreloader";
+import { MissionEntryTransition } from "./MissionEntryTransition";
 
 const SolarScene = dynamic(
   () => import("./SolarScene").then((module) => module.SolarScene),
@@ -32,11 +33,6 @@ const SolarScene = dynamic(
     ssr: false,
     loading: () => null,
   },
-);
-
-const BlackHoleTransit = dynamic(
-  () => import("./BlackHoleTransit").then((module) => module.BlackHoleTransit),
-  { ssr: false, loading: () => null },
 );
 
 const StartupProbeVisual = dynamic(
@@ -48,8 +44,8 @@ const StartupProbeVisual = dynamic(
 );
 
 const STARTUP_MINIMUM_MS = 1_150;
-const TRANSIT_DURATION_MS = 5_200;
-const REDUCED_MOTION_TRANSIT_MS = 900;
+const TRANSIT_DURATION_MS = 2_650;
+const REDUCED_MOTION_TRANSIT_MS = 420;
 
 type StartupPhase = "loading" | "ready" | "launching" | "exiting";
 
@@ -153,7 +149,6 @@ function StartupScreen({
   const parallaxPointerRef = useRef({ x: 0, y: 0, active: false });
   const parallaxCurrentRef = useRef({ x: 0, y: 0 });
   const parallaxWakeRef = useRef<(() => void) | null>(null);
-  const pointerMotionTimerRef = useRef<number | null>(null);
   const roundedProgress = Math.round(progress);
   const ready = phase === "ready";
   const launching = phase === "launching" || phase === "exiting";
@@ -213,14 +208,10 @@ function StartupScreen({
         );
         scene.style.setProperty(
           "--probe-hover-transform",
-          `translate3d(${(x * 15).toFixed(3)}px, ${(y * 10).toFixed(3)}px, 0) rotateX(${(-y * 4.8).toFixed(3)}deg) rotateY(${(x * 6.2).toFixed(3)}deg)`,
+          `translate3d(${(x * 11).toFixed(3)}px, ${(y * 7.5).toFixed(3)}px, 0) rotateX(${(-y * 1.65).toFixed(3)}deg) rotateY(${(x * 2.15).toFixed(3)}deg)`,
         );
-        scene.style.setProperty("--probe-far-x", `${(x * 1.8).toFixed(3)}px`);
-        scene.style.setProperty("--probe-far-y", `${(y * 1.4).toFixed(3)}px`);
-        scene.style.setProperty("--probe-mid-x", `${(x * 4.8).toFixed(3)}px`);
-        scene.style.setProperty("--probe-mid-y", `${(y * 3.6).toFixed(3)}px`);
-        scene.style.setProperty("--probe-near-x", `${(x * 8.5).toFixed(3)}px`);
-        scene.style.setProperty("--probe-near-y", `${(y * 6.4).toFixed(3)}px`);
+        scene.style.setProperty("--probe-rig-x", `${(x * 11).toFixed(3)}px`);
+        scene.style.setProperty("--probe-rig-y", `${(y * 7.5).toFixed(3)}px`);
         scene.style.setProperty("--probe-light-x", `${(-x * 22).toFixed(3)}px`);
         scene.style.setProperty("--probe-light-y", `${(-y * 16).toFixed(3)}px`);
       }
@@ -245,11 +236,6 @@ function StartupScreen({
         window.cancelAnimationFrame(parallaxFrameRef.current);
       }
       parallaxFrameRef.current = null;
-      if (pointerMotionTimerRef.current !== null) {
-        window.clearTimeout(pointerMotionTimerRef.current);
-        pointerMotionTimerRef.current = null;
-      }
-      sceneElement?.classList.remove("is-pointer-moving");
     };
   }, [launching]);
 
@@ -267,27 +253,14 @@ function StartupScreen({
           ((event.clientY - bounds.top) / bounds.height) * 2 - 1;
         parallaxPointerRef.current.active = true;
         parallaxWakeRef.current?.();
-        parallaxSceneRef.current?.classList.add("is-pointer-moving");
-        if (pointerMotionTimerRef.current !== null) {
-          window.clearTimeout(pointerMotionTimerRef.current);
-        }
-        pointerMotionTimerRef.current = window.setTimeout(() => {
-          parallaxSceneRef.current?.classList.remove("is-pointer-moving");
-          pointerMotionTimerRef.current = null;
-        }, 140);
       }}
       onPointerLeave={() => {
         parallaxPointerRef.current.active = false;
         parallaxWakeRef.current?.();
-        if (pointerMotionTimerRef.current !== null) {
-          window.clearTimeout(pointerMotionTimerRef.current);
-          pointerMotionTimerRef.current = null;
-        }
-        parallaxSceneRef.current?.classList.remove("is-pointer-moving");
       }}
     >
       {launching && (
-        <BlackHoleTransit
+        <MissionEntryTransition
           durationMs={transitDurationMs}
           onComplete={onTransitComplete}
         />
@@ -381,29 +354,6 @@ function StartupScreen({
         </div>
       )}
 
-      {launching && (
-        <section className="startup-flight-hud" aria-label="Black hole transit in progress">
-          <div className="flight-cockpit-frame" aria-hidden="true">
-            <span className="cockpit-wing cockpit-wing-left" />
-            <span className="cockpit-wing cockpit-wing-right" />
-            <span className="cockpit-centerline" />
-            <span className="cockpit-reticle"><i /></span>
-          </div>
-          <div className="flight-readout flight-readout-left">
-            <small>FLIGHT VECTOR</small>
-            <strong>BH–01 / LOCKED</strong>
-            <span>GRAVITATIONAL APPROACH</span>
-          </div>
-          <div className="flight-readout flight-readout-right">
-            <small>RELATIVE VELOCITY</small>
-            <strong>0.84 c</strong>
-            <span>AUTONAV ENGAGED</span>
-          </div>
-          <div className="flight-warning">
-            <span /> EVENT HORIZON PROXIMITY
-          </div>
-        </section>
-      )}
     </div>
   );
 }

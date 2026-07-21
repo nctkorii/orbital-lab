@@ -350,30 +350,10 @@ function ParkerProbePlate({
             priority
           />
 
-          <span className="startup-probe-depth startup-probe-depth--shield">
-            <ProbePlateImage />
-          </span>
-          <span className="startup-probe-depth startup-probe-depth--bus">
-            <ProbePlateImage />
-          </span>
-          <span className="startup-probe-depth startup-probe-depth--array-upper">
-            <ProbePlateImage />
-          </span>
-          <span className="startup-probe-depth startup-probe-depth--array-lower">
-            <ProbePlateImage />
-          </span>
-          <span className="startup-probe-depth startup-probe-depth--boom">
-            <ProbePlateImage />
-          </span>
-
           <span className="startup-probe-relight" />
 
           <span className="startup-probe-attitude-jet startup-probe-attitude-jet--port" />
           <span className="startup-probe-attitude-jet startup-probe-attitude-jet--starboard" />
-
-          <span className="startup-probe-signal-noise">
-            <i /><i /><i />
-          </span>
         </div>
       </div>
     </div>

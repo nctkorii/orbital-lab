@@ -2,19 +2,25 @@
 
 import { useEffect, useRef, type CSSProperties } from "react";
 
-const PRELOADER_MINIMUM_MS = 1_350;
-const PRELOADER_FINISH_MS = 420;
-const PRELOADER_HOLD_MS = 130;
-const PRELOADER_EXIT_MS = 680;
+const PRELOADER_MINIMUM_MS = 1_650;
+const PRELOADER_FINISH_MS = 480;
+const PRELOADER_HOLD_MS = 180;
+const PRELOADER_EXIT_MS = 760;
 
-const PRELOADER_CHIPS = Array.from({ length: 12 }, (_, index) => index);
+const CORRIDOR_FRAMES = Array.from({ length: 7 }, (_, index) => index);
+const DIAGNOSTICS = [
+  ["NAV", "Ephemeris channel", "SYNCHRONIZED"],
+  ["IMG", "Parker plate", "DECODED"],
+  ["HUD", "Spatial interface", "CALIBRATED"],
+  ["GPU", "Stellar field", "RECONSTRUCTED"],
+] as const;
 
 function stageForProgress(progress: number) {
-  if (progress < 24) return "Booting mission kernel";
-  if (progress < 48) return "Indexing interface layers";
-  if (progress < 76) return "Decoding Parker probe plate";
-  if (progress < 96) return "Calibrating spatial depth field";
-  return "Mission interface online";
+  if (progress < 18) return "Opening secure visualization channel";
+  if (progress < 42) return "Indexing mission interface layers";
+  if (progress < 68) return "Decoding Parker optical plate";
+  if (progress < 92) return "Calibrating spatial telemetry field";
+  return "Orbital interface online";
 }
 
 export function MainMenuPreloader({
@@ -122,24 +128,25 @@ export function MainMenuPreloader({
         <small>OL–SYS / 01</small>
       </header>
 
-      <div className="menu-preloader-assembly" aria-hidden="true">
-        <span className="preloader-orbit preloader-orbit-a" />
-        <span className="preloader-orbit preloader-orbit-b" />
-        <span className="preloader-orbit preloader-orbit-c" />
-        <div className="preloader-board">
-          <span className="preloader-board-trace trace-a" />
-          <span className="preloader-board-trace trace-b" />
-          <span className="preloader-board-trace trace-c" />
-          {PRELOADER_CHIPS.map((chip) => (
-            <i key={chip} className={`preloader-chip preloader-chip-${chip + 1}`} />
+      <div className="menu-preloader-corridor" aria-hidden="true">
+        <div className="preloader-corridor-frames">
+          {CORRIDOR_FRAMES.map((frame) => (
+            <i key={frame} style={{ "--frame-index": frame } as CSSProperties} />
           ))}
-          <span className="preloader-core">
-            <b>OL</b>
-            <i />
-          </span>
         </div>
-        <span className="preloader-scan-plane" />
+        <span className="preloader-corridor-axis axis-horizontal" />
+        <span className="preloader-corridor-axis axis-vertical" />
+        <span className="preloader-corridor-scan" />
+        <span className="preloader-corridor-pulse" />
       </div>
+
+      <section className="menu-preloader-identity" aria-hidden="true">
+        <span>Secure mission interface / OL–01</span>
+        <strong data-text="ORBITAL/LAB">
+          <b>Orbital</b><em>/Lab</em>
+        </strong>
+        <small>JPL ephemeris · Gaia DR3 stellar reconstruction</small>
+      </section>
 
       <section className="menu-preloader-readout">
         <span ref={stageRef}>Booting mission kernel</span>
@@ -150,10 +157,11 @@ export function MainMenuPreloader({
       </section>
 
       <aside className="menu-preloader-telemetry" aria-hidden="true">
-        <span><b>SYS</b> NAV CORE</span>
-        <span><b>IMG</b> PROBE PLATE</span>
-        <span><b>HUD</b> DEPTH PLANES</span>
-        <span><b>GPU</b> STAR FIELD</span>
+        {DIAGNOSTICS.map(([code, label, state]) => (
+          <span key={code}>
+            <b>{code}</b><i>{label}</i><em>{state}</em>
+          </span>
+        ))}
       </aside>
 
       <div className="menu-preloader-progress" aria-hidden="true">
@@ -167,7 +175,7 @@ export function MainMenuPreloader({
         <span>SECURE VISUALIZATION CHANNEL</span>
       </footer>
       <div className="menu-preloader-signal" aria-hidden="true">
-        <i /><i /><i />
+        <i /><i /><i /><i /><i />
       </div>
     </div>
   );
