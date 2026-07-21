@@ -198,23 +198,24 @@ NASA simplified optical-model visualization: <https://svs.gsfc.nasa.gov/14619/>
 
 NASA black-hole plunge visualization: <https://science.nasa.gov/universe/black-holes/supermassive-black-holes/new-nasa-black-hole-visualization-takes-viewers-beyond-the-brink/>
 
-## Parker Solar Probe startup model
+## Parker Solar Probe startup plate
 
-The startup sequence renders NASA VTAD's official Parker Solar Probe glTF
-model rather than a hand-built spacecraft approximation. The NASA source is a
-6.29 MB GLB with 39,245 triangles, 13 meshes, and textured foil, spacecraft-bus,
-instrument, antenna, solar-array, heat-shield, and magnetometer-boom geometry.
+The startup sequence uses `images/probe/parker-probe-rig.png`, a transparent
+921 × 928 illustrative spacecraft plate derived from the user-approved cover
+composition and cross-checked against NASA's public Parker model. It is a
+high-detail visualization, not a mission photograph or engineering drawing.
+The interface animates independently clipped shield, bus, array, and boom
+regions to create restrained pointer parallax without loading the lower-detail
+web GLB at runtime. The live WebGL layer behind it remains responsible only for
+the star and orbital-guide field.
 
-`models/parker-solar-probe/parker-solar-probe.glb` is a browser derivative of
-that file. Duplicate embedded textures are removed, color and normal maps are
-encoded as WebP with the diffuse map preserved at 2048 px for Retina startup
-rendering, and vertex data uses Meshopt compression and quantization. Geometry
-is not simplified. The result is approximately 559 KB on disk while retaining
-the source model's 39,245
-triangles. It is loaded only for the startup experience and its WebGL renderer
-is removed before the main Solar System renderer becomes interactive.
+The short side-nozzle pulses are an illustrative attitude-control cue. Parker's
+attitude control uses canted hydrazine thrusters; the startup does not claim to
+replay a real maneuver or show a continuously burning launch engine. The probe
+plate and startup renderer are both removed before the main Solar System
+workspace becomes interactive.
 
 - NASA Parker Solar Probe 3D model: <https://science.nasa.gov/resource/parker-solar-probe-3d-model/>
+- NASA ACS plume analysis: <https://ntrs.nasa.gov/citations/20180007512>
 - NASA 3D Resources: <https://science.nasa.gov/3d-resources/>
 - NASA Images and Media Usage Guidelines: <https://www.nasa.gov/nasa-brand-center/images-and-media/>
-- Credit: NASA Visualization Technology Applications and Development (VTAD)

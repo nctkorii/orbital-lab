@@ -1,5 +1,12 @@
 ## Session Log
 
+- 2026-07-20 19:58 EDT — Parker 2.5D photographic probe rig
+  - Changed: Replaced only the startup probe renderer with a sharp 921×928 transparent Parker spacecraft plate derived from the approved detailed reference. Built a live layered 2.5D rig with mouse parallax, independently offset shield/bus/array/boom depth masks, slow inertial drift, probe-only cyan/magenta signal slices, and brief side-mounted attitude-control puffs. Preserved the existing starfield, HUD, callouts, telemetry, progress, READY control, and transition without edits.
+  - Mistakes/corrections: The previous model had an invented continuous central rocket plume and could not meet close-up detail expectations. The user explicitly allowed an animated image for the probe only and prohibited any UI change. The first chroma-removal command used unavailable `python`; rerunning the provided helper with `python3` succeeded.
+  - Worked: The detailed alpha plate is 692 KB, the low-detail 3D probe is no longer loaded, the existing WebGL layer now renders only the live star/orbit background at a 1.5 DPR cap, all ten tests and the production build pass, local browser logs contain no errors, and exact 1280×720 QA confirms the live UI is unchanged while pointer motion produces subtle probe depth.
+  - Didn't work: A Live2D or Spine runtime cannot animate a plain image by itself; both require authored model/skeleton data and texture atlases. The current Genshin homepage exposes a looping MP4 plus a canvas, not verifiable evidence that its homepage uses either runtime.
+  - Next-time rule: When a hero subject needs photographic detail but a source web GLB is too small, isolate the subject only and animate it as a lightweight layered rig—never flatten the surrounding application UI.
+
 - 2026-07-20 18:49 EDT — Restored live Parker launch interface
   - Changed: Reverted the unacceptable flattened-cover commit and rebuilt the approved fifth-image composition as independent live layers: the official NASA Parker GLB, native 2× WebGL canvas, pointer-driven 3D hover, restrained probe stutter, procedural dual thrusters, camera-anchored live star shader, 24 persistent magenta telemetry rows, detailed cyan rulers/targets/rails, four subsystem callouts, a sliced READY control, and the existing real loading/transit gate. Removed the gray pedestal and the separate BEGIN button.
   - Mistakes/corrections: The previous iteration used the reference artwork as the visible menu instead of decomposing it into UI and 3D systems. The user correctly rejected that as a generic image replacement and required a live probe, steady telemetry, 3D mouse response, and real interface controls.
@@ -341,6 +348,9 @@
 
 ## Mistakes & Corrections
 
+- [scope] [style] The user permits a high-resolution animated image treatment for the Parker probe only; keep the surrounding startup HUD, telemetry, callouts, starfield, progress, and READY control structurally live and visually unchanged.
+- [style] [assumption] Do not invent a central rocket exhaust for Parker Solar Probe; research its real propulsion/thruster placement and use a restrained 2.5D motion treatment when a source 3D model cannot meet close-up detail expectations.
+
 - [scope] [style] Never replace an interactive startup/menu with a flattened reference image; decompose the reference into independent live 3D, HTML/CSS HUD, controls, and motion layers unless the user explicitly asks for a static image treatment.
 
 - [style] In the layered startup CSS, legacy `.startup-mission-copy p` and `.startup-begin-wrap` rules can override new cover styling; verify computed font size and geometry, then reset `top`/transforms or use a more specific selector.
@@ -446,6 +456,8 @@
 - A transparent back-facing scene sphere plus a primary-button movement threshold turns intentional empty-space clicks into deselection without reacting to camera drags.
 ## User Preferences
 
+- For the current Parker refinement, prioritize high-resolution image detail with Live2D/Spine-like layered parallax, deformation, and subtle independent motion; no other UI changes are allowed.
+
 - The Parker startup must remain a live interface: independently rendered HUD marks and callouts, a sharp 3D probe with thruster motion, mouse-driven depth/parallax, persistent magenta/cyan telemetry, and a real READY control. The fifth image is a layout/detail guide, not a background replacement.
 
 - The preferred startup cover is the supplied Parker-probe composition: large ORBITAL/LAB identity on the left, real spacecraft on the right, four scientific callouts, cyan HUD framing, and intermittent magenta/cyan cyberpunk glitches—implemented on the existing loader rather than as a separate intro gate.
@@ -497,9 +509,8 @@
 
 ## Repo-Specific Conventions
 
-- Keep the startup Parker renderer at native 2× DPR with no CSS blur/filter, cap its diffuse map at 2048 px, and tear that renderer down before the main Lab is interactive; use Space Grotesk for display/body and Oxanium for technical data labels.
-
-- Store the optimized Parker startup asset at `public/models/parker-solar-probe/parker-solar-probe.glb`; preserve geometry, cap diffuse maps at 1024 px, use WebP/Meshopt, credit NASA VTAD, and require its first rendered frame before the startup becomes ready.
+- Keep the startup backdrop canvas capped at 1.5× DPR and render the Parker subject as the sharp alpha plate at `public/images/probe/parker-probe-rig.png`; require the plate load before readiness, preserve its 2.5D pointer/depth behavior, and tear the startup renderer down before the Lab becomes interactive.
+- Parker attitude-control effects must be short, restrained side-nozzle puffs; never restore a continuous central rocket plume.
 - Derive major-planet polar display scale from the stored JPL equatorial radius and mean radius; keep this shape correction independent from the disclosed visibility-enhanced overview radius.
 - Use Sun-relative radial/tangent camera framing for focused orbiting bodies so the selected surface is illuminated and the Sun does not sit on the body centerline.
 - Keep the startup survey-probe canvas isolated to the readiness screen and verify it is destroyed before the main workspace is interactive.

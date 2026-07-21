@@ -1,9 +1,10 @@
 "use client";
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Center, Line, useGLTF } from "@react-three/drei";
+import { Line } from "@react-three/drei";
+import Image from "next/image";
 import {
-  Suspense,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -13,49 +14,12 @@ import {
 import {
   AdditiveBlending,
   Color,
-  DoubleSide,
-  MathUtils,
-  Mesh,
-  MeshBasicMaterial,
-  MeshStandardMaterial,
   ShaderMaterial,
-  Texture,
   Vector3,
-  type Group,
+  type Mesh,
 } from "three";
 
-const PARKER_MODEL_PATH =
-  "/models/parker-solar-probe/parker-solar-probe.glb";
-
-const THRUSTER_VERTEX_SHADER = /* glsl */ `
-  varying vec2 vUv;
-  void main() {
-    vUv = uv;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`;
-
-const THRUSTER_FRAGMENT_SHADER = /* glsl */ `
-  uniform float uTime;
-  varying vec2 vUv;
-
-  float hash(float value) {
-    return fract(sin(value * 137.31) * 43758.5453);
-  }
-
-  void main() {
-    float along = vUv.y;
-    float center = abs(vUv.x - 0.5) * 2.0;
-    float envelope = mix(0.12, 0.9, along);
-    float edge = 1.0 - smoothstep(envelope * 0.54, envelope, center);
-    float longitudinal = smoothstep(0.0, 0.1, along) * (1.0 - smoothstep(0.72, 1.0, along));
-    float flutter = 0.82 + 0.18 * sin(along * 31.0 - uTime * 24.0 + hash(floor(along * 16.0)) * 6.28);
-    float core = pow(max(0.0, 1.0 - center), 4.0);
-    vec3 color = mix(vec3(0.02, 0.48, 1.0), vec3(0.88, 0.98, 1.0), core);
-    float alpha = edge * longitudinal * flutter * (0.22 + core * 0.54);
-    gl_FragColor = vec4(color, alpha);
-  }
-`;
+const PARKER_PLATE_PATH = "/images/probe/parker-probe-rig.png";
 
 const STAR_VERTEX_SHADER = /* glsl */ `
   uniform float uSize;
@@ -259,242 +223,6 @@ function LiveStarBackdrop() {
   );
 }
 
-function ProbeThrusters({ reducedMotion }: { reducedMotion: boolean }) {
-  const flame = useRef<Group>(null);
-  const outerMaterial = useRef<MeshBasicMaterial>(null);
-  const coreMaterial = useRef<MeshBasicMaterial>(null);
-  const plumeMaterial = useRef<ShaderMaterial>(null);
-  const plumeUniforms = useMemo(() => ({ uTime: { value: 0 } }), []);
-
-  useFrame(({ clock }) => {
-    if (!flame.current || reducedMotion) return;
-    const time = clock.getElapsedTime();
-    const pulse = 0.9 + Math.sin(time * 21) * 0.09 + Math.sin(time * 37) * 0.035;
-    flame.current.scale.y = pulse;
-    flame.current.scale.x = 0.96 + Math.sin(time * 29) * 0.04;
-    if (outerMaterial.current) {
-      outerMaterial.current.opacity = 0.16 + Math.sin(time * 17) * 0.035;
-    }
-    if (coreMaterial.current) {
-      coreMaterial.current.opacity = 0.62 + Math.sin(time * 23) * 0.07;
-    }
-    if (plumeMaterial.current) {
-      plumeMaterial.current.uniforms.uTime.value = time;
-    }
-  });
-
-  return (
-    <group
-      ref={flame}
-      position={[-1.34, -0.5, 0.54]}
-      rotation={[0.12, 0.08, 1.34]}
-      scale={[1, 1, 1]}
-    >
-      <mesh position={[-0.03, 0.61, 0.06]} renderOrder={3}>
-        <planeGeometry args={[0.55, 1.72, 1, 1]} />
-        <shaderMaterial
-          ref={plumeMaterial}
-          uniforms={plumeUniforms}
-          vertexShader={THRUSTER_VERTEX_SHADER}
-          fragmentShader={THRUSTER_FRAGMENT_SHADER}
-          transparent
-          blending={AdditiveBlending}
-          depthWrite={false}
-          side={DoubleSide}
-        />
-      </mesh>
-      <group position={[-0.16, 0, 0]}>
-        <mesh position={[0, 0.72, 0]}>
-          <coneGeometry args={[0.2, 1.62, 48, 1, true]} />
-          <meshBasicMaterial
-            ref={outerMaterial}
-            color="#12bdf4"
-            transparent
-            opacity={0.16}
-            blending={AdditiveBlending}
-            depthWrite={false}
-            side={DoubleSide}
-          />
-        </mesh>
-        <mesh position={[0, 0.55, 0]} scale={0.78}>
-          <coneGeometry args={[0.16, 1.28, 42, 1, true]} />
-          <meshBasicMaterial
-            color="#42dcff"
-            transparent
-            opacity={0.28}
-            blending={AdditiveBlending}
-            depthWrite={false}
-            side={DoubleSide}
-          />
-        </mesh>
-        <mesh position={[0, 0.42, 0]}>
-          <coneGeometry args={[0.075, 0.96, 36, 1, true]} />
-          <meshBasicMaterial
-            ref={coreMaterial}
-            color="#e7fbff"
-            transparent
-            opacity={0.62}
-            blending={AdditiveBlending}
-            depthWrite={false}
-            side={DoubleSide}
-          />
-        </mesh>
-      </group>
-      <group position={[0.18, -0.04, -0.16]} scale={0.72}>
-        <mesh position={[0, 0.68, 0]}>
-          <coneGeometry args={[0.18, 1.42, 42, 1, true]} />
-          <meshBasicMaterial
-            color="#1599ff"
-            transparent
-            opacity={0.14}
-            blending={AdditiveBlending}
-            depthWrite={false}
-            side={DoubleSide}
-          />
-        </mesh>
-        <mesh position={[0, 0.38, 0]}>
-          <coneGeometry args={[0.07, 0.9, 32, 1, true]} />
-          <meshBasicMaterial
-            color="#f3fdff"
-            transparent
-            opacity={0.5}
-            blending={AdditiveBlending}
-            depthWrite={false}
-            side={DoubleSide}
-          />
-        </mesh>
-      </group>
-      <pointLight color="#49dcff" intensity={6.4} distance={4.8} decay={2} />
-    </group>
-  );
-}
-
-function ParkerSolarProbe({
-  onReady,
-  pointer,
-}: {
-  onReady: () => void;
-  pointer: MutableRefObject<PointerTarget>;
-}) {
-  const ref = useRef<Group>(null);
-  const reportedReady = useRef(false);
-  const reducedMotion = useReducedMotion();
-  const { scene } = useGLTF(PARKER_MODEL_PATH, true, true);
-  const maxAnisotropy = useThree((state) =>
-    Math.min(8, state.gl.capabilities.getMaxAnisotropy()),
-  );
-  const model = useMemo(() => scene.clone(true), [scene]);
-
-  useEffect(() => {
-    const tuneTexture = (texture: Texture | null | undefined) => {
-      if (!texture) return;
-      texture.anisotropy = maxAnisotropy;
-      texture.needsUpdate = true;
-    };
-
-    model.traverse((object) => {
-      if (!(object instanceof Mesh)) return;
-      object.castShadow = false;
-      object.receiveShadow = false;
-      object.frustumCulled = true;
-
-      const materials = Array.isArray(object.material)
-        ? object.material
-        : [object.material];
-      materials.forEach((material) => {
-        if (!(material instanceof MeshStandardMaterial)) return;
-        tuneTexture(material.map);
-        tuneTexture(material.normalMap);
-        material.envMapIntensity = 0.7;
-      });
-    });
-  }, [maxAnisotropy, model]);
-
-  useFrame(({ clock }) => {
-    if (!reportedReady.current) {
-      reportedReady.current = true;
-      onReady();
-    }
-    if (!ref.current || reducedMotion) return;
-    const time = clock.getElapsedTime();
-    const glitchPhase = time % 7.4;
-    const glitch = glitchPhase > 6.88 && glitchPhase < 7.08;
-    const pointerX = pointer.current.active ? pointer.current.x : 0;
-    const pointerY = pointer.current.active ? pointer.current.y : 0;
-    const stutterX = glitch ? Math.sin(time * 148) * 0.055 : 0;
-    const stutterY = glitch ? Math.sin(time * 193) * 0.032 : 0;
-
-    ref.current.rotation.x = MathUtils.lerp(
-      ref.current.rotation.x,
-      pointerY * 0.13,
-      0.055,
-    );
-    ref.current.rotation.y = MathUtils.lerp(
-      ref.current.rotation.y,
-      -0.28 + pointerX * 0.18 + Math.sin(time * 0.17) * 0.025,
-      0.055,
-    );
-    ref.current.rotation.z = MathUtils.lerp(
-      ref.current.rotation.z,
-      -0.04 - pointerX * 0.045 + Math.sin(time * 0.23) * 0.01,
-      0.055,
-    );
-    ref.current.position.x = MathUtils.lerp(
-      ref.current.position.x,
-      2.88 + pointerX * 0.18 + stutterX,
-      glitch ? 0.42 : 0.075,
-    );
-    ref.current.position.y = MathUtils.lerp(
-      ref.current.position.y,
-      -0.24 - pointerY * 0.12 + Math.sin(time * 0.32) * 0.022 + stutterY,
-      glitch ? 0.42 : 0.075,
-    );
-  });
-
-  return (
-    <group ref={ref} position={[2.88, -0.24, 0]} rotation={[0, -0.28, -0.12]}>
-      <group rotation={[-0.72, 2.38, -0.2]} scale={0.9}>
-        <Center>
-          <primitive object={model} />
-        </Center>
-      </group>
-      <ProbeThrusters reducedMotion={reducedMotion} />
-    </group>
-  );
-}
-
-function ProbeLoadingGeometry() {
-  const ref = useRef<Group>(null);
-
-  useFrame(({ clock }) => {
-    if (!ref.current) return;
-    ref.current.rotation.y = clock.getElapsedTime() * 0.34;
-  });
-
-  return (
-    <group ref={ref}>
-      <mesh>
-        <icosahedronGeometry args={[0.72, 1]} />
-        <meshBasicMaterial
-          color="#76dff3"
-          transparent
-          opacity={0.08}
-          wireframe
-        />
-      </mesh>
-      <mesh rotation={[Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[1.12, 1.14, 80]} />
-        <meshBasicMaterial
-          color="#76dff3"
-          transparent
-          opacity={0.24}
-          side={DoubleSide}
-        />
-      </mesh>
-    </group>
-  );
-}
-
 function OrbitalGuides() {
   const rings = useMemo(
     () =>
@@ -536,36 +264,132 @@ function OrbitalGuides() {
   );
 }
 
-function ProbeScene({
-  onReady,
-  pointer,
-}: {
-  onReady: () => void;
-  pointer: MutableRefObject<PointerTarget>;
-}) {
+function ProbeBackdrop() {
   return (
     <>
       <color attach="background" args={[new Color("#03070d")]} />
-      <hemisphereLight args={["#dff6ff", "#071019", 0.72]} />
-      <ambientLight color="#8caebd" intensity={0.48} />
-      <directionalLight position={[6, 8, 8]} color="#f4fbff" intensity={1.65} />
-      <directionalLight position={[-5, 1, 4]} color="#2c8ed1" intensity={1.3} />
-      <pointLight position={[1, -4, 5]} color="#66e2ff" intensity={10} distance={14} />
       <LiveStarBackdrop />
       <group position={[6.8, 3.8, 9.4]}>
         <ProbeStars count={1420} seed={41} size={2.5} opacity={0.78} />
         <ProbeStars count={180} seed={913} size={4.8} opacity={0.94} />
       </group>
       <OrbitalGuides />
-      <Suspense fallback={<ProbeLoadingGeometry />}>
-        <ParkerSolarProbe onReady={onReady} pointer={pointer} />
-      </Suspense>
     </>
+  );
+}
+
+function ProbePlateImage({
+  className = "",
+  onLoad,
+  onError,
+  priority = false,
+}: {
+  className?: string;
+  onLoad?: () => void;
+  onError?: () => void;
+  priority?: boolean;
+}) {
+  return (
+    <Image
+      className={`startup-probe-plate-image ${className}`}
+      src={PARKER_PLATE_PATH}
+      alt=""
+      fill
+      sizes="(max-aspect-ratio: 4/3) 84vw, 68vw"
+      priority={priority}
+      unoptimized
+      draggable={false}
+      onLoad={onLoad}
+      onError={onError}
+    />
+  );
+}
+
+function ParkerProbePlate({
+  onReady,
+  pointer,
+  rigRef,
+}: {
+  onReady: () => void;
+  pointer: MutableRefObject<PointerTarget>;
+  rigRef: MutableRefObject<HTMLDivElement | null>;
+}) {
+  const reportedReady = useRef(false);
+  const frame = useRef<number | null>(null);
+  const current = useRef({ x: 0, y: 0 });
+  const reducedMotion = useReducedMotion();
+
+  const reportReady = useCallback(() => {
+    if (reportedReady.current) return;
+    reportedReady.current = true;
+    onReady();
+  }, [onReady]);
+
+  useEffect(() => {
+    if (reducedMotion) return;
+    const update = () => {
+      const targetX = pointer.current.active ? pointer.current.x : 0;
+      const targetY = pointer.current.active ? pointer.current.y : 0;
+      current.current.x += (targetX - current.current.x) * 0.065;
+      current.current.y += (targetY - current.current.y) * 0.065;
+      const rig = rigRef.current;
+      if (rig) {
+        rig.style.setProperty("--probe-rotate-x", `${(-current.current.y * 3).toFixed(3)}deg`);
+        rig.style.setProperty("--probe-rotate-y", `${(current.current.x * 4).toFixed(3)}deg`);
+        rig.style.setProperty("--probe-shift-x", `${(current.current.x * 12).toFixed(3)}px`);
+        rig.style.setProperty("--probe-shift-y", `${(current.current.y * 8).toFixed(3)}px`);
+        rig.style.setProperty("--probe-layer-x", `${(current.current.x * 5).toFixed(3)}px`);
+        rig.style.setProperty("--probe-layer-y", `${(current.current.y * 4).toFixed(3)}px`);
+      }
+      frame.current = window.requestAnimationFrame(update);
+    };
+    frame.current = window.requestAnimationFrame(update);
+    return () => {
+      if (frame.current !== null) window.cancelAnimationFrame(frame.current);
+    };
+  }, [pointer, reducedMotion, rigRef]);
+
+  return (
+    <div className="startup-probe-plate" ref={rigRef}>
+      <div className="startup-probe-plate-hover">
+        <div className="startup-probe-plate-drift">
+          <ProbePlateImage
+            className="startup-probe-plate-image--base"
+            onLoad={reportReady}
+            onError={reportReady}
+            priority
+          />
+
+          <span className="startup-probe-depth startup-probe-depth--shield">
+            <ProbePlateImage />
+          </span>
+          <span className="startup-probe-depth startup-probe-depth--bus">
+            <ProbePlateImage />
+          </span>
+          <span className="startup-probe-depth startup-probe-depth--array-upper">
+            <ProbePlateImage />
+          </span>
+          <span className="startup-probe-depth startup-probe-depth--array-lower">
+            <ProbePlateImage />
+          </span>
+          <span className="startup-probe-depth startup-probe-depth--boom">
+            <ProbePlateImage />
+          </span>
+
+          <span className="startup-probe-attitude-jet startup-probe-attitude-jet--port" />
+          <span className="startup-probe-attitude-jet startup-probe-attitude-jet--starboard" />
+
+          <ProbePlateImage className="startup-probe-plate-image--glitch startup-probe-plate-image--glitch-cyan" />
+          <ProbePlateImage className="startup-probe-plate-image--glitch startup-probe-plate-image--glitch-magenta" />
+        </div>
+      </div>
+    </div>
   );
 }
 
 export function StartupProbeVisual({ onReady }: { onReady: () => void }) {
   const pointer = useRef<PointerTarget>({ x: 0, y: 0, active: false });
+  const rigRef = useRef<HTMLDivElement | null>(null);
 
   return (
     <div
@@ -582,7 +406,7 @@ export function StartupProbeVisual({ onReady }: { onReady: () => void }) {
       }}
     >
       <Canvas
-        dpr={[1, 2]}
+        dpr={[1, 1.5]}
         camera={{ position: [6.8, 3.8, 9.4], fov: 32, near: 0.05, far: 80 }}
         gl={{
           antialias: true,
@@ -591,10 +415,9 @@ export function StartupProbeVisual({ onReady }: { onReady: () => void }) {
           powerPreference: "high-performance",
         }}
       >
-        <ProbeScene onReady={onReady} pointer={pointer} />
+        <ProbeBackdrop />
       </Canvas>
+      <ParkerProbePlate onReady={onReady} pointer={pointer} rigRef={rigRef} />
     </div>
   );
 }
-
-useGLTF.preload(PARKER_MODEL_PATH, true, true);

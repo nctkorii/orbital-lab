@@ -1224,6 +1224,208 @@ select {
   backface-visibility: hidden;
 }
 
+/* Parker plate — a live 2.5D rig built from a sharp, isolated spacecraft plate. */
+
+.startup-probe-plate {
+  --probe-rotate-x: 0deg;
+  --probe-rotate-y: 0deg;
+  --probe-shift-x: 0px;
+  --probe-shift-y: 0px;
+  --probe-layer-x: 0px;
+  --probe-layer-y: 0px;
+  position: absolute;
+  z-index: 1;
+  top: -8vh;
+  right: -4vw;
+  width: min(68vw, 1040px);
+  aspect-ratio: 921 / 928;
+  pointer-events: none;
+  transform-style: preserve-3d;
+  contain: layout paint style;
+}
+
+.startup-probe-plate-hover,
+.startup-probe-plate-drift,
+.startup-probe-depth {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
+.startup-probe-plate-hover {
+  transform:
+    translate3d(var(--probe-shift-x), var(--probe-shift-y), 0)
+    rotateX(var(--probe-rotate-x))
+    rotateY(var(--probe-rotate-y));
+  transition: transform 80ms linear;
+  will-change: transform;
+}
+
+.startup-probe-plate-drift {
+  animation: startup-probe-plate-drift 8.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  will-change: transform;
+}
+
+.startup-probe-plate-image {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+  image-rendering: auto;
+  backface-visibility: hidden;
+}
+
+.startup-probe-plate-image--base {
+  z-index: 1;
+  filter:
+    contrast(1.035)
+    saturate(0.96)
+    drop-shadow(0 20px 32px rgba(0, 0, 0, 0.48))
+    drop-shadow(0 0 8px rgba(89, 210, 255, 0.12));
+}
+
+.startup-probe-depth {
+  z-index: 2;
+  overflow: hidden;
+  transform: translate3d(var(--probe-layer-x), var(--probe-layer-y), 22px);
+  opacity: 0.86;
+  will-change: transform;
+}
+
+.startup-probe-depth .startup-probe-plate-image {
+  filter: contrast(1.04) brightness(1.015);
+}
+
+.startup-probe-depth--shield {
+  clip-path: polygon(0 0, 68% 0, 63% 39%, 38% 48%, 8% 42%, 0 28%);
+  transform: translate3d(var(--probe-layer-x), var(--probe-layer-y), 38px);
+}
+
+.startup-probe-depth--bus {
+  clip-path: polygon(24% 27%, 66% 25%, 72% 64%, 47% 71%, 27% 59%);
+  transform: translate3d(var(--probe-layer-x), var(--probe-layer-y), 54px);
+}
+
+.startup-probe-depth--array-upper {
+  clip-path: polygon(55% 18%, 100% 18%, 100% 38%, 58% 37%);
+  transform: translate3d(var(--probe-layer-x), var(--probe-layer-y), 29px);
+}
+
+.startup-probe-depth--array-lower {
+  clip-path: polygon(20% 51%, 44% 52%, 42% 87%, 17% 91%);
+  transform: translate3d(var(--probe-layer-x), var(--probe-layer-y), 25px);
+}
+
+.startup-probe-depth--boom {
+  clip-path: polygon(47% 54%, 69% 58%, 100% 87%, 100% 100%, 88% 100%, 43% 61%);
+  transform: translate3d(var(--probe-layer-x), var(--probe-layer-y), 42px);
+}
+
+.startup-probe-attitude-jet {
+  position: absolute;
+  z-index: 4;
+  width: 7.5%;
+  height: 2.2%;
+  opacity: 0;
+  transform-origin: 0 50%;
+  clip-path: polygon(0 24%, 100% 50%, 0 76%);
+  background:
+    radial-gradient(ellipse at 4% 50%, rgba(255, 255, 255, 0.96) 0 6%, rgba(118, 226, 255, 0.72) 12%, transparent 47%),
+    linear-gradient(90deg, rgba(221, 251, 255, 0.9), rgba(51, 180, 255, 0.22) 48%, transparent);
+  filter: blur(0.35px) drop-shadow(0 0 4px rgba(76, 207, 255, 0.55));
+  mix-blend-mode: screen;
+  will-change: opacity, transform;
+}
+
+.startup-probe-attitude-jet--port {
+  top: 51.5%;
+  left: 31.5%;
+  rotate: 198deg;
+  animation: startup-probe-attitude-pulse 12.8s steps(1, end) infinite;
+}
+
+.startup-probe-attitude-jet--starboard {
+  top: 48.5%;
+  left: 68%;
+  rotate: 12deg;
+  animation: startup-probe-attitude-pulse 17.2s 6.4s steps(1, end) infinite;
+}
+
+.startup-probe-plate-image--glitch {
+  z-index: 5;
+  opacity: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  will-change: clip-path, opacity, transform;
+}
+
+.startup-probe-plate-image--glitch-cyan {
+  filter: sepia(1) saturate(6) hue-rotate(142deg) brightness(1.28);
+  animation: startup-probe-plate-glitch-cyan 8.9s steps(1, end) infinite;
+}
+
+.startup-probe-plate-image--glitch-magenta {
+  filter: sepia(1) saturate(8) hue-rotate(278deg) brightness(1.2);
+  animation: startup-probe-plate-glitch-magenta 8.9s 36ms steps(1, end) infinite;
+}
+
+@keyframes startup-probe-plate-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) rotateZ(-0.16deg); }
+  37% { transform: translate3d(-3px, 5px, 0) rotateZ(0.12deg); }
+  72% { transform: translate3d(2px, -3px, 0) rotateZ(-0.06deg); }
+}
+
+@keyframes startup-probe-attitude-pulse {
+  0%, 74.8%, 76.8%, 100% { opacity: 0; transform: scaleX(0.08) scaleY(0.55); }
+  75% { opacity: 0.72; transform: scaleX(0.36) scaleY(0.78); }
+  75.2% { opacity: 0.34; transform: scaleX(0.72) scaleY(0.54); }
+  75.45% { opacity: 0.62; transform: scaleX(0.48) scaleY(0.82); }
+  75.7% { opacity: 0.24; transform: scaleX(1) scaleY(0.42); }
+  76.1% { opacity: 0.08; transform: scaleX(0.72) scaleY(0.32); }
+}
+
+@keyframes startup-probe-plate-glitch-cyan {
+  0%, 63.2%, 64.1%, 100% { opacity: 0; clip-path: inset(0); transform: translate3d(0, 0, 0); }
+  63.28% { opacity: 0.34; clip-path: inset(18% 0 66% 0); transform: translate3d(8px, -1px, 0); }
+  63.42% { opacity: 0.18; clip-path: inset(49% 0 42% 0); transform: translate3d(-5px, 1px, 0); }
+  63.58% { opacity: 0.28; clip-path: inset(72% 0 16% 0); transform: translate3d(6px, 0, 0); }
+  63.82% { opacity: 0.12; clip-path: inset(28% 0 61% 0); transform: translate3d(-3px, 0, 0); }
+}
+
+@keyframes startup-probe-plate-glitch-magenta {
+  0%, 63.2%, 64.1%, 100% { opacity: 0; clip-path: inset(0); transform: translate3d(0, 0, 0); }
+  63.28% { opacity: 0.2; clip-path: inset(24% 0 62% 0); transform: translate3d(-7px, 1px, 0); }
+  63.42% { opacity: 0.16; clip-path: inset(54% 0 34% 0); transform: translate3d(5px, 0, 0); }
+  63.7% { opacity: 0.22; clip-path: inset(79% 0 10% 0); transform: translate3d(-5px, -1px, 0); }
+}
+
+@media (max-aspect-ratio: 4 / 3) {
+  .startup-probe-plate {
+    top: 5vh;
+    right: -12vw;
+    width: min(84vw, 900px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .startup-probe-plate-hover,
+  .startup-probe-plate-drift,
+  .startup-probe-attitude-jet,
+  .startup-probe-plate-image--glitch {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .startup-probe-attitude-jet,
+  .startup-probe-plate-image--glitch {
+    display: none;
+  }
+}
+
 .startup-grid-overlay {
   position: absolute;
   inset: 0;
