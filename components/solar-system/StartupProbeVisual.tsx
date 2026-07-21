@@ -9,7 +9,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type MutableRefObject,
 } from "react";
 import {
   AdditiveBlending,
@@ -105,12 +104,6 @@ const STAR_BACKDROP_FRAGMENT_SHADER = /* glsl */ `
     gl_FragColor = vec4(color, alpha);
   }
 `;
-
-type PointerTarget = {
-  x: number;
-  y: number;
-  active: boolean;
-};
 
 function useReducedMotion() {
   const [reduced, setReduced] = useState(false);
@@ -307,17 +300,10 @@ function ProbePlateImage({
 
 function ParkerProbePlate({
   onReady,
-  pointer,
-  rigRef,
 }: {
   onReady: () => void;
-  pointer: MutableRefObject<PointerTarget>;
-  rigRef: MutableRefObject<HTMLDivElement | null>;
 }) {
   const reportedReady = useRef(false);
-  const frame = useRef<number | null>(null);
-  const current = useRef({ x: 0, y: 0 });
-  const reducedMotion = useReducedMotion();
 
   const reportReady = useCallback(() => {
     if (reportedReady.current) return;
@@ -325,32 +311,8 @@ function ParkerProbePlate({
     onReady();
   }, [onReady]);
 
-  useEffect(() => {
-    if (reducedMotion) return;
-    const update = () => {
-      const targetX = pointer.current.active ? pointer.current.x : 0;
-      const targetY = pointer.current.active ? pointer.current.y : 0;
-      current.current.x += (targetX - current.current.x) * 0.065;
-      current.current.y += (targetY - current.current.y) * 0.065;
-      const rig = rigRef.current;
-      if (rig) {
-        rig.style.setProperty("--probe-rotate-x", `${(-current.current.y * 3).toFixed(3)}deg`);
-        rig.style.setProperty("--probe-rotate-y", `${(current.current.x * 4).toFixed(3)}deg`);
-        rig.style.setProperty("--probe-shift-x", `${(current.current.x * 12).toFixed(3)}px`);
-        rig.style.setProperty("--probe-shift-y", `${(current.current.y * 8).toFixed(3)}px`);
-        rig.style.setProperty("--probe-layer-x", `${(current.current.x * 5).toFixed(3)}px`);
-        rig.style.setProperty("--probe-layer-y", `${(current.current.y * 4).toFixed(3)}px`);
-      }
-      frame.current = window.requestAnimationFrame(update);
-    };
-    frame.current = window.requestAnimationFrame(update);
-    return () => {
-      if (frame.current !== null) window.cancelAnimationFrame(frame.current);
-    };
-  }, [pointer, reducedMotion, rigRef]);
-
   return (
-    <div className="startup-probe-plate" ref={rigRef}>
+    <div className="startup-probe-plate">
       <div className="startup-probe-plate-hover">
         <div className="startup-probe-plate-drift">
           <ProbePlateImage
@@ -388,22 +350,10 @@ function ParkerProbePlate({
 }
 
 export function StartupProbeVisual({ onReady }: { onReady: () => void }) {
-  const pointer = useRef<PointerTarget>({ x: 0, y: 0, active: false });
-  const rigRef = useRef<HTMLDivElement | null>(null);
-
   return (
     <div
       className="startup-probe-render"
       aria-hidden="true"
-      onPointerMove={(event) => {
-        const bounds = event.currentTarget.getBoundingClientRect();
-        pointer.current.x = ((event.clientX - bounds.left) / bounds.width) * 2 - 1;
-        pointer.current.y = ((event.clientY - bounds.top) / bounds.height) * 2 - 1;
-        pointer.current.active = true;
-      }}
-      onPointerLeave={() => {
-        pointer.current.active = false;
-      }}
     >
       <Canvas
         dpr={[1, 1.5]}
@@ -417,7 +367,7 @@ export function StartupProbeVisual({ onReady }: { onReady: () => void }) {
       >
         <ProbeBackdrop />
       </Canvas>
-      <ParkerProbePlate onReady={onReady} pointer={pointer} rigRef={rigRef} />
+      <ParkerProbePlate onReady={onReady} />
     </div>
   );
 }

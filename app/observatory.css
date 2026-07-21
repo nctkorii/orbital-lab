@@ -1186,6 +1186,8 @@ select {
   background: #03070d;
   opacity: 1;
   transition: opacity 620ms ease;
+  perspective: 1400px;
+  perspective-origin: 50% 50%;
 }
 
 .startup-screen::before,
@@ -1196,6 +1198,16 @@ select {
 .startup-screen.is-exiting {
   opacity: 0;
   pointer-events: none;
+}
+
+.startup-parallax-scene {
+  position: absolute;
+  inset: 0;
+  transform: var(--startup-scene-transform, translate3d(0, 0, 0));
+  transform-style: preserve-3d;
+  transform-origin: 50% 50%;
+  backface-visibility: hidden;
+  will-change: transform;
 }
 
 .startup-probe-render {
@@ -1227,12 +1239,6 @@ select {
 /* Parker plate — a live 2.5D rig built from a sharp, isolated spacecraft plate. */
 
 .startup-probe-plate {
-  --probe-rotate-x: 0deg;
-  --probe-rotate-y: 0deg;
-  --probe-shift-x: 0px;
-  --probe-shift-y: 0px;
-  --probe-layer-x: 0px;
-  --probe-layer-y: 0px;
   position: absolute;
   z-index: 1;
   top: -8vh;
@@ -1253,10 +1259,7 @@ select {
 }
 
 .startup-probe-plate-hover {
-  transform:
-    translate3d(var(--probe-shift-x), var(--probe-shift-y), 0)
-    rotateX(var(--probe-rotate-x))
-    rotateY(var(--probe-rotate-y));
+  transform: var(--probe-hover-transform, translate3d(0, 0, 0));
   transition: transform 80ms linear;
   will-change: transform;
 }
@@ -1291,7 +1294,7 @@ select {
 .startup-probe-depth {
   z-index: 2;
   overflow: hidden;
-  transform: translate3d(var(--probe-layer-x), var(--probe-layer-y), 22px);
+  transform: translate3d(var(--probe-layer-x, 0px), var(--probe-layer-y, 0px), 22px);
   opacity: 0.86;
   will-change: transform;
 }
@@ -1302,27 +1305,27 @@ select {
 
 .startup-probe-depth--shield {
   clip-path: polygon(0 0, 68% 0, 63% 39%, 38% 48%, 8% 42%, 0 28%);
-  transform: translate3d(var(--probe-layer-x), var(--probe-layer-y), 38px);
+  transform: translate3d(var(--probe-layer-x, 0px), var(--probe-layer-y, 0px), 38px);
 }
 
 .startup-probe-depth--bus {
   clip-path: polygon(24% 27%, 66% 25%, 72% 64%, 47% 71%, 27% 59%);
-  transform: translate3d(var(--probe-layer-x), var(--probe-layer-y), 54px);
+  transform: translate3d(var(--probe-layer-x, 0px), var(--probe-layer-y, 0px), 54px);
 }
 
 .startup-probe-depth--array-upper {
   clip-path: polygon(55% 18%, 100% 18%, 100% 38%, 58% 37%);
-  transform: translate3d(var(--probe-layer-x), var(--probe-layer-y), 29px);
+  transform: translate3d(var(--probe-layer-x, 0px), var(--probe-layer-y, 0px), 29px);
 }
 
 .startup-probe-depth--array-lower {
   clip-path: polygon(20% 51%, 44% 52%, 42% 87%, 17% 91%);
-  transform: translate3d(var(--probe-layer-x), var(--probe-layer-y), 25px);
+  transform: translate3d(var(--probe-layer-x, 0px), var(--probe-layer-y, 0px), 25px);
 }
 
 .startup-probe-depth--boom {
   clip-path: polygon(47% 54%, 69% 58%, 100% 87%, 100% 100%, 88% 100%, 43% 61%);
-  transform: translate3d(var(--probe-layer-x), var(--probe-layer-y), 42px);
+  transform: translate3d(var(--probe-layer-x, 0px), var(--probe-layer-y, 0px), 42px);
 }
 
 .startup-probe-attitude-jet {
@@ -2093,6 +2096,25 @@ select {
   pointer-events: none;
 }
 
+.startup-grid-overlay,
+.startup-cover-frame,
+.startup-signal-corruption {
+  transform: var(--startup-far-transform, translate3d(0, 0, 0));
+  will-change: transform;
+}
+
+.startup-progress-panel,
+.startup-footer {
+  transform: var(--startup-mid-transform, translate3d(0, 0, 0));
+  will-change: transform;
+}
+
+.startup-mission-copy,
+.startup-probe-callouts {
+  transform: var(--startup-near-transform, translate3d(0, 0, 0));
+  will-change: transform;
+}
+
 .probe-callout {
   --callout-delay: 0ms;
   position: absolute;
@@ -2501,5 +2523,17 @@ select {
   .probe-callout-leader {
     animation: none !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .startup-parallax-scene,
+  .startup-grid-overlay,
+  .startup-cover-frame,
+  .startup-signal-corruption,
+  .startup-progress-panel,
+  .startup-footer,
+  .startup-mission-copy,
+  .startup-probe-callouts,
+  .startup-probe-plate-hover {
+    transform: none !important;
   }
 }

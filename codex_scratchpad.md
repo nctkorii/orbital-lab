@@ -1,5 +1,12 @@
 ## Session Log
 
+- 2026-07-20 20:15 EDT — Full startup-menu pointer depth
+  - Changed: Moved pointer capture from the Parker plate to the complete startup cover and added one parent requestAnimationFrame controller that drives shallow scene tilt plus far, mid, and near HUD planes through inherited CSS variables. Preserved a stronger nested probe response, the centered composition, every control, all copy, and the launch transition.
+  - Mistakes/corrections: No implementation mistake remained in the final pass. The user expanded the accepted probe-only hover behavior to the entire menu, so the interaction scope changed without authorizing a visual redesign.
+  - Worked: Opposite-corner browser checks produced opposite transforms for the cover frame, title, probe, and complete scene; the centered state remains identical; viewport overflow stays at zero; reduced motion resets every plane; lint, production build, all ten tests, and diff checks pass.
+  - Didn't work: Combining a large screenshot and style dump in one browser-tool response exceeded the result budget once; a compact computed-transform check completed cleanly.
+  - Next-time rule: Centralize high-frequency pointer motion in one parent animation frame and distribute depth with inherited CSS variables, keeping React state and component-local listeners out of the render loop.
+
 - 2026-07-20 19:58 EDT — Parker 2.5D photographic probe rig
   - Changed: Replaced only the startup probe renderer with a sharp 921×928 transparent Parker spacecraft plate derived from the approved detailed reference. Built a live layered 2.5D rig with mouse parallax, independently offset shield/bus/array/boom depth masks, slow inertial drift, probe-only cyan/magenta signal slices, and brief side-mounted attitude-control puffs. Preserved the existing starfield, HUD, callouts, telemetry, progress, READY control, and transition without edits.
   - Mistakes/corrections: The previous model had an invented continuous central rocket plume and could not meet close-up detail expectations. The user explicitly allowed an animated image for the probe only and prohibited any UI change. The first chroma-removal command used unavailable `python`; rerunning the provided helper with `python3` succeeded.
@@ -456,6 +463,8 @@
 - A transparent back-facing scene sphere plus a primary-button movement threshold turns intentional empty-space clicks into deselection without reacting to camera drags.
 ## User Preferences
 
+- Apply startup pointer depth to the entire live cover, not only the probe; keep the whole-menu tilt shallower than the nested probe parallax and do not reposition the accepted UI.
+
 - For the current Parker refinement, prioritize high-resolution image detail with Live2D/Spine-like layered parallax, deformation, and subtle independent motion; no other UI changes are allowed.
 
 - The Parker startup must remain a live interface: independently rendered HUD marks and callouts, a sharp 3D probe with thruster motion, mouse-driven depth/parallax, persistent magenta/cyan telemetry, and a real READY control. The fifth image is a layout/detail guide, not a background replacement.
@@ -508,6 +517,8 @@
 - Selection markers should look like HUD interface chrome and must not resemble a planet’s physical features.
 
 ## Repo-Specific Conventions
+
+- Drive startup parallax from one requestAnimationFrame loop in `StartupScreen`, fan it out through inherited CSS variables, preserve an identity transform at the centered pointer, and reset all scene planes under reduced motion.
 
 - Keep the startup backdrop canvas capped at 1.5× DPR and render the Parker subject as the sharp alpha plate at `public/images/probe/parker-probe-rig.png`; require the plate load before readiness, preserve its 2.5D pointer/depth behavior, and tear the startup renderer down before the Lab becomes interactive.
 - Parker attitude-control effects must be short, restrained side-nozzle puffs; never restore a continuous central rocket plume.

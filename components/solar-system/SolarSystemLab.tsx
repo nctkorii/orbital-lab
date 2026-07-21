@@ -145,6 +145,10 @@ function StartupScreen({
   onProbeReady: () => void;
   onTransitComplete: () => void;
 }) {
+  const parallaxSceneRef = useRef<HTMLDivElement>(null);
+  const parallaxFrameRef = useRef<number | null>(null);
+  const parallaxPointerRef = useRef({ x: 0, y: 0, active: false });
+  const parallaxCurrentRef = useRef({ x: 0, y: 0 });
   const roundedProgress = Math.round(progress);
   const ready = phase === "ready";
   const launching = phase === "launching" || phase === "exiting";
@@ -163,11 +167,79 @@ function StartupScreen({
   const style = {
     "--startup-progress": `${progress}%`,
   } as CSSProperties;
+
+  useEffect(() => {
+    if (launching || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+
+    const updateParallax = () => {
+      const targetX = parallaxPointerRef.current.active
+        ? parallaxPointerRef.current.x
+        : 0;
+      const targetY = parallaxPointerRef.current.active
+        ? parallaxPointerRef.current.y
+        : 0;
+      parallaxCurrentRef.current.x +=
+        (targetX - parallaxCurrentRef.current.x) * 0.07;
+      parallaxCurrentRef.current.y +=
+        (targetY - parallaxCurrentRef.current.y) * 0.07;
+
+      const x = parallaxCurrentRef.current.x;
+      const y = parallaxCurrentRef.current.y;
+      const scene = parallaxSceneRef.current;
+      if (scene) {
+        scene.style.setProperty(
+          "--startup-scene-transform",
+          `translate3d(${(x * 3).toFixed(3)}px, ${(y * 2.2).toFixed(3)}px, 0) rotateX(${(-y * 0.85).toFixed(3)}deg) rotateY(${(x * 1.15).toFixed(3)}deg)`,
+        );
+        scene.style.setProperty(
+          "--startup-far-transform",
+          `translate3d(${(-x * 2.5).toFixed(3)}px, ${(-y * 1.8).toFixed(3)}px, 0)`,
+        );
+        scene.style.setProperty(
+          "--startup-mid-transform",
+          `translate3d(${(x * 2.8).toFixed(3)}px, ${(y * 2).toFixed(3)}px, 0)`,
+        );
+        scene.style.setProperty(
+          "--startup-near-transform",
+          `translate3d(${(x * 6.5).toFixed(3)}px, ${(y * 4.5).toFixed(3)}px, 0)`,
+        );
+        scene.style.setProperty(
+          "--probe-hover-transform",
+          `translate3d(${(x * 12).toFixed(3)}px, ${(y * 8).toFixed(3)}px, 0) rotateX(${(-y * 3).toFixed(3)}deg) rotateY(${(x * 4).toFixed(3)}deg)`,
+        );
+        scene.style.setProperty("--probe-layer-x", `${(x * 5).toFixed(3)}px`);
+        scene.style.setProperty("--probe-layer-y", `${(y * 4).toFixed(3)}px`);
+      }
+
+      parallaxFrameRef.current = window.requestAnimationFrame(updateParallax);
+    };
+
+    parallaxFrameRef.current = window.requestAnimationFrame(updateParallax);
+    return () => {
+      if (parallaxFrameRef.current !== null) {
+        window.cancelAnimationFrame(parallaxFrameRef.current);
+      }
+    };
+  }, [launching]);
+
   return (
     <div
       className={`startup-screen is-${phase}`}
       style={style}
       aria-label={launching ? "Spacecraft launch sequence" : undefined}
+      onPointerMove={(event) => {
+        const bounds = event.currentTarget.getBoundingClientRect();
+        parallaxPointerRef.current.x =
+          ((event.clientX - bounds.left) / bounds.width) * 2 - 1;
+        parallaxPointerRef.current.y =
+          ((event.clientY - bounds.top) / bounds.height) * 2 - 1;
+        parallaxPointerRef.current.active = true;
+      }}
+      onPointerLeave={() => {
+        parallaxPointerRef.current.active = false;
+      }}
     >
       {launching && (
         <BlackHoleTransit
@@ -177,7 +249,7 @@ function StartupScreen({
       )}
 
       {!launching && (
-        <>
+        <div className="startup-parallax-scene" ref={parallaxSceneRef}>
           <StartupProbeVisual onReady={onProbeReady} />
           <div className="startup-grid-overlay" aria-hidden="true" />
           <div className="startup-cover-frame" aria-hidden="true">
@@ -261,7 +333,7 @@ function StartupScreen({
             <span>OL–01 · PARKER SOLAR PROBE / NASA VTAD</span>
             <span>WebGL mission visualization · Educational model</span>
           </footer>
-        </>
+        </div>
       )}
 
       {launching && (
