@@ -1,5 +1,12 @@
 ## Session Log
 
+- 2026-07-21 12:15 EDT — GitHub publication for verified Lab release
+  - Changed: Pushed the existing clean `codex/netlify-vinext-deployment` branch through commit `59ac539` to `origin`; GitHub now contains the full verified UI, focus-camera, overlap, and low-power rendering update set.
+  - Mistakes/corrections: None. The user requested a GitHub push, so no additional source changes or PR were created.
+  - Worked: Confirmed the remote, authenticated GitHub CLI session, clean worktree, ahead-only commit range, and successful tracked push.
+  - Didn't work: N/A.
+  - Next-time rule: For a release-only request, inspect the exact ahead range, push the existing verified branch, and do not introduce unrelated commits or a PR unless requested.
+
 - 2026-07-21 12:05 EDT — Object-specific focus repair, collision-free Lab chrome, and adaptive low-power budget
   - Changed: Fixed paused CameraRig tracking so orbiting bodies retain their rendered position instead of falling back to the Sun; made every inspector Focus Camera control invoke its own object ID; replaced the header icon lockup with the startup-derived ORBITAL/LAB wordmark; rebuilt bulky nav, timeline, rate, focus, and inspector controls as compact low-contrast command surfaces; replaced the two colliding pseudo-element labels with bounded semantic empty-state content; and reduced GPU/React work through adaptive antialiasing, lower DPR/catalog/belt budgets, broader constrained-device detection, and 2 Hz non-scene clock synchronization.
   - Mistakes/corrections: The previous CameraRig branch treated “not actively playing” as “focus the origin,” so every paused planetary focus targeted the Sun. The previous UI skin also placed the timeline label outside its panel and assigned both decoration and long copy to the inspector's same pseudo-element.
