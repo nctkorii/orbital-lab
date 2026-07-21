@@ -527,7 +527,7 @@ function AnimatedNumber({
 }
 
 function FocusButton({ objectId }: { objectId: CelestialObjectId }) {
-  const { focusedObjectId, requestFocus } = useSimulation();
+  const { focusedObjectId, focusObject } = useSimulation();
   const isLocked = focusedObjectId === objectId;
 
   return (
@@ -535,7 +535,7 @@ function FocusButton({ objectId }: { objectId: CelestialObjectId }) {
       type="button"
       variant="outline"
       className={`focus-button${isLocked ? " is-locked" : ""}`}
-      onClick={requestFocus}
+      onClick={() => focusObject(objectId)}
       aria-pressed={isLocked}
     >
       <Crosshair size={15} aria-hidden="true" />
@@ -1134,7 +1134,13 @@ export function SelectedObjectInspector() {
       <aside
         className="side-panel inspector inspector-empty"
         aria-label="Object details"
-      />
+      >
+        <div className="inspector-empty-state">
+          <span>Target link / standby</span>
+          <strong>Select an object</strong>
+          <p>Choose a world from the catalog or viewport to inspect its mission data.</p>
+        </div>
+      </aside>
     );
   }
   if (selectedObjectId === "sun") return <SunInspector key="sun" />;

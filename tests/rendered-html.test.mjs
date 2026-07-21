@@ -31,16 +31,20 @@ test("server-renders the Orbital Lab workspace", async () => {
   const html = await response.text();
   assert.match(html, /<title>Orbital Lab — Interactive Solar System<\/title>/i);
   assert.match(html, /Orbital/);
-  assert.match(html, /Interactive solar atlas/);
+  assert.match(html, /Real-time celestial systems/);
   assert.match(html, /NASA\/JPL model/);
   assert.match(html, /Simulation date/);
   assert.doesNotMatch(html, /codex-preview|Your site is taking shape/i);
 });
 
 test("uses a static cyber-mission Lab skin and a branded rate selector", async () => {
-  const [panels, labStyles, layout] = await Promise.all([
+  const [panels, lab, labStyles, layout] = await Promise.all([
     readFile(
       new URL("../components/solar-system/WorkspacePanels.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../components/solar-system/SolarSystemLab.tsx", import.meta.url),
       "utf8",
     ),
     readFile(new URL("../app/lab-cyber-ui.css", import.meta.url), "utf8"),
@@ -52,6 +56,11 @@ test("uses a static cyber-mission Lab skin and a branded rate selector", async (
   assert.match(labStyles, /\.side-panel\s*\{[\s\S]*?clip-path: polygon/);
   assert.match(labStyles, /\.inspector\s*\{[\s\S]*?animation: none/);
   assert.match(labStyles, /\.rate-selector-menu\s*\{/);
+  assert.match(lab, /className="brand-wordmark"/);
+  assert.match(lab, /<strong>ORBITAL<\/strong><b>\/LAB<\/b>/);
+  assert.match(panels, /className="inspector-empty-state"/);
+  assert.match(labStyles, /\.timeline-panel::after\s*\{[\s\S]*?content: none/);
+  assert.doesNotMatch(labStyles, /AWAITING TARGET \/ SELECT AN OBJECT/);
   assert.match(panels, /function SimulationRateControl/);
   assert.match(panels, /aria-haspopup="listbox"/);
   assert.match(panels, /role="listbox"/);
@@ -238,8 +247,9 @@ test("gates startup on the complete scene and begins with no selected object", a
   assert.doesNotMatch(cursorWake, /useState/);
   assert.match(performanceBudget, /hardwareConcurrency/);
   assert.match(performanceBudget, /deviceMemory/);
-  assert.match(performanceBudget, /gaiaStarCount: 7_200/);
-  assert.match(performanceBudget, /sceneFps: 24/);
+  assert.match(performanceBudget, /antialias: false/);
+  assert.match(performanceBudget, /gaiaStarCount: 4_800/);
+  assert.match(performanceBudget, /sceneFps: 20/);
   assert.match(scene, /SimulationFrameDriver maxFps=\{sceneFps\}/);
   assert.match(scene, /powerPreference: "low-power"/);
   assert.match(scene, /if \(!document\.hidden\) invalidate\(\)/);
@@ -308,7 +318,7 @@ test("includes educational profiles and accessible interactive interiors", async
 });
 
 test("tracks focus through camera controls and clears only on an empty click", async () => {
-  const [context, scene, lab, styles] = await Promise.all([
+  const [context, scene, lab, panels, styles] = await Promise.all([
     readFile(
       new URL("../contexts/SimulationContext.tsx", import.meta.url),
       "utf8",
@@ -321,12 +331,25 @@ test("tracks focus through camera controls and clears only on an empty click", a
       new URL("../components/solar-system/SolarSystemLab.tsx", import.meta.url),
       "utf8",
     ),
+    readFile(
+      new URL("../components/solar-system/WorkspacePanels.tsx", import.meta.url),
+      "utf8",
+    ),
     readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
   ]);
 
   assert.match(context, /focusedObjectId/);
   assert.match(context, /clearSelection/);
   assert.match(scene, /trackingDelta/);
+  assert.match(
+    scene,
+    /if \(focusedOrbitingBody\) \{[\s\S]*?isPlaying[\s\S]*?: renderedPosition/,
+  );
+  assert.doesNotMatch(
+    scene,
+    /if \(focusedOrbitingBody && isPlaying\)[\s\S]*?else \{\s*targetPosition\.current\.set\(0, 0, 0\)/,
+  );
+  assert.match(panels, /onClick=\{\(\) => focusObject\(objectId\)\}/);
   assert.match(scene, /cancelTransitionRef\.current/);
   assert.match(scene, /onStart=\{\(\) => cancelFocusTransition\.current\?\.\(\)\}/);
   assert.doesNotMatch(scene, /onStart=\{releaseFocus\}/);
@@ -419,7 +442,7 @@ test("uses scientific assets, visibility-enhanced body radii, and restrained VFX
   assert.doesNotMatch(scene, /<Bloom/);
   assert.match(scene, /frameloop="demand"/);
   assert.match(scene, /performanceBudget\.sceneDpr/);
-  assert.match(scene, /antialias: true/);
+  assert.match(scene, /antialias: performanceBudget\.antialias/);
   assert.doesNotMatch(scene, /AdaptiveDpr/);
   assert.doesNotMatch(scene, /function SunRays/);
   assert.doesNotMatch(scene, /sunRaysFragmentShader/);

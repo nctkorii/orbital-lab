@@ -1,5 +1,6 @@
 export type VisualPerformanceBudget = {
   constrained: boolean;
+  antialias: boolean;
   sceneDpr: number;
   startupDpr: number;
   sceneFps: number;
@@ -16,20 +17,22 @@ type BudgetNavigator = Navigator & {
 
 const FULL_BUDGET: VisualPerformanceBudget = {
   constrained: false,
-  sceneDpr: 1.25,
+  antialias: true,
+  sceneDpr: 1.15,
   startupDpr: 1.1,
   sceneFps: 30,
-  gaiaStarCount: 12_000,
-  asteroidCount: 1_100,
+  gaiaStarCount: 10_000,
+  asteroidCount: 900,
 };
 
 const CONSTRAINED_BUDGET: VisualPerformanceBudget = {
   constrained: true,
+  antialias: false,
   sceneDpr: 1,
   startupDpr: 1,
-  sceneFps: 24,
-  gaiaStarCount: 7_200,
-  asteroidCount: 720,
+  sceneFps: 20,
+  gaiaStarCount: 4_800,
+  asteroidCount: 480,
 };
 
 export function getVisualPerformanceBudget(): VisualPerformanceBudget {
@@ -43,7 +46,7 @@ export function getVisualPerformanceBudget(): VisualPerformanceBudget {
     window.innerHeight *
     Math.min(window.devicePixelRatio || 1, 2) ** 2;
   const constrained =
-    (device.hardwareConcurrency ?? 8) <= 6 ||
+    (device.hardwareConcurrency ?? 8) <= 8 ||
     (device.deviceMemory ?? 8) <= 6 ||
     backingPixels >= 5_500_000 ||
     device.connection?.saveData === true ||

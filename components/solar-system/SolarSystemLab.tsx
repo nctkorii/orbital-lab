@@ -445,12 +445,11 @@ function SolarSystemWorkspace() {
         )}
         <header className="app-header">
           <a className="brand" href="#workspace" aria-label="Orbital Lab home">
-            <span className="brand-mark">
-              <Orbit size={20} aria-hidden="true" />
+            <span className="brand-wordmark" aria-hidden="true">
+              <strong>ORBITAL</strong><b>/LAB</b>
             </span>
             <span className="brand-copy">
-              Orbital <span>Lab</span>
-              <small>Interactive solar atlas</small>
+              <small>Real-time celestial systems</small>
             </span>
           </a>
 

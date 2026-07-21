@@ -1,5 +1,12 @@
 ## Session Log
 
+- 2026-07-21 12:05 EDT — Object-specific focus repair, collision-free Lab chrome, and adaptive low-power budget
+  - Changed: Fixed paused CameraRig tracking so orbiting bodies retain their rendered position instead of falling back to the Sun; made every inspector Focus Camera control invoke its own object ID; replaced the header icon lockup with the startup-derived ORBITAL/LAB wordmark; rebuilt bulky nav, timeline, rate, focus, and inspector controls as compact low-contrast command surfaces; replaced the two colliding pseudo-element labels with bounded semantic empty-state content; and reduced GPU/React work through adaptive antialiasing, lower DPR/catalog/belt budgets, broader constrained-device detection, and 2 Hz non-scene clock synchronization.
+  - Mistakes/corrections: The previous CameraRig branch treated “not actively playing” as “focus the origin,” so every paused planetary focus targeted the Sun. The previous UI skin also placed the timeline label outside its panel and assigned both decoration and long copy to the inspector's same pseudo-element.
+  - Worked: Live 1280×720 browser QA shows a selected, paused Earth centered after Focus Camera, the ORBITAL/LAB header, a clean empty inspector, and no display-scale/timeline or inspector rail/text overlaps. Lint, Vinext build, all 11 regression tests, and diff checks pass.
+  - Didn't work: The initial source dump was too broad and truncated; subsequent targeted searches isolated CameraRig and the two pseudo-element collisions cleanly.
+  - Next-time rule: A camera target may use the origin only for the Sun; paused orbiting bodies must retain their rendered ephemeris position, and decorative pseudo-elements must never carry responsive UI copy.
+
 - 2026-07-21 11:05 EDT — Static cyber-mission Lab UI and custom temporal selector
   - Changed: Added a dedicated final-layer Lab skin that restyles the header, catalog, viewport HUD, layer menu, timeline, inspector, cards, tabs, controls, and responsive states with the main menu's angular cyan/magenta cyber-mission language. Applied Oxanium to command surfaces while retaining Space Grotesk for longer educational copy. Replaced the native simulation-rate select with a branded temporal multiplier menu supporting mouse, Arrow keys, Home/End, Escape, focus restoration, and selected-state semantics.
   - Mistakes/corrections: None during implementation. The user explicitly limited this stage to interface work and requested no added animation effects, so the Lab skin disables interface transitions and removes the inspector entrance animation while leaving the scientific scene and simulation logic unchanged.
@@ -404,6 +411,10 @@
 
 ## Mistakes & Corrections
 
+- [assumption] [tests] “Paused” is not a valid Sun fallback for CameraRig; use the focused orbiting body's rendered position unless the focused object is actually the Sun, and cover both paths with regression tests.
+- [style] [scope] Do not reuse a panel rail pseudo-element for empty-state copy or position decorative labels outside bounded controls; use semantic content inside the panel to prevent responsive overlap.
+- [perf] Constrained-device optimization must reduce fragment load and scene population together: disable MSAA, hold DPR at 1, lower catalog/belt instances, cap playback, and decouple React date updates from the per-frame Three clock.
+
 - [scope] [style] A Lab UI makeover must remain static when requested: match the startup's cyber-mission visual language through layout, type, surfaces, and states without adding new animation systems or touching the scientific renderer.
 - [style] [tests] Replacing a generic native selector requires a branded control with visible focus, Arrow/Home/End navigation, Escape handling, focus restoration, and a regression assertion that the native `<select>` is gone.
 
@@ -599,6 +610,10 @@
 - Selection markers should look like HUD interface chrome and must not resemble a planet’s physical features.
 
 ## Repo-Specific Conventions
+
+- Route every inspector Focus Camera click through `focusObject(objectId)`; never depend on a separately captured selected object when the button already owns the target ID.
+- Keep `.timeline-panel` labels inside its semantic content and keep `.inspector::before` decoration-only; empty inspector messaging belongs in `.inspector-empty-state`.
+- Use `VisualPerformanceBudget.antialias` with the existing demand Canvas so low-core, low-memory, high-pixel, reduced-motion, or save-data clients receive the constrained GPU path automatically.
 
 - Import `app/lab-cyber-ui.css` after the legacy interface styles so it owns static Lab presentation without altering startup screens or scene code. Keep simulation rates centralized in `SimulationRateControl`; do not restore a native rate `<select>`.
 

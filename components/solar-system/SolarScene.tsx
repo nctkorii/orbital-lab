@@ -788,12 +788,17 @@ function CameraRig({
   useFrame(() => {
     if (!focusedObjectId || !controls.current) return;
 
-    if (focusedOrbitingBody && isPlaying) {
+    if (focusedOrbitingBody) {
       targetPosition.current.set(
-        ...renderPosition(
-          heliocentricPosition(focusedOrbitingBody.elements, getSimulationDate()),
-          orbitSpacing,
-        ),
+        ...(isPlaying
+          ? renderPosition(
+              heliocentricPosition(
+                focusedOrbitingBody.elements,
+                getSimulationDate(),
+              ),
+              orbitSpacing,
+            )
+          : renderedPosition),
       );
     } else {
       targetPosition.current.set(0, 0, 0);
@@ -1117,7 +1122,7 @@ export function SolarScene({
       dpr={[1, performanceBudget.sceneDpr]}
       camera={{ position: [0, 60, 82], fov: 48, near: 0.015, far: 2800 }}
       gl={{
-        antialias: true,
+        antialias: performanceBudget.antialias,
         alpha: false,
         stencil: false,
         powerPreference: "low-power",

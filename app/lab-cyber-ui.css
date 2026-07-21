@@ -89,37 +89,37 @@
 }
 
 .brand {
-  gap: 12px;
+  display: grid;
+  gap: 2px;
   font-family: var(--font-data);
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.055em;
   text-transform: uppercase;
 }
 
-.brand-mark {
-  width: 36px;
-  height: 36px;
-  color: var(--lab-cyan);
-  border-color: rgba(69, 228, 255, 0.52);
-  border-radius: 0;
-  background:
-    linear-gradient(135deg, rgba(69, 228, 255, 0.16), transparent 54%),
-    rgba(5, 18, 27, 0.92);
-  box-shadow: inset 0 0 16px rgba(69, 228, 255, 0.07);
-  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+.brand-wordmark {
+  display: flex;
+  align-items: baseline;
+  color: #f3fbff;
+  font-size: 17px;
+  font-weight: 740;
+  letter-spacing: -0.035em;
+  line-height: 1;
 }
 
-.brand > .brand-copy > span {
+.brand-wordmark strong,
+.brand-wordmark b {
+  font: inherit;
+}
+
+.brand-wordmark b {
   color: var(--lab-cyan);
 }
 
 .brand small {
-  margin-top: 6px;
-  color: #55727f;
-  font-size: 7px;
+  margin-top: 0;
+  color: #4f707d;
+  font-size: 6px;
   font-weight: 600;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.14em;
 }
 
 .primary-nav {
@@ -131,18 +131,18 @@
 }
 
 .primary-nav a.ui-button {
-  min-width: 104px;
-  min-height: 34px;
-  padding-inline: 15px;
+  min-width: 88px;
+  min-height: 31px;
+  padding-inline: 12px;
   color: #5e7885;
-  border: 1px solid rgba(69, 228, 255, 0.13);
-  border-radius: 0;
-  background: rgba(5, 15, 23, 0.72);
-  font-size: 9px;
+  border: 1px solid rgba(69, 228, 255, 0.1);
+  border-radius: 2px;
+  background: rgba(5, 15, 23, 0.5);
+  font-size: 8px;
   font-weight: 650;
   letter-spacing: 0.09em;
   text-transform: uppercase;
-  clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
+  clip-path: none;
 }
 
 .primary-nav a.ui-button:hover,
@@ -154,10 +154,9 @@
 
 .primary-nav a.ui-button.is-active {
   color: #ecfbff;
-  border-color: rgba(69, 228, 255, 0.52);
-  background:
-    linear-gradient(90deg, rgba(69, 228, 255, 0.22), rgba(8, 31, 43, 0.72));
-  box-shadow: inset 3px 0 0 var(--lab-cyan);
+  border-color: rgba(69, 228, 255, 0.32);
+  background: rgba(13, 43, 56, 0.62);
+  box-shadow: inset 0 -1px 0 var(--lab-cyan);
 }
 
 .data-status.ui-badge {
@@ -476,13 +475,7 @@
 }
 
 .timeline-panel::after {
-  content: "TIMELINE / UTC";
-  position: absolute;
-  top: -13px;
-  left: 14px;
-  color: rgba(69, 228, 255, 0.58);
-  font: 600 6px/1 var(--font-data);
-  letter-spacing: 0.18em;
+  content: none;
 }
 
 .timeline-main {
@@ -495,10 +488,10 @@
 .today-button.ui-button,
 .view-toggle.ui-button {
   color: #6f8e99;
-  border-color: rgba(69, 228, 255, 0.15);
-  border-radius: 0;
-  background: rgba(69, 228, 255, 0.025);
-  clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px);
+  border-color: rgba(69, 228, 255, 0.12);
+  border-radius: 2px;
+  background: rgba(4, 17, 25, 0.56);
+  clip-path: none;
 }
 
 .icon-button.ui-button:hover,
@@ -513,14 +506,14 @@
 }
 
 .play-button.ui-button {
-  width: 40px;
-  height: 40px;
-  color: #021016;
-  border-color: rgba(168, 245, 255, 0.72);
-  border-radius: 0;
-  background: linear-gradient(135deg, #9af2ff, #2cc5e8);
-  box-shadow: 0 0 22px rgba(69, 228, 255, 0.22);
-  clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
+  width: 34px;
+  height: 34px;
+  color: var(--lab-cyan-bright);
+  border-color: rgba(69, 228, 255, 0.46);
+  border-radius: 2px;
+  background: rgba(10, 43, 56, 0.76);
+  box-shadow: inset 0 -1px 0 rgba(69, 228, 255, 0.72);
+  clip-path: none;
 }
 
 .date-control {
@@ -591,15 +584,15 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   width: 100%;
-  min-height: 38px;
+  min-height: 34px;
   padding: 5px 9px 5px 11px;
   color: #dff7fc;
   border: 1px solid rgba(69, 228, 255, 0.25);
-  border-radius: 0;
+  border-radius: 2px;
   background:
     linear-gradient(90deg, rgba(69, 228, 255, 0.1), transparent 62%),
     rgba(4, 15, 23, 0.88);
-  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+  clip-path: none;
 }
 
 .rate-selector-trigger.ui-button:hover,
@@ -752,18 +745,41 @@
 }
 
 .inspector-empty {
+  display: grid;
+  place-items: center;
   background:
     linear-gradient(135deg, rgba(69, 228, 255, 0.045), transparent 30%),
     rgba(2, 9, 16, 0.82);
 }
 
-.inspector-empty::before {
-  content: "AWAITING TARGET / SELECT AN OBJECT";
-  top: 22px;
-  left: 20px;
-  color: #486671;
-  font-size: 7px;
-  letter-spacing: 0.17em;
+.inspector-empty-state {
+  display: grid;
+  width: min(100%, 250px);
+  padding: 20px;
+  gap: 9px;
+  border-left: 1px solid rgba(69, 228, 255, 0.36);
+  background: linear-gradient(90deg, rgba(69, 228, 255, 0.055), transparent);
+}
+
+.inspector-empty-state span {
+  color: #4e7481;
+  font-size: 6px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.inspector-empty-state strong {
+  color: #dff8fd;
+  font-size: 13px;
+  font-weight: 630;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.inspector-empty-state p {
+  margin: 0;
+  color: #607d88;
+  font: 400 10px/1.55 var(--font-ui);
 }
 
 .inspector-hero {
@@ -807,18 +823,17 @@
 }
 
 .focus-button.ui-button {
-  min-height: 40px;
+  min-height: 36px;
   color: #c8f4ff;
-  border-color: rgba(69, 228, 255, 0.38);
-  border-radius: 0;
-  background:
-    linear-gradient(90deg, rgba(69, 228, 255, 0.16), rgba(7, 31, 43, 0.46));
-  box-shadow: inset 3px 0 0 var(--lab-cyan);
+  border-color: rgba(69, 228, 255, 0.28);
+  border-radius: 2px;
+  background: rgba(7, 29, 40, 0.58);
+  box-shadow: inset 0 1px 0 rgba(69, 228, 255, 0.34);
   font-family: var(--font-data);
   font-size: 9px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
+  clip-path: none;
 }
 
 .focus-button.ui-button:hover,
@@ -826,19 +841,19 @@
 .focus-button.ui-button.is-locked {
   color: #fff;
   border-color: rgba(69, 228, 255, 0.65);
-  background: rgba(35, 126, 153, 0.28);
+  background: rgba(18, 76, 94, 0.36);
 }
 
 .inspector-tabs {
   gap: 0;
   padding: 0;
   border-color: rgba(69, 228, 255, 0.2);
-  border-radius: 0;
+  border-radius: 2px;
   background: rgba(0, 6, 11, 0.5);
 }
 
 .inspector-tabs button {
-  min-height: 36px;
+  min-height: 32px;
   color: #5c7884;
   border-right: 1px solid rgba(69, 228, 255, 0.12);
   border-radius: 0;
