@@ -1,5 +1,12 @@
 ## Session Log
 
+- 2026-07-21 09:45 EDT — Exhaust removal and randomized holographic probe callouts
+  - Changed: Removed the probe exhaust markup, styles, animation, reference, and generated asset completely. Rebuilt all four subsystem tags as translucent cyan vector screens with angular double rails, scanline texture, lower-opacity glass, brighter type hierarchy, and randomized 180 ms cyan/magenta pixel-tear plus RGB text-split bursts. Implemented the randomness with one dormant timeout and direct class toggles so React does not rerender and no continuous glitch compositor runs.
+  - Mistakes/corrections: The previous exhaust revision was still unwanted; the user explicitly superseded all earlier plume-placement guidance and requested complete removal. The first vector pass repeated vertical bars across each card and reduced readability; live browser QA exposed it, so the bars were removed and details were restored at desktop widths.
+  - Worked: Browser QA shows four readable translucent vector callouts, zero exhaust/plume elements, and a naturally timed pixel-tear burst; lint, production build, all ten tests, and diff checks pass.
+  - Didn't work: A full-card repeating technical grid made the labels resemble shutters instead of transparent screens.
+  - Next-time rule: Keep probe callout screens optically open and readable; concentrate magenta/cyan corruption into brief randomized local tears rather than persistent full-panel texture.
+
 - 2026-07-21 09:08 EDT — Atomic preload handoff, photographic exhaust, and startup render teardown
   - Changed: Concealed the complete startup menu until the preloader fully unmounts, kept the underlying workspace invisible throughout startup, replaced the separate startup WebGL star renderer with static CSS stars/orbital guides, removed the duplicate masked probe relight, consolidated the 24 individually animated telemetry rows into two field-level effects, froze large orbit/corner/callout compositor layers, and removed decorative attitude-jet layers. Rebuilt the rear-shield exhaust with a project-local generated photographic plume plate and a small animated hotspot while preserving the live probe, HUD, wake, callouts, READY control, and Lab renderer.
   - Mistakes/corrections: The prior pass only changed quality constants and left the costly startup compositor architecture intact, so CPU/GPU use did not materially change. Its clipped CSS plume became a dark trapezoid, and the translucent preloader exit exposed both wordmarks simultaneously. The first replacement plume was initially clipped by `contain: paint`; live QA exposed the clipping and containment was narrowed before handoff.
@@ -390,6 +397,8 @@
 
 ## Mistakes & Corrections
 
+- [scope] [style] The latest direction fully removes probe exhaust flames; do not retain, reposition, or restyle any plume unless the user explicitly requests propulsion again.
+- [style] [perf] Probe subsystem tags should use translucent angular cyan screen geometry with readable content and short randomized magenta/cyan pixel tears; avoid opaque boxes, dense full-card patterns, and continuous glitch animation.
 - [perf] [style] Reducing renderer constants without removing the continuously composited startup workload did not materially lower CPU/GPU use, and the hard-clipped CSS exhaust read as a flat trapezoid. Performance fixes must remove active renderers/large compositor effects and the exhaust must be feathered with no visible polygon edge.
 - [scope] [style] The preloader and main menu must never be visible together; keep the decoded menu mounted but visually and accessibly concealed until the preloader has fully unmounted.
 
@@ -511,6 +520,7 @@
 - A transparent back-facing scene sphere plus a primary-button movement threshold turns intentional empty-space clicks into deselection without reacting to camera drags.
 ## User Preferences
 
+- Fully remove the probe exhaust. Render subsystem callouts as semi-transparent cyberpunk vector screens with angular cyan rails and brief randomly timed pixel tearing/RGB split, while keeping the text legible.
 - Replace whole-menu 3D cursor tilt with a screen-distortion wake: local trailing ripples, subtle chromatic aberration on content beneath the pointer path, and a perfectly stable interface whenever the pointer stops.
 - Keep the accepted probe position and photographic detail, but make the menu feel in flight through a realistic exhaust anchored behind the white rear/heat-shield assembly, small synchronized motion, and gentle star travel. Cursor wake may affect callout buttons and controls but never the probe artwork.
 - Orbital Lab messaging should describe a broad interactive web-based space simulation and mission lab, not imply the product is only a Parker/JPL probe viewer.

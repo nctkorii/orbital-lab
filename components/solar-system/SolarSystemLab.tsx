@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type RefObject,
 } from "react";
 import { BookOpen, CircleHelp, FlaskConical, Github, Menu, Orbit } from "lucide-react";
 import { SimulationProvider } from "@/contexts/SimulationContext";
@@ -125,6 +126,47 @@ function StartupHudDetails() {
   );
 }
 
+function useRandomCalloutGlitches(
+  listRef: RefObject<HTMLUListElement | null>,
+  enabled: boolean,
+) {
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list || !enabled) return;
+
+    let burstTimer = 0;
+    let resetTimer = 0;
+
+    const scheduleBurst = () => {
+      const delay = 2_400 + Math.random() * 4_800;
+      burstTimer = window.setTimeout(() => {
+        if (document.hidden) {
+          scheduleBurst();
+          return;
+        }
+
+        const cards = list.querySelectorAll<HTMLElement>(".probe-callout-card");
+        if (cards.length === 0) return;
+        const selected = cards[Math.floor(Math.random() * cards.length)];
+        selected.classList.add("is-pixel-tearing");
+        resetTimer = window.setTimeout(() => {
+          selected.classList.remove("is-pixel-tearing");
+          scheduleBurst();
+        }, 180);
+      }, delay);
+    };
+
+    scheduleBurst();
+    return () => {
+      window.clearTimeout(burstTimer);
+      window.clearTimeout(resetTimer);
+      list
+        .querySelectorAll<HTMLElement>(".probe-callout-card")
+        .forEach((card) => card.classList.remove("is-pixel-tearing"));
+    };
+  }, [enabled, listRef]);
+}
+
 function StartupScreen({
   progress,
   phase,
@@ -145,9 +187,11 @@ function StartupScreen({
   onTransitComplete: () => void;
 }) {
   const wakeSurfaceRef = useRef<HTMLDivElement>(null);
+  const calloutListRef = useRef<HTMLUListElement>(null);
   const roundedProgress = Math.round(progress);
   const ready = phase === "ready";
   const launching = phase === "launching" || phase === "exiting";
+  useRandomCalloutGlitches(calloutListRef, !interactionLocked && !launching);
   const stage =
     !probeReady
       ? "Decoding NASA spacecraft geometry"
@@ -230,15 +274,22 @@ function StartupScreen({
             </button>
           </section>
 
-          <ul className="startup-probe-callouts" aria-label="Parker Solar Probe subsystems">
+          <ul
+            ref={calloutListRef}
+            className="startup-probe-callouts"
+            aria-label="Parker Solar Probe subsystems"
+          >
             {PROBE_CALLOUTS.map((callout) => (
               <li key={callout.id} className={`probe-callout probe-callout-${callout.id}`}>
                 <span className="probe-callout-node" aria-hidden="true" />
                 <span className="probe-callout-leader" aria-hidden="true" />
                 <span className="probe-callout-card" data-wake-reactive="hud">
+                  <i className="probe-callout-vector" aria-hidden="true" />
+                  <i className="probe-callout-pixel-tear tear-cyan" aria-hidden="true" />
+                  <i className="probe-callout-pixel-tear tear-magenta" aria-hidden="true" />
                   <small>{callout.code}</small>
                   <strong>{callout.title}</strong>
-                  <span>{callout.detail}</span>
+                  <span className="probe-callout-detail">{callout.detail}</span>
                 </span>
               </li>
             ))}

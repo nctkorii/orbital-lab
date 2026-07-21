@@ -85,10 +85,6 @@ function ParkerProbePlate({ onReady }: { onReady: () => void }) {
     <div className="startup-probe-plate">
       <div className="startup-probe-plate-hover">
         <div className="startup-probe-plate-drift">
-          <span className="startup-probe-propulsion" aria-hidden="true">
-            <i className="startup-probe-plume-plate" />
-            <i className="startup-probe-plume-hotspot" />
-          </span>
           <ProbePlateImage
             onLoad={handleBaseLoad}
             onError={reportReady}
