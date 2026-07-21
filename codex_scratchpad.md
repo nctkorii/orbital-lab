@@ -1,5 +1,12 @@
 ## Session Log
 
+- 2026-07-21 11:05 EDT — Static cyber-mission Lab UI and custom temporal selector
+  - Changed: Added a dedicated final-layer Lab skin that restyles the header, catalog, viewport HUD, layer menu, timeline, inspector, cards, tabs, controls, and responsive states with the main menu's angular cyan/magenta cyber-mission language. Applied Oxanium to command surfaces while retaining Space Grotesk for longer educational copy. Replaced the native simulation-rate select with a branded temporal multiplier menu supporting mouse, Arrow keys, Home/End, Escape, focus restoration, and selected-state semantics.
+  - Mistakes/corrections: None during implementation. The user explicitly limited this stage to interface work and requested no added animation effects, so the Lab skin disables interface transitions and removes the inspector entrance animation while leaving the scientific scene and simulation logic unchanged.
+  - Worked: The new CSS is isolated in `app/lab-cyber-ui.css` and imported last, avoiding changes to startup or renderer code. Lint, Vinext production build, all 11 regression tests, and diff checks pass.
+  - Didn't work: No browser visual QA was performed because the Sites workflow forbids browser inspection unless the user explicitly requests it; verification used compiled output and source contracts.
+  - Next-time rule: Keep Lab presentation overrides isolated from scientific rendering, and implement branded non-native controls with complete keyboard/focus behavior before visual polish.
+
 - 2026-07-21 09:45 EDT — Exhaust removal and randomized holographic probe callouts
   - Changed: Removed the probe exhaust markup, styles, animation, reference, and generated asset completely. Rebuilt all four subsystem tags as translucent cyan vector screens with angular double rails, scanline texture, lower-opacity glass, brighter type hierarchy, and randomized 180 ms cyan/magenta pixel-tear plus RGB text-split bursts. Implemented the randomness with one dormant timeout and direct class toggles so React does not rerender and no continuous glitch compositor runs.
   - Mistakes/corrections: The previous exhaust revision was still unwanted; the user explicitly superseded all earlier plume-placement guidance and requested complete removal. The first vector pass repeated vertical bars across each card and reduced readability; live browser QA exposed it, so the bars were removed and details were restored at desktop widths.
@@ -397,6 +404,9 @@
 
 ## Mistakes & Corrections
 
+- [scope] [style] A Lab UI makeover must remain static when requested: match the startup's cyber-mission visual language through layout, type, surfaces, and states without adding new animation systems or touching the scientific renderer.
+- [style] [tests] Replacing a generic native selector requires a branded control with visible focus, Arrow/Home/End navigation, Escape handling, focus restoration, and a regression assertion that the native `<select>` is gone.
+
 - [scope] [style] The latest direction fully removes probe exhaust flames; do not retain, reposition, or restyle any plume unless the user explicitly requests propulsion again.
 - [style] [perf] Probe subsystem tags should use translucent angular cyan screen geometry with readable content and short randomized magenta/cyan pixel tears; avoid opaque boxes, dense full-card patterns, and continuous glitch animation.
 - [perf] [style] Reducing renderer constants without removing the continuously composited startup workload did not materially lower CPU/GPU use, and the hard-clipped CSS exhaust read as a flat trapezoid. Performance fixes must remove active renderers/large compositor effects and the exhaust must be feathered with no visible polygon edge.
@@ -520,6 +530,8 @@
 - A transparent back-facing scene sphere plus a primary-button movement threshold turns intentional empty-space clicks into deselection without reacting to camera drags.
 ## User Preferences
 
+- The main Lab UI should use the same readable cyan/magenta cyberpunk mission-system language as the main menu while remaining simple to navigate and adding no interface animation effects. Replace generic browser controls such as the simulation-rate dropdown with purpose-built branded controls.
+
 - Fully remove the probe exhaust. Render subsystem callouts as semi-transparent cyberpunk vector screens with angular cyan rails and brief randomly timed pixel tearing/RGB split, while keeping the text legible.
 - Replace whole-menu 3D cursor tilt with a screen-distortion wake: local trailing ripples, subtle chromatic aberration on content beneath the pointer path, and a perfectly stable interface whenever the pointer stops.
 - Keep the accepted probe position and photographic detail, but make the menu feel in flight through a realistic exhaust anchored behind the white rear/heat-shield assembly, small synchronized motion, and gentle star travel. Cursor wake may affect callout buttons and controls but never the probe artwork.
@@ -587,6 +599,8 @@
 - Selection markers should look like HUD interface chrome and must not resemble a planet’s physical features.
 
 ## Repo-Specific Conventions
+
+- Import `app/lab-cyber-ui.css` after the legacy interface styles so it owns static Lab presentation without altering startup screens or scene code. Keep simulation rates centralized in `SimulationRateControl`; do not restore a native rate `<select>`.
 
 - `CursorWakeEffect` owns startup pointer response: it must remain React-state-free, cap its 2D backing store at 1.25 DPR, keep at most 22 points, and stop requesting frames once the 520 ms trail expires.
 - Use `getVisualPerformanceBudget()` for startup/main DPR and catalog density; constrained devices keep every scene feature while using 1.25 scene DPR, 1.2 startup DPR, 9,600 Gaia samples, and 960 one-draw-call belt particles.

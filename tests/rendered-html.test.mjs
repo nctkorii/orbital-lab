@@ -37,6 +37,29 @@ test("server-renders the Orbital Lab workspace", async () => {
   assert.doesNotMatch(html, /codex-preview|Your site is taking shape/i);
 });
 
+test("uses a static cyber-mission Lab skin and a branded rate selector", async () => {
+  const [panels, labStyles, layout] = await Promise.all([
+    readFile(
+      new URL("../components/solar-system/WorkspacePanels.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(new URL("../app/lab-cyber-ui.css", import.meta.url), "utf8"),
+    readFile(new URL("../app/layout.tsx", import.meta.url), "utf8"),
+  ]);
+
+  assert.match(layout, /import "\.\/lab-cyber-ui\.css"/);
+  assert.match(labStyles, /--lab-magenta: #ff167f/);
+  assert.match(labStyles, /\.side-panel\s*\{[\s\S]*?clip-path: polygon/);
+  assert.match(labStyles, /\.inspector\s*\{[\s\S]*?animation: none/);
+  assert.match(labStyles, /\.rate-selector-menu\s*\{/);
+  assert.match(panels, /function SimulationRateControl/);
+  assert.match(panels, /aria-haspopup="listbox"/);
+  assert.match(panels, /role="listbox"/);
+  assert.match(panels, /event\.key === "ArrowDown"/);
+  assert.match(panels, /closeAndRestoreFocus/);
+  assert.doesNotMatch(panels, /<select[\s>]/);
+});
+
 test("gates startup on the complete scene and begins with no selected object", async () => {
   const [lab, entry, probe, menuPreloader, cursorWake, performanceBudget, scene, visuals, context, styles, layout] = await Promise.all([
     readFile(

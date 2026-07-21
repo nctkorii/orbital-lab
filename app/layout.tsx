@@ -4,6 +4,7 @@ import { Oxanium, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import "./interface.css";
 import "./observatory.css";
+import "./lab-cyber-ui.css";
 
 const spaceGrotesk = Space_Grotesk({
   variable: "--font-space-grotesk",

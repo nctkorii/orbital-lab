@@ -1,11 +1,18 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   ArrowUpRight,
   Atom,
   CalendarDays,
   ChevronDown,
+  Check,
   Clock3,
   Crosshair,
   Eye,
@@ -67,6 +74,201 @@ const categoryLabels = {
   "gas-giant": "Gas giants",
   "ice-giant": "Ice giants",
 } as const;
+
+const simulationRateOptions: ReadonlyArray<{
+  id: SimulationRateId;
+  label: string;
+  shortLabel: string;
+  detail: string;
+}> = [
+  {
+    id: "hour",
+    label: "1 hour / sec",
+    shortLabel: "1 H / S",
+    detail: "Precision",
+  },
+  {
+    id: "six-hours",
+    label: "6 hours / sec",
+    shortLabel: "6 H / S",
+    detail: "Local days",
+  },
+  {
+    id: "day",
+    label: "24 hours / sec",
+    shortLabel: "24 H / S",
+    detail: "Daily orbit",
+  },
+  {
+    id: "week",
+    label: "7 days / sec",
+    shortLabel: "7 D / S",
+    detail: "Weekly orbit",
+  },
+  {
+    id: "month",
+    label: "1 calendar month / sec",
+    shortLabel: "1 MO / S",
+    detail: "Monthly orbit",
+  },
+  {
+    id: "half-year",
+    label: "6 months / sec",
+    shortLabel: "6 MO / S",
+    detail: "Seasonal orbit",
+  },
+  {
+    id: "year",
+    label: "1 calendar year / sec",
+    shortLabel: "1 YR / S",
+    detail: "Annual orbit",
+  },
+];
+
+function SimulationRateControl({
+  value,
+  onChange,
+}: {
+  value: SimulationRateId;
+  onChange: (value: SimulationRateId) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const selectedIndex = simulationRateOptions.findIndex(
+    (option) => option.id === value,
+  );
+  const selectedOption =
+    simulationRateOptions[selectedIndex] ?? simulationRateOptions[0];
+
+  const focusOption = useCallback((index: number) => {
+    const normalizedIndex =
+      (index + simulationRateOptions.length) % simulationRateOptions.length;
+    window.requestAnimationFrame(() =>
+      optionRefs.current[normalizedIndex]?.focus(),
+    );
+  }, []);
+
+  const closeAndRestoreFocus = useCallback(() => {
+    setOpen(false);
+    window.requestAnimationFrame(() => triggerRef.current?.focus());
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeAndRestoreFocus();
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [closeAndRestoreFocus, open]);
+
+  const openFromTrigger = (direction: 1 | -1) => {
+    setOpen(true);
+    focusOption(selectedIndex + direction);
+  };
+
+  return (
+    <div className={`rate-selector${open ? " is-open" : ""}`} ref={rootRef}>
+      <span className="rate-selector-label" id="simulation-rate-label">
+        Sim rate
+      </span>
+      <Button
+        ref={triggerRef}
+        type="button"
+        variant="ghost"
+        className="rate-selector-trigger"
+        aria-labelledby="simulation-rate-label simulation-rate-value"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls="simulation-rate-menu"
+        onClick={() => setOpen((current) => !current)}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown") {
+            event.preventDefault();
+            openFromTrigger(1);
+          } else if (event.key === "ArrowUp") {
+            event.preventDefault();
+            openFromTrigger(-1);
+          }
+        }}
+      >
+        <span className="rate-selector-value" id="simulation-rate-value">
+          <strong>{selectedOption.shortLabel}</strong>
+          <small>{selectedOption.detail}</small>
+        </span>
+        <ChevronDown size={14} aria-hidden="true" />
+      </Button>
+      {open && (
+        <div
+          className="rate-selector-menu"
+          id="simulation-rate-menu"
+          role="listbox"
+          aria-labelledby="simulation-rate-label"
+        >
+          <div className="rate-selector-menu-head" aria-hidden="true">
+            <span>Temporal multiplier</span>
+            <span>UTC</span>
+          </div>
+          {simulationRateOptions.map((option, index) => {
+            const selected = option.id === value;
+            return (
+              <button
+                key={option.id}
+                ref={(node) => {
+                  optionRefs.current[index] = node;
+                }}
+                type="button"
+                className="rate-selector-option"
+                role="option"
+                aria-selected={selected}
+                onClick={() => {
+                  onChange(option.id);
+                  closeAndRestoreFocus();
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "ArrowDown") {
+                    event.preventDefault();
+                    focusOption(index + 1);
+                  } else if (event.key === "ArrowUp") {
+                    event.preventDefault();
+                    focusOption(index - 1);
+                  } else if (event.key === "Home") {
+                    event.preventDefault();
+                    focusOption(0);
+                  } else if (event.key === "End") {
+                    event.preventDefault();
+                    focusOption(simulationRateOptions.length - 1);
+                  } else if (event.key === "Escape") {
+                    event.preventDefault();
+                    closeAndRestoreFocus();
+                  }
+                }}
+              >
+                <span className="rate-option-code">{option.shortLabel}</span>
+                <span className="rate-option-copy">
+                  <strong>{option.label}</strong>
+                  <small>{option.detail}</small>
+                </span>
+                <Check size={13} aria-hidden="true" />
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function ObjectBrowser() {
   const { selectedObjectId, selectObjectFromBrowser, focusObject } =
@@ -1026,24 +1228,10 @@ export function TimelineControls() {
           </span>
         </label>
 
-        <label className="speed-control">
-          Rate
-          <select
-            name="simulation-rate"
-            value={simulationRate}
-            onChange={(event) =>
-              setSimulationRate(event.target.value as SimulationRateId)
-            }
-          >
-            <option value="hour">1 hour / sec</option>
-            <option value="six-hours">6 hours / sec</option>
-            <option value="day">24 hours / sec</option>
-            <option value="week">7 days / sec</option>
-            <option value="month">1 calendar month / sec</option>
-            <option value="half-year">6 months / sec</option>
-            <option value="year">1 calendar year / sec</option>
-          </select>
-        </label>
+        <SimulationRateControl
+          value={simulationRate}
+          onChange={setSimulationRate}
+        />
 
         <Button type="button" variant="secondary" size="sm" className="today-button" onClick={resetToNow}>
           <RotateCcw size={14} aria-hidden="true" />
