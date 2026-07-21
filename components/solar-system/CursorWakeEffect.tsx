@@ -16,10 +16,11 @@ type ReactiveTarget = {
   active: boolean;
 };
 
-const WAKE_LIFETIME_MS = 520;
-const TARGET_LIFETIME_MS = 240;
-const MAX_WAKE_POINTS = 22;
-const TARGET_RADIUS_PX = 94;
+const WAKE_LIFETIME_MS = 380;
+const TARGET_LIFETIME_MS = 190;
+const MAX_WAKE_POINTS = 14;
+const TARGET_RADIUS_PX = 84;
+const MIN_PAINT_INTERVAL_MS = 30;
 
 function distanceToRect(x: number, y: number, rect: DOMRect) {
   const dx = Math.max(rect.left - x, 0, x - rect.right);
@@ -66,21 +67,23 @@ export function CursorWakeEffect({
     let previousAt = 0;
     let hasPrevious = false;
     let lastTargetRefresh = 0;
+    let lastPaintAt = 0;
     let pixelRatio = 1;
+    let surfaceBounds = surface.getBoundingClientRect();
 
     const resize = () => {
-      const bounds = surface.getBoundingClientRect();
-      pixelRatio = Math.min(window.devicePixelRatio || 1, 1.25);
-      canvas.width = Math.max(1, Math.round(bounds.width * pixelRatio));
-      canvas.height = Math.max(1, Math.round(bounds.height * pixelRatio));
-      canvas.style.width = `${bounds.width}px`;
-      canvas.style.height = `${bounds.height}px`;
+      surfaceBounds = surface.getBoundingClientRect();
+      pixelRatio = 1;
+      canvas.width = Math.max(1, Math.round(surfaceBounds.width));
+      canvas.height = Math.max(1, Math.round(surfaceBounds.height));
+      canvas.style.width = `${surfaceBounds.width}px`;
+      canvas.style.height = `${surfaceBounds.height}px`;
       context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
       lastTargetRefresh = 0;
     };
 
     const refreshTargets = (now: number) => {
-      if (now - lastTargetRefresh < 320 && targets.length > 0) return;
+      if (now - lastTargetRefresh < 900 && targets.length > 0) return;
       targets.forEach(resetTarget);
       targets = Array.from(
         surface.querySelectorAll<HTMLElement>("[data-wake-reactive]"),
@@ -143,6 +146,11 @@ export function CursorWakeEffect({
 
     const draw = (now: number) => {
       frame = null;
+      if (now - lastPaintAt < MIN_PAINT_INTERVAL_MS && points.length > 0) {
+        frame = window.requestAnimationFrame(draw);
+        return;
+      }
+      lastPaintAt = now;
       const width = canvas.width / pixelRatio;
       const height = canvas.height / pixelRatio;
       context.clearRect(0, 0, width, height);
@@ -208,10 +216,9 @@ export function CursorWakeEffect({
 
     const handlePointerMove = (event: PointerEvent) => {
       if (event.pointerType === "touch") return;
-      const bounds = surface.getBoundingClientRect();
       const now = performance.now();
-      const x = event.clientX - bounds.left;
-      const y = event.clientY - bounds.top;
+      const x = event.clientX - surfaceBounds.left;
+      const y = event.clientY - surfaceBounds.top;
       const elapsed = Math.max(now - previousAt, 8);
       const vx = hasPrevious ? ((x - previousX) / elapsed) * 16 : 0;
       const vy = hasPrevious ? ((y - previousY) / elapsed) * 16 : 0;

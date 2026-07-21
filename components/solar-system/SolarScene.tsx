@@ -826,14 +826,30 @@ function CameraRig({
   return null;
 }
 
-function SimulationFrameDriver() {
+function SimulationFrameDriver({ maxFps }: { maxFps: number }) {
   const { isPlaying, advanceSimulation } = useSimulation();
   const invalidate = useThree((state) => state.invalidate);
   const previousFrameTimeMs = useRef<number | null>(null);
+  const nextFrameTimer = useRef<number | null>(null);
 
   useEffect(() => {
+    if (nextFrameTimer.current !== null) {
+      window.clearTimeout(nextFrameTimer.current);
+      nextFrameTimer.current = null;
+    }
     previousFrameTimeMs.current = isPlaying ? performance.now() : null;
     if (isPlaying) invalidate();
+    const handleVisibilityChange = () => {
+      if (isPlaying && !document.hidden) invalidate();
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      if (nextFrameTimer.current !== null) {
+        window.clearTimeout(nextFrameTimer.current);
+        nextFrameTimer.current = null;
+      }
+    };
   }, [invalidate, isPlaying]);
 
   useFrame(() => {
@@ -846,7 +862,12 @@ function SimulationFrameDriver() {
       (currentFrameTimeMs - previousTimeMs) / 1000,
     );
     advanceSimulation(elapsedSeconds);
-    invalidate();
+    if (nextFrameTimer.current === null) {
+      nextFrameTimer.current = window.setTimeout(() => {
+        nextFrameTimer.current = null;
+        if (!document.hidden) invalidate();
+      }, 1000 / maxFps);
+    }
   }, -100);
 
   return null;
@@ -945,11 +966,13 @@ function SceneContents({
   onReady,
   gaiaStarCount,
   asteroidCount,
+  sceneFps,
 }: {
   onProgress?: (progress: number) => void;
   onReady?: () => void;
   gaiaStarCount: number;
   asteroidCount: number;
+  sceneFps: number;
 }) {
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const cancelFocusTransition = useRef<(() => void) | null>(null);
@@ -1027,7 +1050,7 @@ function SceneContents({
         controls={controlsRef}
         cancelTransitionRef={cancelFocusTransition}
       />
-      <SimulationFrameDriver />
+      <SimulationFrameDriver maxFps={sceneFps} />
       <SceneRenderReady
         assetsReady={textureAssetsReady}
         catalogReady={catalogReady}
@@ -1097,7 +1120,7 @@ export function SolarScene({
         antialias: true,
         alpha: false,
         stencil: false,
-        powerPreference: "high-performance",
+        powerPreference: "low-power",
         toneMapping: ACESFilmicToneMapping,
       }}
     >
@@ -1106,6 +1129,7 @@ export function SolarScene({
         onReady={onReady}
         gaiaStarCount={performanceBudget.gaiaStarCount}
         asteroidCount={performanceBudget.asteroidCount}
+        sceneFps={performanceBudget.sceneFps}
       />
     </Canvas>
   );

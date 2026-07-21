@@ -1,5 +1,12 @@
 ## Session Log
 
+- 2026-07-21 01:20 EDT — Rear-shield exhaust correction and near-zero idle rendering
+  - Changed: Moved the travel exhaust from the visually incorrect bus-side location to behind the white rear/heat-shield assembly, rebuilt it as a widening translucent blue-white vacuum cone with a hot nozzle core, shortened the cover subtitle to “Mission Lab,” restored the normal arrow cursor, moved the wake canvas between the static star backdrop and photographic spacecraft, and removed the probe from wake-reactive targets while preserving wake response on callout cards and READY. Replaced the indefinitely scheduled startup WebGL loop with a three-frame warmup that sleeps afterward, capped wake painting at roughly 30 FPS with fewer points and a 1× buffer, capped simulation playback at 30 FPS/24 FPS constrained using wall-clock deltas, stopped playback invalidation in hidden tabs, selected low-power WebGL, and reduced automatic DPR/catalog/belt budgets.
+  - Mistakes/corrections: The previous pass placed propulsion at the bus-side thruster cluster, but the user explicitly identified the white rear shield as the required visual origin. The prior startup “demand” renderer also continued invalidating at 8–12 FPS, so it was not truly idle.
+  - Worked: Browser QA confirmed the subtitle, default cursor, one photographic plate, no probe wake target, the wake below the probe and inside the startup renderer, corrected rear-shield plume geometry, complete startup teardown after entry, and one idle Lab canvas with no selected object. Lint, production build, all ten tests, and diff checks pass.
+  - Didn’t work: The first browser screenshot after a reload caught the intended preloader rather than the final menu; waiting for the known preload interval produced the correct final-state inspection. Activity Monitor CPU/GPU percentages cannot be guaranteed from source because totals depend on browser, viewport, device, and other tabs.
+  - Next-time rule: “Demand rendering” counts as idle only when every invalidation source terminates; verify canvas scheduling, CSS layering, and target exclusions independently before claiming a zero-idle interaction.
+
 - 2026-07-21 00:44 EDT — Fluid cursor wake, Parker travel plume, and adaptive render budget
   - Changed: Removed the complete whole-menu 3D tilt/parallax controller and replaced it with an event-driven screen wake that draws cyan/magenta displacement ripples only while the pointer is moving, briefly deforms nearby text/HUD/probe layers, and restores a true zero-state after 520 ms. Added a bus-side Parker directional-thruster vacuum plume, exhaust shock cells/particles, slow traveling star drift, and synchronized micro-motion for the probe and its callouts. Strengthened the four cyan corner acquisition effects, broadened loader and cover messaging from probe/JPL-only language to an interactive celestial simulation mission lab, and added hardware-aware DPR/catalog/belt budgets plus a 12/8-FPS visibility-aware startup renderer. Paused simulations now skip per-frame orbital recomputation during camera-only movement.
   - Mistakes/corrections: An initial CSS patch hunk for the wake text selector contained an accidental malformed context and was rejected cleanly; it was immediately reapplied as a smaller exact patch. No product regression was introduced.
@@ -387,7 +394,7 @@
 - [perf] [scope] The Parker menu must remain covered by a lightweight preloader until the plate is decoded, the backdrop has painted, and fonts are ready; preloading the request alone does not guarantee an attractive first visible frame.
 
 - [scope] [style] The user permits a high-resolution animated image treatment for the Parker probe only; keep the surrounding startup HUD, telemetry, callouts, starfield, progress, and READY control structurally live and visually unchanged.
-- [style] [assumption] Parker propulsion must originate at a visible bus-side directional-thruster cluster, never the center, heat shield, solar array, or FIELDS boom; use a restrained vacuum plume and synchronized probe/callout motion.
+- [style] [assumption] The prior bus-side Parker plume placement was visually wrong for this hero composition. Anchor the travel exhaust behind the white rear/heat-shield assembly identified by the user, never through the array, bus face, or FIELDS boom; keep the probe plate undistorted by cursor wake.
 
 - [scope] [style] Never replace an interactive startup/menu with a flattened reference image; decompose the reference into independent live 3D, HTML/CSS HUD, controls, and motion layers unless the user explicitly asks for a static image treatment.
 
@@ -495,7 +502,7 @@
 ## User Preferences
 
 - Replace whole-menu 3D cursor tilt with a screen-distortion wake: local trailing ripples, subtle chromatic aberration on content beneath the pointer path, and a perfectly stable interface whenever the pointer stops.
-- Keep the accepted probe position and photographic detail, but make the menu feel in flight through a correctly anchored directional-thruster plume, small synchronized motion, and gentle star travel.
+- Keep the accepted probe position and photographic detail, but make the menu feel in flight through a realistic exhaust anchored behind the white rear/heat-shield assembly, small synchronized motion, and gentle star travel. Cursor wake may affect callout buttons and controls but never the probe artwork.
 - Orbital Lab messaging should describe a broad interactive web-based space simulation and mission lab, not imply the product is only a Parker/JPL probe viewer.
 - Preserve every core visual feature while scaling pixel density and data density automatically for constrained hardware; low-end access is more important than rendering the same hidden workload on every device.
 
@@ -564,7 +571,7 @@
 - `CursorWakeEffect` owns startup pointer response: it must remain React-state-free, cap its 2D backing store at 1.25 DPR, keep at most 22 points, and stop requesting frames once the 520 ms trail expires.
 - Use `getVisualPerformanceBudget()` for startup/main DPR and catalog density; constrained devices keep every scene feature while using 1.25 scene DPR, 1.2 startup DPR, 9,600 Gaia samples, and 960 one-draw-call belt particles.
 - Keep the startup WebGL backdrop on `frameloop="demand"`; `StartupFrameBudget` may invalidate at 12 FPS (8 constrained) only while visible, and must stop in a hidden tab.
-- Synchronize `.startup-probe-plate-drift` and `.startup-probe-callout-drift` keyframes/duration; propulsion is a bus-side directional plume behind the single plate, not a central engine or duplicate image.
+- Synchronize `.startup-probe-plate-drift` and `.startup-probe-callout-drift` keyframes/duration; propulsion originates behind the white rear/heat-shield assembly identified in the approved composition and remains behind the single plate. Exclude the plate from `data-wake-reactive`.
 
 - Render the Parker hero with exactly one base `<Image>` plus a masked relight; do not restore clipped duplicate probe plates or probe-local signal slices.
 - Do not restore `--probe-rig-*`, `--probe-hover-transform`, or any `--startup-*-transform` pointer variables; the wake targets individual elements and returns them to zero.

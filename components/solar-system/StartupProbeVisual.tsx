@@ -8,17 +8,17 @@ import {
   useEffect,
   useMemo,
   useRef,
-  useState,
+  type RefObject,
   type SyntheticEvent,
 } from "react";
 import {
   AdditiveBlending,
   Color,
-  ShaderMaterial,
   Vector3,
   type Mesh,
 } from "three";
 import { getVisualPerformanceBudget } from "@/lib/visual-performance";
+import { CursorWakeEffect } from "./CursorWakeEffect";
 
 const PARKER_PLATE_PATH = "/images/probe/parker-probe-rig.png";
 
@@ -64,7 +64,6 @@ const STAR_BACKDROP_VERTEX_SHADER = /* glsl */ `
 `;
 
 const STAR_BACKDROP_FRAGMENT_SHADER = /* glsl */ `
-  uniform float uTime;
   varying vec2 vUv;
 
   float hash21(vec2 value) {
@@ -86,13 +85,12 @@ const STAR_BACKDROP_FRAGMENT_SHADER = /* glsl */ `
     vec2 location = 0.18 + hash22(cell + 7.3) * 0.64;
     float radius = mix(0.012, 0.048, pow(randomValue, 7.0));
     float star = 1.0 - smoothstep(radius, radius * 2.25, length(local - location));
-    float twinkle = 0.84 + 0.16 * sin(uTime * (0.45 + hash21(cell + 2.0)) + randomValue * 31.0);
     temperature = hash21(cell + 43.1);
-    return star * step(threshold, randomValue) * twinkle;
+    return star * step(threshold, randomValue);
   }
 
   void main() {
-    vec2 travelUv = vUv + vec2(uTime * 0.0016, -uTime * 0.00035);
+    vec2 travelUv = vUv;
     float temperatureA;
     float temperatureB;
     float small = starLayer(travelUv, vec2(196.0, 111.0), 0.972, temperatureA);
@@ -107,20 +105,6 @@ const STAR_BACKDROP_FRAGMENT_SHADER = /* glsl */ `
     gl_FragColor = vec4(color, alpha);
   }
 `;
-
-function useReducedMotion() {
-  const [reduced, setReduced] = useState(false);
-
-  useEffect(() => {
-    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => setReduced(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
-
-  return reduced;
-}
 
 function ProbeStars({
   count,
@@ -186,28 +170,20 @@ function ProbeStars({
 
 function LiveStarBackdrop() {
   const plane = useRef<Mesh>(null);
-  const material = useRef<ShaderMaterial>(null);
   const direction = useMemo(() => new Vector3(), []);
-  const uniforms = useMemo(() => ({ uTime: { value: 0 } }), []);
   const camera = useThree((state) => state.camera);
-  const reducedMotion = useReducedMotion();
 
-  useFrame(({ clock }) => {
+  useFrame(() => {
     if (!plane.current) return;
     camera.getWorldDirection(direction);
     plane.current.position.copy(camera.position).addScaledVector(direction, 46);
     plane.current.quaternion.copy(camera.quaternion);
-    if (material.current && !reducedMotion) {
-      material.current.uniforms.uTime.value = clock.getElapsedTime();
-    }
   });
 
   return (
     <mesh ref={plane} renderOrder={-10} raycast={() => null}>
       <planeGeometry args={[72, 41, 1, 1]} />
       <shaderMaterial
-        ref={material}
-        uniforms={uniforms}
         vertexShader={STAR_BACKDROP_VERTEX_SHADER}
         fragmentShader={STAR_BACKDROP_FRAGMENT_SHADER}
         transparent
@@ -275,42 +251,22 @@ function BackdropFrameReady({ onReady }: { onReady: () => void }) {
   return null;
 }
 
-function StartupFrameBudget({ framesPerSecond }: { framesPerSecond: number }) {
+function StartupBackdropWarmup() {
   const invalidate = useThree((state) => state.invalidate);
 
   useEffect(() => {
-    let timeout: number | null = null;
-    let stopped = false;
-    const intervalMs = 1000 / framesPerSecond;
-
-    const schedule = () => {
-      if (stopped || document.hidden || timeout !== null) return;
-      timeout = window.setTimeout(() => {
-        timeout = null;
-        invalidate();
-        schedule();
-      }, intervalMs);
-    };
-
-    const handleVisibilityChange = () => {
-      if (document.hidden) {
-        if (timeout !== null) window.clearTimeout(timeout);
-        timeout = null;
-        return;
-      }
-      invalidate();
-      schedule();
-    };
-
+    let firstFrame = 0;
+    let secondFrame = 0;
     invalidate();
-    schedule();
-    document.addEventListener("visibilitychange", handleVisibilityChange);
+    firstFrame = window.requestAnimationFrame(() => {
+      invalidate();
+      secondFrame = window.requestAnimationFrame(invalidate);
+    });
     return () => {
-      stopped = true;
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
-      if (timeout !== null) window.clearTimeout(timeout);
+      window.cancelAnimationFrame(firstFrame);
+      window.cancelAnimationFrame(secondFrame);
     };
-  }, [framesPerSecond, invalidate]);
+  }, [invalidate]);
 
   return null;
 }
@@ -389,18 +345,12 @@ function ParkerProbePlate({
 
   return (
     <div className="startup-probe-plate">
-      <div className="startup-probe-plate-hover" data-wake-reactive="artwork">
+      <div className="startup-probe-plate-hover">
         <div className="startup-probe-plate-drift">
           <span className="startup-probe-propulsion" aria-hidden="true">
             <i className="startup-probe-plume-core" />
             <i className="startup-probe-plume-sheath" />
-            <i className="startup-probe-plume-shock shock-a" />
-            <i className="startup-probe-plume-shock shock-b" />
-            <b className="startup-probe-exhaust-particles">
-              {Array.from({ length: 7 }, (_, index) => (
-                <i key={index} style={{ "--particle-index": index } as React.CSSProperties} />
-              ))}
-            </b>
+            <i className="startup-probe-plume-hotspot" />
           </span>
           <ProbePlateImage
             className="startup-probe-plate-image--base"
@@ -419,7 +369,15 @@ function ParkerProbePlate({
   );
 }
 
-export function StartupProbeVisual({ onReady }: { onReady: () => void }) {
+export function StartupProbeVisual({
+  onReady,
+  wakeSurfaceRef,
+  wakeDisabled,
+}: {
+  onReady: () => void;
+  wakeSurfaceRef: RefObject<HTMLElement | null>;
+  wakeDisabled: boolean;
+}) {
   const readiness = useRef({ plate: false, backdrop: false, reported: false });
   const performanceBudget = useMemo(() => getVisualPerformanceBudget(), []);
 
@@ -459,15 +417,19 @@ export function StartupProbeVisual({ onReady }: { onReady: () => void }) {
           antialias: true,
           alpha: false,
           stencil: false,
-          powerPreference: "high-performance",
+          powerPreference: "low-power",
         }}
       >
-        <StartupFrameBudget framesPerSecond={performanceBudget.startupFps} />
+        <StartupBackdropWarmup />
         <ProbeBackdrop
           onReady={handleBackdropReady}
           constrained={performanceBudget.constrained}
         />
       </Canvas>
+      <CursorWakeEffect
+        surfaceRef={wakeSurfaceRef}
+        disabled={wakeDisabled}
+      />
       <ParkerProbePlate onReady={handlePlateReady} />
     </div>
   );

@@ -26,7 +26,6 @@ import {
 } from "./WorkspacePanels";
 import { MainMenuPreloader } from "./MainMenuPreloader";
 import { MissionEntryTransition } from "./MissionEntryTransition";
-import { CursorWakeEffect } from "./CursorWakeEffect";
 
 const SolarScene = dynamic(
   () => import("./SolarScene").then((module) => module.SolarScene),
@@ -182,7 +181,11 @@ function StartupScreen({
 
       {!launching && (
         <div className="startup-live-scene">
-          <StartupProbeVisual onReady={onProbeReady} />
+          <StartupProbeVisual
+            onReady={onProbeReady}
+            wakeSurfaceRef={wakeSurfaceRef}
+            wakeDisabled={interactionLocked}
+          />
           <div className="startup-grid-overlay" aria-hidden="true" />
           <div className="startup-cover-frame" aria-hidden="true">
             <span className="startup-cover-corner corner-tl" data-wake-reactive="hud" />
@@ -207,7 +210,7 @@ function StartupScreen({
               <span className="startup-title-lab" data-text="/LAB" aria-hidden="true">/Lab</span>
             </h1>
             <p className="startup-cover-subtitle" data-wake-reactive="text">
-              Interactive Space Simulation · Mission Lab
+              Mission Lab
             </p>
             <button
               className={`startup-ready-plate${ready ? " is-ready" : ""}`}
@@ -268,10 +271,6 @@ function StartupScreen({
             <span>OL–01 · PARKER SOLAR PROBE / NASA VTAD</span>
             <span>WebGL mission visualization · Educational model</span>
           </footer>
-          <CursorWakeEffect
-            surfaceRef={wakeSurfaceRef}
-            disabled={interactionLocked}
-          />
         </div>
       )}
 

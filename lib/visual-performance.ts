@@ -2,7 +2,7 @@ export type VisualPerformanceBudget = {
   constrained: boolean;
   sceneDpr: number;
   startupDpr: number;
-  startupFps: number;
+  sceneFps: number;
   gaiaStarCount: number;
   asteroidCount: number;
 };
@@ -16,20 +16,20 @@ type BudgetNavigator = Navigator & {
 
 const FULL_BUDGET: VisualPerformanceBudget = {
   constrained: false,
-  sceneDpr: 1.5,
-  startupDpr: 1.4,
-  startupFps: 12,
-  gaiaStarCount: 16_000,
-  asteroidCount: 1_400,
+  sceneDpr: 1.25,
+  startupDpr: 1.1,
+  sceneFps: 30,
+  gaiaStarCount: 12_000,
+  asteroidCount: 1_100,
 };
 
 const CONSTRAINED_BUDGET: VisualPerformanceBudget = {
   constrained: true,
-  sceneDpr: 1.25,
-  startupDpr: 1.2,
-  startupFps: 8,
-  gaiaStarCount: 9_600,
-  asteroidCount: 960,
+  sceneDpr: 1,
+  startupDpr: 1,
+  sceneFps: 24,
+  gaiaStarCount: 7_200,
+  asteroidCount: 720,
 };
 
 export function getVisualPerformanceBudget(): VisualPerformanceBudget {
@@ -38,9 +38,14 @@ export function getVisualPerformanceBudget(): VisualPerformanceBudget {
   }
 
   const device = navigator as BudgetNavigator;
+  const backingPixels =
+    window.innerWidth *
+    window.innerHeight *
+    Math.min(window.devicePixelRatio || 1, 2) ** 2;
   const constrained =
-    (device.hardwareConcurrency ?? 8) <= 4 ||
-    (device.deviceMemory ?? 8) <= 4 ||
+    (device.hardwareConcurrency ?? 8) <= 6 ||
+    (device.deviceMemory ?? 8) <= 6 ||
+    backingPixels >= 5_500_000 ||
     device.connection?.saveData === true ||
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 

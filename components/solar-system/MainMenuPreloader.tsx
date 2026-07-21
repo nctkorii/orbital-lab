@@ -53,8 +53,14 @@ export function MainMenuPreloader({
     const holdMs = reducedMotion ? 20 : PRELOADER_HOLD_MS;
     const exitMs = reducedMotion ? 80 : PRELOADER_EXIT_MS;
     let frame = 0;
+    let lastPaintAt = 0;
 
     const update = (now: number) => {
+      if (now - lastPaintAt < 32) {
+        frame = window.requestAnimationFrame(update);
+        return;
+      }
+      lastPaintAt = now;
       if (startedAtRef.current === null) startedAtRef.current = now;
       const elapsed = now - startedAtRef.current;
       const baseline = Math.min(86, 86 * (1 - Math.exp(-elapsed / 520)));
