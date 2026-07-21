@@ -166,7 +166,7 @@ function StartupScreen({
 
   return (
     <div
-      className={`startup-screen is-${phase}`}
+      className={`startup-screen is-${phase}${interactionLocked ? " is-preloading" : ""}`}
       ref={wakeSurfaceRef}
       style={style}
       aria-label={launching ? "Spacecraft launch sequence" : undefined}

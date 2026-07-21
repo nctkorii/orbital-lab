@@ -1824,6 +1824,20 @@ select {
 .startup-live-scene {
   position: absolute;
   inset: 0;
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 220ms ease-out;
+}
+
+.startup-screen.is-preloading .startup-live-scene {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.space-lab[aria-busy="true"] > .app-header,
+.space-lab[aria-busy="true"] > .workspace {
+  visibility: hidden;
 }
 
 .startup-probe-render {
@@ -1843,12 +1857,65 @@ select {
     linear-gradient(90deg, rgba(2, 6, 11, 0.38), transparent 40%, transparent 91%, rgba(2, 6, 11, 0.08));
 }
 
-.startup-probe-render canvas {
-  display: block;
-  width: 100% !important;
-  height: 100% !important;
-  image-rendering: auto;
-  backface-visibility: hidden;
+.startup-probe-backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  contain: strict;
+  background:
+    radial-gradient(circle at 67% 43%, rgba(34, 125, 159, 0.08), transparent 30%),
+    linear-gradient(#03070d, #02060b);
+}
+
+.startup-static-stars {
+  position: absolute;
+  inset: -8%;
+  pointer-events: none;
+  background-repeat: repeat;
+}
+
+.startup-static-stars.stars-near {
+  opacity: 0.78;
+  background-image:
+    radial-gradient(circle, rgba(235, 250, 255, 0.9) 0 0.8px, transparent 1.2px),
+    radial-gradient(circle, rgba(104, 211, 255, 0.72) 0 0.7px, transparent 1.1px),
+    radial-gradient(circle, rgba(255, 197, 127, 0.68) 0 0.65px, transparent 1px);
+  background-position: 17px 29px, 71px 103px, 131px 47px;
+  background-size: 193px 157px, 271px 223px, 347px 281px;
+}
+
+.startup-static-stars.stars-far {
+  opacity: 0.46;
+  background-image:
+    radial-gradient(circle, rgba(200, 239, 255, 0.7) 0 0.55px, transparent 0.9px),
+    radial-gradient(circle, rgba(89, 191, 237, 0.62) 0 0.5px, transparent 0.85px);
+  background-position: 43px 11px, 119px 79px;
+  background-size: 139px 127px, 211px 181px;
+}
+
+.startup-static-orbit {
+  position: absolute;
+  border: 1px solid rgba(86, 191, 229, 0.2);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.startup-static-orbit.orbit-near {
+  top: 19%;
+  right: 5%;
+  width: 63vw;
+  height: 44vw;
+  rotate: 11deg;
+}
+
+.startup-static-orbit.orbit-far {
+  top: 5%;
+  right: -23%;
+  width: 92vw;
+  height: 67vw;
+  rotate: -9deg;
+  border-style: dashed;
+  border-color: rgba(88, 193, 231, 0.12);
 }
 
 /* Parker plate — a live 2.5D rig built from a sharp, isolated spacecraft plate. */
@@ -1861,7 +1928,7 @@ select {
   width: min(68vw, 1040px);
   aspect-ratio: 921 / 928;
   pointer-events: none;
-  contain: layout paint style;
+  contain: layout style;
 }
 
 .startup-probe-plate-hover,
@@ -1877,7 +1944,6 @@ select {
 
 .startup-probe-plate-drift {
   animation: startup-probe-plate-drift 7.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
-  will-change: transform;
 }
 
 .startup-probe-plate-image {
@@ -1895,64 +1961,22 @@ select {
 
 .startup-probe-plate-image--base {
   z-index: 1;
-  filter:
-    contrast(1.025)
-    saturate(0.97)
-    drop-shadow(0 0 6px rgba(89, 210, 255, 0.1));
 }
 
-.startup-probe-relight {
-  position: absolute;
-  z-index: 3;
-  inset: 0;
-  pointer-events: none;
-  -webkit-mask: url("/images/probe/parker-probe-rig.png") center / contain no-repeat;
-  mask: url("/images/probe/parker-probe-rig.png") center / contain no-repeat;
-}
-
-.startup-probe-relight {
-  opacity: 0.42;
-  mix-blend-mode: screen;
-  transform: none;
-}
-
-.startup-probe-relight::before {
-  content: "";
-  position: absolute;
-  inset: -16%;
-  background:
-    radial-gradient(
-      circle at 54% 43%,
-      rgba(205, 246, 255, 0.52) 0,
-      rgba(61, 215, 248, 0.16) 14%,
-      transparent 32%
-    ),
-    linear-gradient(
-      118deg,
-      rgba(0, 0, 0, 0.18) 12%,
-      transparent 42%,
-      rgba(95, 221, 255, 0.08) 67%,
-      transparent 82%
-    );
-  transform: translate3d(-5px, -3px, 0);
-}
-
-/* Travel exhaust is staged behind the white rear heat-shield assembly in the
-   approved hero plate. It remains a translucent vacuum expansion cone rather
-   than an atmospheric flame or a beam crossing the solar array. */
+/* A feathered, warm-white travel plume behind the rear shield. Every layer is
+   gradient-faded, so the exhaust has no hard polygon edge or beam silhouette. */
 
 .startup-probe-propulsion {
   position: absolute;
-  z-index: 0;
-  top: 24.5%;
-  left: -27%;
-  width: 39%;
-  height: 14%;
+  z-index: 2;
+  top: 20%;
+  left: -42%;
+  width: 50%;
+  height: 18%;
   pointer-events: none;
   transform: rotate(17deg);
   transform-origin: 100% 50%;
-  mix-blend-mode: screen;
-  animation: startup-probe-propulsion-cycle 2.6s ease-in-out infinite;
+  opacity: 0.92;
 }
 
 .startup-probe-propulsion > i {
@@ -1962,75 +1986,25 @@ select {
   transform-origin: 100% 50%;
 }
 
-.startup-probe-plume-core {
-  top: 42%;
-  width: 96%;
-  height: 16%;
-  clip-path: polygon(0 31%, 100% 45%, 100% 55%, 0 69%);
-  background: linear-gradient(
-    90deg,
-    transparent 0 4%,
-    rgba(46, 139, 255, 0.12) 30%,
-    rgba(111, 218, 255, 0.62) 72%,
-    rgba(248, 254, 255, 1) 100%
-  );
-  filter: drop-shadow(0 0 3px rgba(100, 220, 255, 0.38));
-  animation: startup-probe-plume-core 920ms steps(3, end) infinite;
-}
-
-.startup-probe-plume-sheath {
-  top: 11%;
+.startup-probe-plume-plate {
+  top: 0;
   width: 100%;
-  height: 78%;
-  clip-path: polygon(0 0, 100% 42%, 100% 58%, 0 100%);
-  opacity: 0.72;
-  background:
-    radial-gradient(ellipse at 100% 50%, rgba(255, 255, 255, 0.96) 0 3%, rgba(116, 224, 255, 0.52) 9%, transparent 43%),
-    linear-gradient(90deg, transparent 0 7%, rgba(35, 111, 255, 0.08) 40%, rgba(65, 196, 255, 0.42) 88%, rgba(225, 250, 255, 0.82));
-  filter: drop-shadow(0 0 5px rgba(43, 191, 255, 0.22));
-  animation: startup-probe-plume-sheath 1.6s ease-in-out infinite;
+  height: 100%;
+  background: url("/images/probe/vacuum-exhaust.png") center / 100% 100% no-repeat;
+  mix-blend-mode: screen;
+  opacity: 0.82;
+  filter: brightness(1.12) contrast(1.02) saturate(1.03);
+  animation: startup-probe-plume-plate 1.65s steps(4, end) infinite;
 }
 
 .startup-probe-plume-hotspot {
-  position: absolute;
-  right: -1.5%;
+  right: -0.8%;
   top: 35%;
   width: 7%;
   height: 30%;
   border-radius: 50%;
-  background: radial-gradient(ellipse, #fff 0 13%, rgba(154, 231, 255, 0.78) 34%, transparent 72%);
-  box-shadow: 0 0 8px rgba(113, 218, 255, 0.54);
-  animation: startup-probe-plume-hotspot 680ms steps(2, end) infinite;
-}
-
-.startup-probe-attitude-jet {
-  position: absolute;
-  z-index: 4;
-  width: 7.5%;
-  height: 2.2%;
-  opacity: 0;
-  transform-origin: 0 50%;
-  clip-path: polygon(0 24%, 100% 50%, 0 76%);
-  background:
-    radial-gradient(ellipse at 4% 50%, rgba(255, 255, 255, 0.96) 0 6%, rgba(118, 226, 255, 0.72) 12%, transparent 47%),
-    linear-gradient(90deg, rgba(221, 251, 255, 0.9), rgba(51, 180, 255, 0.22) 48%, transparent);
-  filter: blur(0.35px) drop-shadow(0 0 4px rgba(76, 207, 255, 0.55));
-  mix-blend-mode: screen;
-  will-change: opacity, transform;
-}
-
-.startup-probe-attitude-jet--port {
-  top: 51.5%;
-  left: 31.5%;
-  rotate: 198deg;
-  animation: startup-probe-attitude-pulse 12.8s steps(1, end) infinite;
-}
-
-.startup-probe-attitude-jet--starboard {
-  top: 48.5%;
-  left: 68%;
-  rotate: 12deg;
-  animation: startup-probe-attitude-pulse 17.2s 6.4s steps(1, end) infinite;
+  background: radial-gradient(ellipse, #fff 0 11%, rgba(255, 246, 214, 0.95) 23%, rgba(255, 187, 88, 0.35) 51%, transparent 76%);
+  animation: startup-probe-plume-hotspot 780ms steps(2, end) infinite;
 }
 
 @keyframes startup-probe-plate-drift {
@@ -2043,35 +2017,14 @@ select {
   73% { transform: translate3d(1.4px, -1.2px, 0); }
 }
 
-@keyframes startup-probe-propulsion-cycle {
-  0%, 100% { opacity: 0.7; }
-  48% { opacity: 0.9; }
-  52% { opacity: 0.82; }
-}
-
-@keyframes startup-probe-plume-core {
-  0%, 100% { transform: scaleX(0.88) scaleY(0.76); opacity: 0.78; }
-  35% { transform: scaleX(1) scaleY(1.08); opacity: 1; }
-  68% { transform: scaleX(0.94) scaleY(0.86); opacity: 0.9; }
-}
-
-@keyframes startup-probe-plume-sheath {
-  0%, 100% { transform: scaleX(0.94) scaleY(0.88); opacity: 0.3; }
-  50% { transform: scaleX(1.02) scaleY(1.04); opacity: 0.46; }
+@keyframes startup-probe-plume-plate {
+  0%, 100% { transform: scaleX(0.96) scaleY(0.92); opacity: 0.48; }
+  50% { transform: scaleX(1.02) scaleY(1.03); opacity: 0.82; }
 }
 
 @keyframes startup-probe-plume-hotspot {
   0%, 100% { opacity: 0.78; transform: scale(0.9); }
   50% { opacity: 1; transform: scale(1.08); }
-}
-
-@keyframes startup-probe-attitude-pulse {
-  0%, 74.8%, 76.8%, 100% { opacity: 0; transform: scaleX(0.08) scaleY(0.55); }
-  75% { opacity: 0.72; transform: scaleX(0.36) scaleY(0.78); }
-  75.2% { opacity: 0.34; transform: scaleX(0.72) scaleY(0.54); }
-  75.45% { opacity: 0.62; transform: scaleX(0.48) scaleY(0.82); }
-  75.7% { opacity: 0.24; transform: scaleX(1) scaleY(0.42); }
-  76.1% { opacity: 0.08; transform: scaleX(0.72) scaleY(0.32); }
 }
 
 @media (max-aspect-ratio: 4 / 3) {
@@ -2086,14 +2039,9 @@ select {
   .startup-probe-plate-hover,
   .startup-probe-plate-drift,
   .startup-probe-propulsion,
-  .startup-probe-propulsion i,
-  .startup-probe-attitude-jet {
+  .startup-probe-propulsion i {
     animation: none !important;
     transition: none !important;
-  }
-
-  .startup-probe-attitude-jet {
-    display: none;
   }
 
   .startup-probe-propulsion {
@@ -2129,8 +2077,6 @@ select {
   height: 24%;
   border-color: rgba(50, 219, 255, 0.88);
   border-style: solid;
-  filter: drop-shadow(0 0 8px rgba(36, 208, 255, 0.3));
-  animation: startup-corner-energy 5.4s steps(1, end) infinite;
 }
 
 .startup-cover-corner::before,
@@ -2150,7 +2096,6 @@ select {
     rgba(72, 221, 255, 0.28) 12px 17px,
     transparent 17px 22px
   );
-  animation: startup-corner-data-scan 3.2s linear infinite;
 }
 
 .startup-cover-corner.corner-tl {
@@ -2202,7 +2147,6 @@ select {
   border: 1px solid rgba(49, 218, 255, 0.48);
   border-radius: 50%;
   transform-origin: center;
-  will-change: transform, opacity;
 }
 
 .startup-cover-orbit::before,
@@ -2223,7 +2167,6 @@ select {
   width: 71vw;
   aspect-ratio: 1;
   transform: rotate(19deg);
-  animation: startup-orbit-drift-a 28s linear infinite;
 }
 
 .startup-cover-orbit.orbit-a::before { top: 58%; left: -3px; }
@@ -2237,7 +2180,6 @@ select {
   border-style: dashed;
   border-color: rgba(61, 220, 255, 0.28);
   transform: rotate(-14deg);
-  animation: startup-orbit-drift-b 44s linear infinite reverse;
 }
 
 .startup-cover-orbit.orbit-b::before { top: 35%; left: 3%; }
@@ -2273,9 +2215,8 @@ select {
   width: min(34vw, 540px);
   display: grid;
   gap: 4px;
-  mix-blend-mode: screen;
-  filter: drop-shadow(0 0 5px rgba(255, 6, 119, 0.18));
   opacity: 0.88;
+  animation: startup-telemetry-jitter 9.6s steps(1, end) infinite;
 }
 
 .signal-field-top {
@@ -2298,7 +2239,6 @@ select {
   height: 5px;
   overflow: visible;
   transform-origin: right center;
-  animation: startup-telemetry-jitter 9.6s steps(1, end) infinite;
 }
 
 .signal-field-bottom .signal-row {
@@ -2503,7 +2443,6 @@ select {
   inset: 72px 0 0;
   overflow: hidden;
   pointer-events: none;
-  mix-blend-mode: screen;
 }
 
 .startup-signal-corruption::before,
@@ -2560,7 +2499,6 @@ select {
   letter-spacing: -0.07em;
   text-transform: uppercase;
   text-wrap: nowrap;
-  filter: drop-shadow(0 0 12px rgba(198, 237, 255, 0.08));
   animation: startup-cover-title-reveal 720ms 160ms cubic-bezier(0.2, 0.86, 0.2, 1) both;
 }
 
@@ -2787,7 +2725,6 @@ select {
 .startup-probe-callouts {
   transform: translate3d(0, 0, 0);
   animation: startup-probe-callout-drift 7.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
-  will-change: transform;
 }
 
 .probe-callout {
@@ -2816,7 +2753,6 @@ select {
   box-shadow: 0 0 0 3px rgba(64, 207, 246, 0.1), 0 0 16px rgba(78, 224, 255, 0.45);
   border-radius: 50%;
   transform: none;
-  animation: startup-callout-node-pulse 2.8s ease-in-out infinite;
 }
 
 .probe-callout-node::after {
@@ -2869,7 +2805,6 @@ select {
   clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
   background: linear-gradient(90deg, transparent 0 42%, rgba(78, 225, 255, 0.09) 48%, rgba(255, 24, 130, 0.07) 52%, transparent 58%);
   background-size: 230% 100%;
-  animation: startup-callout-scan 5.8s calc(var(--callout-delay) + 800ms) linear infinite;
 }
 
 .probe-callout-card small {
@@ -2959,7 +2894,6 @@ select {
   display: block;
   pointer-events: none;
   contain: strict;
-  mix-blend-mode: screen;
 }
 
 [data-wake-reactive] {
@@ -2990,25 +2924,6 @@ select {
   filter:
     drop-shadow(var(--wake-chroma) 0 0 rgba(65, 226, 255, calc(var(--wake-energy) * 0.5)))
     drop-shadow(calc(var(--wake-chroma) * -1) 0 0 rgba(255, 28, 136, calc(var(--wake-energy) * 0.34)));
-}
-
-@keyframes startup-corner-energy {
-  0%, 70%, 75%, 100% { opacity: 0.74; border-color: rgba(50, 219, 255, 0.82); }
-  71% { opacity: 1; border-color: rgba(170, 246, 255, 1); }
-  72% { opacity: 0.46; border-color: rgba(255, 22, 132, 0.78); }
-  73% { opacity: 1; border-color: rgba(77, 229, 255, 1); }
-  74% { opacity: 0.68; }
-}
-
-@keyframes startup-corner-data-scan {
-  from { background-position: 0 0; }
-  to { background-position: 92px 0; }
-}
-
-@keyframes startup-callout-scan {
-  0%, 58% { opacity: 0.16; background-position: 110% 0; }
-  72% { opacity: 0.72; }
-  86%, 100% { opacity: 0.16; background-position: -110% 0; }
 }
 
 @keyframes startup-title-glitch-a {
@@ -3080,16 +2995,6 @@ select {
   75% { transform: translate3d(1px, 0, 0); }
 }
 
-@keyframes startup-orbit-drift-a {
-  from { transform: rotate(19deg); }
-  to { transform: rotate(379deg); }
-}
-
-@keyframes startup-orbit-drift-b {
-  from { transform: rotate(-14deg); }
-  to { transform: rotate(346deg); }
-}
-
 @keyframes startup-accent-flicker {
   0%, 82%, 88%, 100% { opacity: 1; transform: skewX(-34deg) translateX(0); }
   83% { opacity: 0.18; transform: skewX(-34deg) translateX(5px); }
@@ -3100,11 +3005,6 @@ select {
 @keyframes startup-callout-line {
   from { opacity: 0; scale: 0 1; }
   to { opacity: 1; scale: 1 1; }
-}
-
-@keyframes startup-callout-node-pulse {
-  0%, 100% { opacity: 0.72; scale: 0.84; }
-  50% { opacity: 1; scale: 1.18; }
 }
 
 /* Clean mission-control handoff between the cover and live workspace. */

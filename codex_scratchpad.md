@@ -1,5 +1,12 @@
 ## Session Log
 
+- 2026-07-21 09:08 EDT — Atomic preload handoff, photographic exhaust, and startup render teardown
+  - Changed: Concealed the complete startup menu until the preloader fully unmounts, kept the underlying workspace invisible throughout startup, replaced the separate startup WebGL star renderer with static CSS stars/orbital guides, removed the duplicate masked probe relight, consolidated the 24 individually animated telemetry rows into two field-level effects, froze large orbit/corner/callout compositor layers, and removed decorative attitude-jet layers. Rebuilt the rear-shield exhaust with a project-local generated photographic plume plate and a small animated hotspot while preserving the live probe, HUD, wake, callouts, READY control, and Lab renderer.
+  - Mistakes/corrections: The prior pass only changed quality constants and left the costly startup compositor architecture intact, so CPU/GPU use did not materially change. Its clipped CSS plume became a dark trapezoid, and the translucent preloader exit exposed both wordmarks simultaneously. The first replacement plume was initially clipped by `contain: paint`; live QA exposed the clipping and containment was narrowed before handoff.
+  - Worked: Mid-handoff browser QA shows the preloader present while the startup screen remains `is-preloading` and its accessible wordmark count is zero; after handoff the preloader count is zero. Startup now has no React Three Fiber canvas of its own, and entry teardown leaves exactly one Lab canvas. The final plume has a feathered white/amber/blue turbulent profile with no polygon edge. Lint, production build, all ten tests, and diff checks pass.
+  - Didn't work: A purely gradient-based CSS exhaust could not reproduce the supplied turbulent reference without reading as geometry; a small purpose-built raster plate was the better visual and performance tradeoff.
+  - Next-time rule: For performance regressions, count active renderers and compositor-promoted layers first; do not claim improvement from lower constants while duplicate canvases or full-screen animated effects remain alive.
+
 - 2026-07-21 01:20 EDT — Rear-shield exhaust correction and near-zero idle rendering
   - Changed: Moved the travel exhaust from the visually incorrect bus-side location to behind the white rear/heat-shield assembly, rebuilt it as a widening translucent blue-white vacuum cone with a hot nozzle core, shortened the cover subtitle to “Mission Lab,” restored the normal arrow cursor, moved the wake canvas between the static star backdrop and photographic spacecraft, and removed the probe from wake-reactive targets while preserving wake response on callout cards and READY. Replaced the indefinitely scheduled startup WebGL loop with a three-frame warmup that sleeps afterward, capped wake painting at roughly 30 FPS with fewer points and a 1× buffer, capped simulation playback at 30 FPS/24 FPS constrained using wall-clock deltas, stopped playback invalidation in hidden tabs, selected low-power WebGL, and reduced automatic DPR/catalog/belt budgets.
   - Mistakes/corrections: The previous pass placed propulsion at the bus-side thruster cluster, but the user explicitly identified the white rear shield as the required visual origin. The prior startup “demand” renderer also continued invalidating at 8–12 FPS, so it was not truly idle.
@@ -382,6 +389,9 @@
   - Next-time rule: Verify the actual bound port from server output before opening a preview.
 
 ## Mistakes & Corrections
+
+- [perf] [style] Reducing renderer constants without removing the continuously composited startup workload did not materially lower CPU/GPU use, and the hard-clipped CSS exhaust read as a flat trapezoid. Performance fixes must remove active renderers/large compositor effects and the exhaust must be feathered with no visible polygon edge.
+- [scope] [style] The preloader and main menu must never be visible together; keep the decoded menu mounted but visually and accessibly concealed until the preloader has fully unmounted.
 
 - [style] [perf] The whole-menu 3D tilt/parallax system is superseded; cursor movement must create a local fluid wake with brief chromatic displacement, while every interface layer remains perfectly stable at rest.
 - [perf] A demand-rendered Canvas still consumes continuously if a helper invalidates every display frame; cap startup star animation explicitly, stop it in hidden tabs, and preserve full-rate rendering only where simulation playback or direct interaction requires it.
