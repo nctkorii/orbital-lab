@@ -1,15 +1,18 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Oxanium, Space_Grotesk } from "next/font/google";
 import "./globals.css";
+import "./interface.css";
+import "./observatory.css";
+import "./lab-cyber-ui.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const spaceGrotesk = Space_Grotesk({
+  variable: "--font-space-grotesk",
   subsets: ["latin"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const oxanium = Oxanium({
+  variable: "--font-oxanium",
   subsets: ["latin"],
 });
 
@@ -25,7 +28,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const baseUrl = new URL(`${protocol}://${host}`);
   const description =
     "Explore a date-aware 3D solar system model powered by NASA/JPL orbital elements.";
-  const imageUrl = new URL("/og.png", baseUrl).toString();
+  const imageUrl = new URL("/og-cyber.png", baseUrl).toString();
 
   return {
     metadataBase: baseUrl,
@@ -47,7 +50,7 @@ export async function generateMetadata(): Promise<Metadata> {
       description,
       type: "website",
       url: baseUrl,
-      images: [{ url: imageUrl, width: 1536, height: 1024, alt: "Orbital Lab solar system workspace" }],
+      images: [{ url: imageUrl, width: 1536, height: 1024, alt: "Orbital Lab cyber-mission startup with the Parker Solar Probe" }],
     },
     twitter: {
       card: "summary_large_image",
@@ -64,12 +67,20 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
-        {children}
-      </body>
+    <html
+      lang="en"
+      className={`${spaceGrotesk.variable} ${oxanium.variable}`}
+    >
+      <head>
+        <link
+          rel="preload"
+          href="/images/probe/parker-probe-rig.png"
+          as="image"
+          type="image/png"
+          fetchPriority="high"
+        />
+      </head>
+      <body className="antialiased">{children}</body>
     </html>
   );
 }

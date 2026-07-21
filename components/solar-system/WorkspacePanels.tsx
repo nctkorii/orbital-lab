@@ -1,11 +1,18 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   ArrowUpRight,
   Atom,
   CalendarDays,
   ChevronDown,
+  Check,
   Clock3,
   Crosshair,
   Eye,
@@ -51,12 +58,217 @@ import {
   formatDistanceAU,
   heliocentricPosition,
 } from "@/lib/orbital-mechanics";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 const categoryLabels = {
   terrestrial: "Terrestrial",
   "gas-giant": "Gas giants",
   "ice-giant": "Ice giants",
 } as const;
+
+const simulationRateOptions: ReadonlyArray<{
+  id: SimulationRateId;
+  label: string;
+  shortLabel: string;
+  detail: string;
+}> = [
+  {
+    id: "hour",
+    label: "1 hour / sec",
+    shortLabel: "1 H / S",
+    detail: "Precision",
+  },
+  {
+    id: "six-hours",
+    label: "6 hours / sec",
+    shortLabel: "6 H / S",
+    detail: "Local days",
+  },
+  {
+    id: "day",
+    label: "24 hours / sec",
+    shortLabel: "24 H / S",
+    detail: "Daily orbit",
+  },
+  {
+    id: "week",
+    label: "7 days / sec",
+    shortLabel: "7 D / S",
+    detail: "Weekly orbit",
+  },
+  {
+    id: "month",
+    label: "1 calendar month / sec",
+    shortLabel: "1 MO / S",
+    detail: "Monthly orbit",
+  },
+  {
+    id: "half-year",
+    label: "6 months / sec",
+    shortLabel: "6 MO / S",
+    detail: "Seasonal orbit",
+  },
+  {
+    id: "year",
+    label: "1 calendar year / sec",
+    shortLabel: "1 YR / S",
+    detail: "Annual orbit",
+  },
+];
+
+function SimulationRateControl({
+  value,
+  onChange,
+}: {
+  value: SimulationRateId;
+  onChange: (value: SimulationRateId) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const selectedIndex = simulationRateOptions.findIndex(
+    (option) => option.id === value,
+  );
+  const selectedOption =
+    simulationRateOptions[selectedIndex] ?? simulationRateOptions[0];
+
+  const focusOption = useCallback((index: number) => {
+    const normalizedIndex =
+      (index + simulationRateOptions.length) % simulationRateOptions.length;
+    window.requestAnimationFrame(() =>
+      optionRefs.current[normalizedIndex]?.focus(),
+    );
+  }, []);
+
+  const closeAndRestoreFocus = useCallback(() => {
+    setOpen(false);
+    window.requestAnimationFrame(() => triggerRef.current?.focus());
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeAndRestoreFocus();
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [closeAndRestoreFocus, open]);
+
+  const openFromTrigger = (direction: 1 | -1) => {
+    setOpen(true);
+    focusOption(selectedIndex + direction);
+  };
+
+  return (
+    <div className={`rate-selector${open ? " is-open" : ""}`} ref={rootRef}>
+      <span className="rate-selector-label" id="simulation-rate-label">
+        Sim rate
+      </span>
+      <Button
+        ref={triggerRef}
+        type="button"
+        variant="ghost"
+        className="rate-selector-trigger"
+        aria-labelledby="simulation-rate-label simulation-rate-value"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls="simulation-rate-menu"
+        onClick={() => setOpen((current) => !current)}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown") {
+            event.preventDefault();
+            openFromTrigger(1);
+          } else if (event.key === "ArrowUp") {
+            event.preventDefault();
+            openFromTrigger(-1);
+          }
+        }}
+      >
+        <span className="rate-selector-value" id="simulation-rate-value">
+          <strong>{selectedOption.shortLabel}</strong>
+          <small>{selectedOption.detail}</small>
+        </span>
+        <ChevronDown size={14} aria-hidden="true" />
+      </Button>
+      {open && (
+        <div
+          className="rate-selector-menu"
+          id="simulation-rate-menu"
+          role="listbox"
+          aria-labelledby="simulation-rate-label"
+        >
+          <div className="rate-selector-menu-head" aria-hidden="true">
+            <span>Temporal multiplier</span>
+            <span>UTC</span>
+          </div>
+          {simulationRateOptions.map((option, index) => {
+            const selected = option.id === value;
+            return (
+              <button
+                key={option.id}
+                ref={(node) => {
+                  optionRefs.current[index] = node;
+                }}
+                type="button"
+                className="rate-selector-option"
+                role="option"
+                aria-selected={selected}
+                onClick={() => {
+                  onChange(option.id);
+                  closeAndRestoreFocus();
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "ArrowDown") {
+                    event.preventDefault();
+                    focusOption(index + 1);
+                  } else if (event.key === "ArrowUp") {
+                    event.preventDefault();
+                    focusOption(index - 1);
+                  } else if (event.key === "Home") {
+                    event.preventDefault();
+                    focusOption(0);
+                  } else if (event.key === "End") {
+                    event.preventDefault();
+                    focusOption(simulationRateOptions.length - 1);
+                  } else if (event.key === "Escape") {
+                    event.preventDefault();
+                    closeAndRestoreFocus();
+                  }
+                }}
+              >
+                <span className="rate-option-code">{option.shortLabel}</span>
+                <span className="rate-option-copy">
+                  <strong>{option.label}</strong>
+                  <small>{option.detail}</small>
+                </span>
+                <Check size={13} aria-hidden="true" />
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function ObjectBrowser() {
   const { selectedObjectId, selectObjectFromBrowser, focusObject } =
@@ -76,21 +288,25 @@ export function ObjectBrowser() {
 
   return (
     <aside className="side-panel object-browser" aria-label="Solar system objects">
+      <ScrollArea className="object-browser-scroll">
+      <div className="object-browser-content">
       <div className="panel-heading">
         <div>
-          <span className="eyebrow">Object browser</span>
-          <h2>Solar system</h2>
+          <span className="eyebrow">Object catalog</span>
+          <h2>Solar System</h2>
         </div>
-        <span className="count-badge">17</span>
+        <Badge variant="muted" className="count-badge">17 objects</Badge>
       </div>
 
       <label className="search-box">
         <Search size={15} aria-hidden="true" />
         <span className="sr-only">Search solar system objects</span>
         <input
+          name="object-search"
+          autoComplete="off"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search objects"
+          placeholder="Search objects…"
         />
         <kbd>/</kbd>
       </label>
@@ -104,8 +320,9 @@ export function ObjectBrowser() {
               <span>1</span>
             </h3>
             <div className="object-list">
-              <button
+              <Button
                 type="button"
+                variant="ghost"
                 className={`object-row${selectedObjectId === "sun" ? " is-selected" : ""}`}
                 onClick={() => selectObjectFromBrowser("sun")}
                 onDoubleClick={() => focusObject("sun")}
@@ -123,7 +340,7 @@ export function ObjectBrowser() {
                   <small>G2 V · central star</small>
                 </span>
                 <span className="object-status" aria-label="Dataset available" />
-              </button>
+              </Button>
             </div>
           </section>
         )}
@@ -143,9 +360,10 @@ export function ObjectBrowser() {
                 {categoryPlanets.map((planet) => {
                   const selected = planet.id === selectedObjectId;
                   return (
-                    <button
+                    <Button
                       key={planet.id}
                       type="button"
+                      variant="ghost"
                       className={`object-row${selected ? " is-selected" : ""}`}
                       onClick={() => selectObjectFromBrowser(planet.id)}
                       onDoubleClick={() => focusObject(planet.id)}
@@ -162,7 +380,7 @@ export function ObjectBrowser() {
                         <small>{planet.meanDistanceAU.toFixed(planet.meanDistanceAU < 10 ? 2 : 1)} AU</small>
                       </span>
                       <span className="object-status" aria-label="Dataset available" />
-                    </button>
+                    </Button>
                   );
                 })}
               </div>
@@ -185,25 +403,28 @@ export function ObjectBrowser() {
         />
       </div>
 
-      <div className="module-roadmap">
+      <Separator className="browser-separator" />
+      <div className="module-roadmap" id="modules">
         <span className="eyebrow">Simulation modules</span>
-        <button type="button" className="roadmap-card is-active">
+        <Button type="button" variant="outline" className="roadmap-card is-active">
           <Orbit size={16} aria-hidden="true" />
           <span>
             Orbital positions
             <small>JPL approximate elements</small>
           </span>
-          <span className="live-dot">Live</span>
-        </button>
-        <button type="button" className="roadmap-card" disabled>
+          <Badge variant="success" className="live-dot">Live</Badge>
+        </Button>
+        <Button type="button" variant="outline" className="roadmap-card" disabled>
           <Gauge size={16} aria-hidden="true" />
           <span>
             Gravity lab
             <small>Next module</small>
           </span>
           <span>02</span>
-        </button>
+        </Button>
       </div>
+      </div>
+      </ScrollArea>
     </aside>
   );
 }
@@ -234,9 +455,10 @@ function SmallBodyBrowserGroup({
         {bodies.map((body) => {
           const selected = body.id === selectedObjectId;
           return (
-            <button
+            <Button
               key={body.id}
               type="button"
+              variant="ghost"
               className={`object-row${selected ? " is-selected" : ""}`}
               onClick={() => selectObjectFromBrowser(body.id)}
               onDoubleClick={() => focusObject(body.id)}
@@ -253,7 +475,7 @@ function SmallBodyBrowserGroup({
                 <small>{body.meanDistanceAU.toFixed(1)} AU</small>
               </span>
               <span className="object-status" aria-label="JPL solution available" />
-            </button>
+            </Button>
           );
         })}
       </div>
@@ -305,20 +527,64 @@ function AnimatedNumber({
 }
 
 function FocusButton({ objectId }: { objectId: CelestialObjectId }) {
-  const { focusedObjectId, requestFocus } = useSimulation();
+  const { focusedObjectId, focusObject } = useSimulation();
   const isLocked = focusedObjectId === objectId;
 
   return (
-    <button
+    <Button
       type="button"
+      variant="outline"
       className={`focus-button${isLocked ? " is-locked" : ""}`}
-      onClick={requestFocus}
+      onClick={() => focusObject(objectId)}
       aria-pressed={isLocked}
     >
       <Crosshair size={15} aria-hidden="true" />
       {isLocked ? "Camera locked" : "Focus camera"}
       <span>F</span>
-    </button>
+    </Button>
+  );
+}
+
+type InspectorTabId = "overview" | "climate" | "interior";
+
+const inspectorTabs: Array<{
+  id: InspectorTabId;
+  label: string;
+  icon: typeof Atom;
+}> = [
+  { id: "overview", label: "Overview", icon: Atom },
+  { id: "climate", label: "Climate", icon: Clock3 },
+  { id: "interior", label: "Interior", icon: Layers3 },
+];
+
+function InspectorTabBar({
+  activeTab,
+  onChange,
+}: {
+  activeTab: InspectorTabId;
+  onChange: (tab: InspectorTabId) => void;
+}) {
+  return (
+    <div className="inspector-tabs" role="tablist" aria-label="Object information">
+      {inspectorTabs.map((tab) => {
+        const Icon = tab.icon;
+        const selected = tab.id === activeTab;
+        return (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            className={selected ? "is-active" : undefined}
+            aria-selected={selected}
+            aria-controls="inspector-panel"
+            onClick={() => onChange(tab.id)}
+          >
+            <Icon size={14} aria-hidden="true" />
+            {tab.label}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -337,7 +603,7 @@ function CompositionSection({
         <Atom size={13} aria-hidden="true" />
         Composition
       </h3>
-      <div className="composition-card">
+      <Card className="composition-card">
         <div className="composition-head">
           <span>{label}</span>
           <small>Approx. %</small>
@@ -379,7 +645,7 @@ function CompositionSection({
           })}
         </ul>
         <p className="data-note">{note}</p>
-      </div>
+      </Card>
     </section>
   );
 }
@@ -437,6 +703,7 @@ function ObjectInterior({
 
 function PlanetInspector({ planet }: { planet: Planet }) {
   const { date } = useSimulation();
+  const [activeTab, setActiveTab] = useState<InspectorTabId>("overview");
   const position = useMemo(
     () => heliocentricPosition(planet.elements, date),
     [date, planet.elements],
@@ -446,7 +713,7 @@ function PlanetInspector({ planet }: { planet: Planet }) {
 
   return (
     <aside
-      className="side-panel inspector"
+      className="side-panel inspector planet-inspector"
       aria-label={`${planet.name} details`}
     >
       <div className="inspector-hero">
@@ -458,126 +725,117 @@ function PlanetInspector({ planet }: { planet: Planet }) {
           <h2>{planet.name}</h2>
           <p>{categoryLabels[planet.category]} planet</p>
         </div>
+        <span className="inspector-object-code" aria-hidden="true">
+          {planet.name.slice(0, 3).toUpperCase()}–{String(planets.indexOf(planet) + 1).padStart(2, "0")}
+        </span>
       </div>
 
       <p className="planet-summary">{education.summary}</p>
 
       <FocusButton objectId={planet.id} />
 
-      <section className="metric-feature">
-        <div className="metric-feature-head">
-          <span>Habitability index</span>
-          <Info size={14} aria-label="Educational heuristic, not a NASA probability" />
-        </div>
-        <strong>
-          <AnimatedNumber value={planet.habitabilityIndex} suffix="%" />
-        </strong>
-        <div className="meter-track" aria-hidden="true">
-          <span style={{ width: `${planet.habitabilityIndex}%` }} />
-        </div>
-        <p>{planet.habitabilitySummary}</p>
-        <small>Educational heuristic · not a probability of life</small>
-      </section>
+      <InspectorTabBar activeTab={activeTab} onChange={setActiveTab} />
 
-      <section className="stat-section">
-        <h3>Physical profile</h3>
-        <dl className="stat-grid">
-          <div>
-            <dt>Distance now</dt>
-            <dd>{formatDistanceAU(currentDistance)}</dd>
-          </div>
-          <div>
-            <dt>Mean radius</dt>
-            <dd>{formatCompactNumber(planet.radiusKm)} km</dd>
-          </div>
-          <div>
-            <dt>Surface gravity</dt>
-            <dd>{planet.surfaceGravity.toFixed(2)} m/s²</dd>
-          </div>
-          <div>
-            <dt>Escape velocity</dt>
-            <dd>{planet.escapeVelocity.toFixed(2)} km/s</dd>
-          </div>
-          <div>
-            <dt>Orbital period</dt>
-            <dd>{formatCompactNumber(planet.orbitalPeriodDays)} d</dd>
-          </div>
-          <div>
-            <dt>Known moons</dt>
-            <dd>{planet.knownMoons}</dd>
-          </div>
-        </dl>
-      </section>
+      <div
+        className="inspector-tab-panel"
+        id="inspector-panel"
+        role="tabpanel"
+      >
+        {activeTab === "overview" ? (
+          <>
+            <Card className="metric-feature">
+              <div className="metric-feature-head">
+                <span>Habitability index</span>
+                <Info size={14} aria-label="Educational heuristic, not a NASA probability" />
+              </div>
+              <div className="metric-feature-value">
+                <strong>
+                  <AnimatedNumber value={planet.habitabilityIndex} suffix="%" />
+                </strong>
+                <p>{planet.habitabilitySummary}</p>
+              </div>
+              <div className="meter-track" aria-hidden="true">
+                <span style={{ width: `${planet.habitabilityIndex}%` }} />
+              </div>
+            </Card>
 
-      <section className="stat-section atmosphere-section">
-        <h3>Environment</h3>
-        <div className="atmosphere-row">
-          <span>Atmosphere</span>
-          <strong>{planet.atmosphere}</strong>
-        </div>
-        <div className="atmosphere-row">
-          <span>Mean temperature</span>
-          <strong>{planet.meanTemperatureC} °C</strong>
-        </div>
-      </section>
+            <section className="stat-section profile-section">
+              <div className="section-title-row">
+                <h3>Physical profile</h3>
+                <small>Live at selected date</small>
+              </div>
+              <dl className="stat-grid">
+                <div><dt>Distance now</dt><dd>{formatDistanceAU(currentDistance)}</dd></div>
+                <div><dt>Mean radius</dt><dd>{formatCompactNumber(planet.radiusKm)} km</dd></div>
+                <div><dt>Surface gravity</dt><dd>{planet.surfaceGravity.toFixed(2)} m/s²</dd></div>
+                <div><dt>Escape velocity</dt><dd>{planet.escapeVelocity.toFixed(2)} km/s</dd></div>
+                <div><dt>Orbital period</dt><dd>{formatCompactNumber(planet.orbitalPeriodDays)} d</dd></div>
+                <div><dt>Known moons</dt><dd>{planet.knownMoons}</dd></div>
+              </dl>
+            </section>
 
-      <CompositionSection
-        label={education.compositionLabel}
-        note={education.compositionNote}
-        items={education.composition}
-      />
+            <section className="stat-section atmosphere-section">
+              <h3>Environment</h3>
+              <div className="atmosphere-row">
+                <span>Atmosphere</span><strong>{planet.atmosphere}</strong>
+              </div>
+              <div className="atmosphere-row">
+                <span>Mean temperature</span><strong>{planet.meanTemperatureC} °C</strong>
+              </div>
+            </section>
 
-      <section className="stat-section climate-section">
-        <h3 className="section-heading">
-          <Clock3 size={13} aria-hidden="true" />
-          Time & climate
-        </h3>
-        <dl className="time-grid">
-          <div>
-            <dt>Year length</dt>
-            <dd>{education.yearLength}</dd>
-          </div>
-          <div>
-            <dt>Day length</dt>
-            <dd>{education.dayLength}</dd>
-          </div>
-        </dl>
-        <div className="climate-facts">
-          <article>
-            <span>Temperature</span>
-            <p>{education.temperature}</p>
-          </article>
-          <article>
-            <span>Seasons</span>
-            <p>{education.seasons}</p>
-          </article>
-          <article>
-            <span>Peak winds</span>
-            <p>{education.winds}</p>
-          </article>
-          <article>
-            <span>Signature weather</span>
-            <p>{education.stormSystem}</p>
-          </article>
-        </div>
-      </section>
+            <CompositionSection
+              label={education.compositionLabel}
+              note={education.compositionNote}
+              items={education.composition}
+            />
+          </>
+        ) : null}
 
-      <section className="stat-section interior-section">
-        <h3 className="section-heading">
-          <Layers3 size={13} aria-hidden="true" />
-          Interior layers
-        </h3>
-        <div className="interior-kicker">
-          <MousePointer2 size={13} aria-hidden="true" />
-          Hover or focus a layer to inspect it
-        </div>
-        <ObjectInterior
-          key={planet.id}
-          layers={education.interior}
-          ariaLabel={`Interactive simplified ${planet.name} interior`}
-        />
-        <p className="data-note interior-note">Simplified cutaway · not to scale</p>
-      </section>
+        {activeTab === "climate" ? (
+          <section className="stat-section climate-section">
+            <div className="section-title-row">
+              <h3 className="section-heading">
+                <Clock3 size={13} aria-hidden="true" />
+                Time & climate
+              </h3>
+              <small>Planetary conditions</small>
+            </div>
+            <dl className="time-grid">
+              <div><dt>Year length</dt><dd>{education.yearLength}</dd></div>
+              <div><dt>Day length</dt><dd>{education.dayLength}</dd></div>
+            </dl>
+            <div className="climate-facts">
+              <article><span>Temperature</span><p>{education.temperature}</p></article>
+              <article><span>Seasons</span><p>{education.seasons}</p></article>
+              <article><span>Peak winds</span><p>{education.winds}</p></article>
+              <article><span>Signature weather</span><p>{education.stormSystem}</p></article>
+            </div>
+          </section>
+        ) : null}
+
+        {activeTab === "interior" ? (
+          <section className="stat-section interior-section">
+            <div className="section-title-row">
+              <h3 className="section-heading">
+                <Layers3 size={13} aria-hidden="true" />
+                Interior layers
+              </h3>
+              <small>Simplified cutaway</small>
+            </div>
+            <div className="interior-kicker">
+              <MousePointer2 size={13} aria-hidden="true" />
+              Hover or focus a layer to inspect it
+            </div>
+            <ObjectInterior
+              key={planet.id}
+              layers={education.interior}
+              ariaLabel={`Interactive simplified ${planet.name} interior`}
+            />
+            <p className="data-note interior-note">Simplified cutaway · not to scale</p>
+          </section>
+        ) : null}
+      </div>
 
       <a
         className="source-link"
@@ -593,6 +851,8 @@ function PlanetInspector({ planet }: { planet: Planet }) {
 }
 
 function SunInspector() {
+  const [activeTab, setActiveTab] = useState<InspectorTabId>("overview");
+
   return (
     <aside
       className="side-panel inspector sun-inspector"
@@ -613,7 +873,18 @@ function SunInspector() {
 
       <FocusButton objectId="sun" />
 
-      <section className="metric-feature solar-mass-feature">
+      <InspectorTabBar activeTab={activeTab} onChange={setActiveTab} />
+
+      <div
+        className="inspector-tab-panel"
+        id="inspector-panel"
+        role="tabpanel"
+      >
+      {activeTab === "overview" ? (
+      <>
+
+      <div className="inspector-overview-grid">
+      <Card className="metric-feature solar-mass-feature">
         <div className="metric-feature-head">
           <span>Solar system mass</span>
           <Info size={14} aria-label="Share of solar system mass held by the Sun" />
@@ -630,7 +901,7 @@ function SunInspector() {
         </div>
         <p>The Sun contains nearly all of the solar system’s mass.</p>
         <small>NASA estimate · rounded</small>
-      </section>
+      </Card>
 
       <section className="stat-section">
         <h3>Stellar profile</h3>
@@ -661,7 +932,9 @@ function SunInspector() {
           </div>
         </dl>
       </section>
+      </div>
 
+      <div className="inspector-data-grid">
       <section className="stat-section atmosphere-section">
         <h3>Thermal environment</h3>
         <div className="atmosphere-row">
@@ -683,7 +956,12 @@ function SunInspector() {
         note={sunEducation.compositionNote}
         items={sunEducation.composition}
       />
+      </div>
 
+      </>
+      ) : null}
+
+      {activeTab === "climate" ? (
       <section className="stat-section climate-section">
         <h3 className="section-heading">
           <Clock3 size={13} aria-hidden="true" />
@@ -710,7 +988,9 @@ function SunInspector() {
           </article>
         </div>
       </section>
+      ) : null}
 
+      {activeTab === "interior" ? (
       <section className="stat-section interior-section sun-interior-section">
         <h3 className="section-heading">
           <Layers3 size={13} aria-hidden="true" />
@@ -726,6 +1006,8 @@ function SunInspector() {
         />
         <p className="data-note interior-note">Simplified cutaway · not to scale</p>
       </section>
+      ) : null}
+      </div>
 
       <a
         className="source-link"
@@ -749,7 +1031,7 @@ function SmallBodyInspector({ body }: { body: SmallBody }) {
   const currentDistance = distanceAU(position);
 
   return (
-    <aside className="side-panel inspector" aria-label={`${body.name} details`}>
+    <aside className="side-panel inspector small-body-inspector" aria-label={`${body.name} details`}>
       <div className="inspector-hero">
         <div className="inspector-orbit-mark" aria-hidden="true">
           <span style={{ background: body.accentColor }} />
@@ -764,7 +1046,7 @@ function SmallBodyInspector({ body }: { body: SmallBody }) {
       <p className="planet-summary">{body.summary}</p>
       <FocusButton objectId={body.id} />
 
-      <section className="metric-feature small-body-feature">
+      <Card className="metric-feature small-body-feature">
         <div className="metric-feature-head">
           <span>{body.kind === "dwarf-planet" ? "Small world profile" : "Main-belt profile"}</span>
           <Info size={14} aria-label="Scientific values use NASA and JPL sources" />
@@ -774,7 +1056,7 @@ function SmallBodyInspector({ body }: { body: SmallBody }) {
         </strong>
         <p>{body.surface}</p>
         <small>Render radius is visibility-enhanced · values below are physical</small>
-      </section>
+      </Card>
 
       <section className="stat-section">
         <h3>Physical & orbital profile</h3>
@@ -852,7 +1134,13 @@ export function SelectedObjectInspector() {
       <aside
         className="side-panel inspector inspector-empty"
         aria-label="Object details"
-      />
+      >
+        <div className="inspector-empty-state">
+          <span>Target link / standby</span>
+          <strong>Select an object</strong>
+          <p>Choose a world from the catalog or viewport to inspect its mission data.</p>
+        </div>
+      </aside>
     );
   }
   if (selectedObjectId === "sun") return <SunInspector key="sun" />;
@@ -886,30 +1174,46 @@ export function TimelineControls() {
     <div className="timeline-panel" aria-label="Simulation timeline">
       <div className="timeline-main">
         <div className="transport-controls">
-          <button
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                className="icon-button"
+                onClick={() => jumpDays(-1)}
+                aria-label="Previous day"
+              >
+                <Minus size={15} />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Previous day</TooltipContent>
+          </Tooltip>
+          <Button
             type="button"
-            className="icon-button"
-            onClick={() => jumpDays(-1)}
-            aria-label="Previous day"
-          >
-            <Minus size={15} />
-          </button>
-          <button
-            type="button"
+            variant="accent"
+            size="icon"
             className="play-button"
             onClick={() => setIsPlaying(!isPlaying)}
             aria-label={isPlaying ? "Pause simulation" : "Play simulation"}
           >
             {isPlaying ? <Pause size={16} /> : <Play size={16} fill="currentColor" />}
-          </button>
-          <button
-            type="button"
-            className="icon-button"
-            onClick={() => jumpDays(1)}
-            aria-label="Next day"
-          >
-            <Plus size={15} />
-          </button>
+          </Button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                className="icon-button"
+                onClick={() => jumpDays(1)}
+                aria-label="Next day"
+              >
+                <Plus size={15} />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Next day</TooltipContent>
+          </Tooltip>
         </div>
 
         <label className="date-control">
@@ -917,6 +1221,7 @@ export function TimelineControls() {
           <span>
             Simulation date
             <input
+              name="simulation-date"
               type="date"
               min="1800-01-01"
               max="2050-12-31"
@@ -929,28 +1234,15 @@ export function TimelineControls() {
           </span>
         </label>
 
-        <label className="speed-control">
-          Rate
-          <select
-            value={simulationRate}
-            onChange={(event) =>
-              setSimulationRate(event.target.value as SimulationRateId)
-            }
-          >
-            <option value="hour">1 hour / sec</option>
-            <option value="six-hours">6 hours / sec</option>
-            <option value="day">24 hours / sec</option>
-            <option value="week">7 days / sec</option>
-            <option value="month">1 calendar month / sec</option>
-            <option value="half-year">6 months / sec</option>
-            <option value="year">1 calendar year / sec</option>
-          </select>
-        </label>
+        <SimulationRateControl
+          value={simulationRate}
+          onChange={setSimulationRate}
+        />
 
-        <button type="button" className="today-button" onClick={resetToNow}>
+        <Button type="button" variant="secondary" size="sm" className="today-button" onClick={resetToNow}>
           <RotateCcw size={14} aria-hidden="true" />
           Today
-        </button>
+        </Button>
       </div>
 
       <div className="timeline-settings">
@@ -968,24 +1260,28 @@ export function TimelineControls() {
             onChange={(event) => setOrbitSpacing(Number(event.target.value))}
           />
         </label>
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
           className={`view-toggle${showOrbits ? " is-active" : ""}`}
           onClick={() => setShowOrbits(!showOrbits)}
           aria-pressed={showOrbits}
         >
           <Orbit size={14} aria-hidden="true" />
           Orbits
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
           className={`view-toggle${showLabels ? " is-active" : ""}`}
           onClick={() => setShowLabels(!showLabels)}
           aria-pressed={showLabels}
         >
           {showLabels ? <Eye size={14} /> : <EyeOff size={14} />}
           Labels
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -1017,15 +1313,17 @@ function SceneLayerMenu() {
 
   return (
     <div className={`scene-layer-menu${open ? " is-open" : ""}`}>
-      <button
+      <Button
         type="button"
+        variant="outline"
+        size="icon"
         className="scene-layer-trigger"
         onClick={() => setOpen((current) => !current)}
         aria-label="Open scene object visibility"
         aria-expanded={open}
       >
         <Layers3 size={16} aria-hidden="true" />
-      </button>
+      </Button>
       {open && (
         <div className="scene-layer-popover">
           <div className="layer-popover-heading">
@@ -1033,9 +1331,9 @@ function SceneLayerMenu() {
               <small>Viewport</small>
               Scene objects
             </span>
-            <button type="button" onClick={() => setOpen(false)} aria-label="Close scene objects">
+            <Button type="button" variant="ghost" size="icon-sm" onClick={() => setOpen(false)} aria-label="Close scene objects">
               <ChevronDown size={14} />
-            </button>
+            </Button>
           </div>
           <div className="scene-layer-list">
             {layerRows.map((row) => {
@@ -1046,8 +1344,9 @@ function SceneLayerMenu() {
                   key={row.group}
                   className={`scene-layer-row${highlighted ? " is-locating" : ""}`}
                 >
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
                     className="scene-layer-locate"
                     onClick={() => highlightGroup(row.group)}
                     title={`Locate ${row.label}`}
@@ -1057,16 +1356,18 @@ function SceneLayerMenu() {
                       {row.label}
                       <small>{row.detail}</small>
                     </span>
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="icon-sm"
                     className="scene-layer-visibility"
                     onClick={() => setSceneGroupVisible(row.group, !visible)}
                     aria-label={`${visible ? "Hide" : "Show"} ${row.label}`}
                     aria-pressed={visible}
                   >
                     {visible ? <Eye size={14} /> : <EyeOff size={14} />}
-                  </button>
+                  </Button>
                 </div>
               );
             })}
@@ -1082,12 +1383,12 @@ export function SceneHud() {
   return (
     <>
       <div className="scene-hud-top">
-        <span className="scene-chip">
+        <Badge className="scene-chip">
           <span className="status-pulse" />
           Heliocentric model
-        </span>
-        <span className="scene-chip subtle">J2000 ecliptic</span>
-        <span className="scene-chip subtle">Gaia DR3 · NASA SVS sky</span>
+        </Badge>
+        <Badge variant="muted" className="scene-chip subtle">J2000 ecliptic</Badge>
+        <Badge variant="muted" className="scene-chip subtle">Gaia DR3 · NASA SVS sky</Badge>
       </div>
       <div className="scene-scale-note">
         <Sparkles size={13} aria-hidden="true" />

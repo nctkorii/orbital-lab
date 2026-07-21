@@ -5,7 +5,11 @@ files are kept local so the simulation remains fast and deterministic.
 
 ## Planet surfaces
 
-- Mercury, Venus, Mars, Jupiter, Saturn, Uranus, and Neptune: NASA/JPL Solar
+- Mercury: NASA/JHU-APL/Carnegie MESSENGER enhanced-color global map
+  (PIA17386), supplied as a simple cylindrical mosaic and downsampled to
+  2048 × 1024 for the browser:
+  <https://science.nasa.gov/photojournal/enhanced-color-mercury-map/>
+- Venus, Mars, Jupiter, Saturn, Uranus, and Neptune: NASA/JPL Solar
   System Simulator cylindrical texture maps:
   <https://space.jpl.nasa.gov/tmaps/>
 - Earth: NASA/GSFC Scientific Visualization Studio, Blue Marble Next
@@ -118,6 +122,41 @@ Planet radii: <https://science.nasa.gov/resource/solar-system-sizes/>
 
 Sun radius: <https://science.nasa.gov/sun/facts/>
 
+### Planet shape
+
+Each major planet now also stores its JPL equatorial radius. The renderer
+derives a volume-preserving polar radius from the listed mean radius using
+`r_polar = r_mean³ / r_equatorial²`, then applies the resulting polar-to-
+equatorial ratio to the visual sphere. This preserves the existing disclosed
+visibility-enhanced overview size while representing the body's flattening
+independently. It is an educational spheroid model rather than a geoid or
+terrain mesh.
+
+JPL planetary physical parameters:
+<https://ssd.jpl.nasa.gov/planets/phys_par.html>
+
+## NASA Eyes comparison methodology
+
+The 2026-07-20 interface and rendering pass used NASA Eyes as a technical
+benchmark, not as source code or a visual template. NASA's public description
+confirms browser-based 3D, real mission data and imagery, and lightweight web
+models derived from more complex mission assets. Inspection of the current
+public Eyes application bundle additionally reveals Three.js/WebGL components
+for spheroid and texture level-of-detail, KTX2/Basis textures,
+Draco-compressed glTF, atmosphere rendering, and multiple surface-detail tiers.
+Those bundle details are implementation inferences rather than an official
+NASA architecture specification.
+
+- NASA Eyes overview: <https://science.nasa.gov/eyes/>
+- NASA Eyes Solar System application: <https://eyes.nasa.gov/apps/solar-system/>
+- JPL browser visualization research: <https://www-robotics.jpl.nasa.gov/what-we-do/research-tasks/browser-based-exoplanet-visualization-for-education-public-outreach-and-engineering/>
+
+Orbital Lab adopts the scalable principles—spheroid shape, focus-dependent
+detail, sun-aware atmospheres, lightweight WebGL assets, and a mission-first
+full-canvas interface—while deferring a compressed-model/texture build pipeline
+and navigation-grade SPICE ingestion until they can be introduced with explicit
+performance budgets.
+
 ## Planet rotation
 
 Planet surface orientation uses the IAU 2015 prime-meridian models from JPL
@@ -135,3 +174,48 @@ sub-degree cartographic targeting.
 JPL NAIF generic PCK: <https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/pck00011.tpc>
 
 PCK orientation model documentation: <https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/req/pck.html>
+
+## Black-hole transit visualization
+
+The startup flight uses a short-lived, single-pass WebGL shader rather than a
+pre-rendered movie or a numerical general-relativistic simulation. Its visual
+anatomy follows NASA's public black-hole explanations: a central shadow bounded
+by a photon ring, a hot accretion disk whose far side appears above and below
+the shadow through gravitational lensing, and an approaching side that appears
+brighter and bluer through relativistic Doppler beaming. Procedural disk bands
+and the flight path are illustrative; they do not represent a named observed
+black hole or navigation-grade ray tracing.
+
+The renderer is capped at 1.2 device pixel ratio, uses one full-screen draw
+call, exists only during the launch transition, and is removed before the Solar
+System workspace becomes interactive.
+
+NASA black-hole anatomy: <https://science.nasa.gov/universe/black-holes/anatomy/>
+
+NASA Goddard accretion-disk visualization: <https://svs.gsfc.nasa.gov/13326/>
+
+NASA simplified optical-model visualization: <https://svs.gsfc.nasa.gov/14619/>
+
+NASA black-hole plunge visualization: <https://science.nasa.gov/universe/black-holes/supermassive-black-holes/new-nasa-black-hole-visualization-takes-viewers-beyond-the-brink/>
+
+## Parker Solar Probe startup plate
+
+The startup sequence uses `images/probe/parker-probe-rig.png`, a transparent
+921 × 928 illustrative spacecraft plate derived from the user-approved cover
+composition and cross-checked against NASA's public Parker model. It is a
+high-detail visualization, not a mission photograph or engineering drawing.
+The interface animates independently clipped shield, bus, array, and boom
+regions to create restrained pointer parallax without loading the lower-detail
+web GLB at runtime. The live WebGL layer behind it remains responsible only for
+the star and orbital-guide field.
+
+The short side-nozzle pulses are an illustrative attitude-control cue. Parker's
+attitude control uses canted hydrazine thrusters; the startup does not claim to
+replay a real maneuver or show a continuously burning launch engine. The probe
+plate and startup renderer are both removed before the main Solar System
+workspace becomes interactive.
+
+- NASA Parker Solar Probe 3D model: <https://science.nasa.gov/resource/parker-solar-probe-3d-model/>
+- NASA ACS plume analysis: <https://ntrs.nasa.gov/citations/20180007512>
+- NASA 3D Resources: <https://science.nasa.gov/3d-resources/>
+- NASA Images and Media Usage Guidelines: <https://www.nasa.gov/nasa-brand-center/images-and-media/>

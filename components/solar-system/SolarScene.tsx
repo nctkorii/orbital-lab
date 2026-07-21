@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useCallback,
   Suspense,
   useEffect,
   useMemo,
@@ -14,6 +15,7 @@ import {
   Html,
   Line,
   OrbitControls,
+  useProgress,
   useTexture,
 } from "@react-three/drei";
 import {
@@ -50,20 +52,37 @@ import {
 } from "@/lib/orbital-mechanics";
 import {
   planetRenderRadius,
+  planetPolarScale,
   smallBodyRenderRadius,
   SUN_DISPLAY_RADIUS,
 } from "@/lib/visual-scales";
 import { useSimulation } from "@/contexts/SimulationContext";
+import { getVisualPerformanceBudget } from "@/lib/visual-performance";
 import type { Planet, SmallBody, Vector3Tuple } from "@/types/space";
 
 const atmosphereByPlanet: Partial<
   Record<Planet["id"], { color: string; strength: number; scale: number }>
 > = {
-  venus: { color: "#dca864", strength: 0.4, scale: 1.075 },
-  earth: { color: "#56bfff", strength: 0.66, scale: 1.06 },
+  venus: { color: "#e8ad61", strength: 0.46, scale: 1.062 },
+  earth: { color: "#65c7ff", strength: 0.7, scale: 1.052 },
+  mars: { color: "#d67b50", strength: 0.15, scale: 1.028 },
+  jupiter: { color: "#d8b18d", strength: 0.16, scale: 1.022 },
+  saturn: { color: "#d8c79f", strength: 0.14, scale: 1.02 },
+  uranus: { color: "#8de7ee", strength: 0.24, scale: 1.032 },
+  neptune: { color: "#5e8fff", strength: 0.3, scale: 1.038 },
 };
 
 const SUN_RENDER_RADIUS = SUN_DISPLAY_RADIUS;
+const SCENE_TEXTURE_PATHS = [
+  ...planets.map((planet) => planet.texturePath),
+  ...smallBodies.flatMap((body) => (body.texturePath ? [body.texturePath] : [])),
+  "/textures/space/nasa-milky-way-2020.jpg",
+];
+
+// Start all remote image work as soon as the scene bundle arrives. This avoids
+// a Suspense waterfall where each celestial surface begins loading only after
+// a previous texture has completed.
+SCENE_TEXTURE_PATHS.forEach((path) => useTexture.preload(path));
 
 function SciFiCallout({
   text,
@@ -189,6 +208,7 @@ function PlanetMesh({ planet }: { planet: Planet }) {
     getSimulationDate,
     highlightedObjectId,
     highlightedGroup,
+    isPlaying,
   } = useSimulation();
   const groupRef = useRef<Group>(null);
   const surfaceRef = useRef<Mesh>(null);
@@ -199,6 +219,10 @@ function PlanetMesh({ planet }: { planet: Planet }) {
   const highlighted =
     highlightedObjectId === planet.id || highlightedGroup === "planets";
   const radius = planetRenderRadius(planet.radiusKm);
+  const polarScale = planetPolarScale(
+    planet.radiusKm,
+    planet.equatorialRadiusKm,
+  );
   const sourceTexture = useTexture(planet.texturePath);
   const texture = useMemo(
     () => preparePlanetTexture(sourceTexture),
@@ -231,14 +255,14 @@ function PlanetMesh({ planet }: { planet: Planet }) {
 
   useFrame(() => {
     const currentDate = getSimulationDate();
-    if (groupRef.current) {
+    if (isPlaying && groupRef.current) {
       const nextPosition = renderPosition(
         heliocentricPosition(planet.elements, currentDate),
         orbitSpacing,
       );
       groupRef.current.position.set(...nextPosition);
     }
-    if (surfaceRef.current) {
+    if (isPlaying && surfaceRef.current) {
       surfaceRef.current.rotation.y = primeMeridianAngle(
         planet.rotation,
         currentDate,
@@ -311,22 +335,26 @@ function PlanetMesh({ planet }: { planet: Planet }) {
             MathUtils.degToRad(visualPoleTiltDeg(planet.axialTiltDeg)),
           ]}
         >
-          <mesh ref={surfaceRef} rotation={[0, rotationAngle, 0]}>
-            <sphereGeometry args={[radius, 40, 32]} />
-            <meshStandardMaterial
-              ref={materialRef}
-              map={texture}
-              color="#ffffff"
-              emissiveMap={texture}
-              emissive={highlighted ? planet.accentColor : "#b8c7cf"}
-              emissiveIntensity={highlighted ? 0.08 : selected ? 0.1 : hovered ? 0.12 : 0.065}
-              roughness={planet.category === "terrestrial" ? 0.76 : 0.88}
-              metalness={0}
-            />
-          </mesh>
-          {atmosphere && (
-            <AtmosphereShell radius={radius} {...atmosphere} />
-          )}
+          <group scale={[1, polarScale, 1]}>
+            <mesh ref={surfaceRef} rotation={[0, rotationAngle, 0]}>
+              <sphereGeometry
+                args={selected ? [radius, 64, 48] : [radius, 36, 24]}
+              />
+              <meshStandardMaterial
+                ref={materialRef}
+                map={texture}
+                color="#ffffff"
+                emissiveMap={texture}
+                emissive={highlighted ? planet.accentColor : "#b8c7cf"}
+                emissiveIntensity={highlighted ? 0.08 : selected ? 0.1 : hovered ? 0.12 : 0.065}
+                roughness={planet.category === "terrestrial" ? 0.76 : 0.88}
+                metalness={0}
+              />
+            </mesh>
+            {atmosphere && (
+              <AtmosphereShell radius={radius} {...atmosphere} />
+            )}
+          </group>
           {(planet.id === "saturn" || planet.id === "uranus") && (
             <PlanetaryRings radius={radius} kind={planet.id} />
           )}
@@ -406,6 +434,7 @@ function SmallBodyMeshContent({
     getSimulationDate,
     highlightedObjectId,
     highlightedGroup,
+    isPlaying,
   } = useSimulation();
   const groupRef = useRef<Group>(null);
   const surfaceRef = useRef<Mesh>(null);
@@ -443,7 +472,7 @@ function SmallBodyMeshContent({
 
   useFrame(() => {
     const currentDate = getSimulationDate();
-    if (groupRef.current) {
+    if (isPlaying && groupRef.current) {
       groupRef.current.position.set(
         ...renderPosition(
           heliocentricPosition(body.elements, currentDate),
@@ -451,7 +480,7 @@ function SmallBodyMeshContent({
         ),
       );
     }
-    if (surfaceRef.current) {
+    if (isPlaying && surfaceRef.current) {
       surfaceRef.current.rotation.y = primeMeridianAngle(
         body.rotation,
         currentDate,
@@ -527,9 +556,11 @@ function SmallBodyMeshContent({
             scale={body.shapeScale ?? [1, 1, 1]}
           >
             {body.kind === "asteroid" ? (
-              <icosahedronGeometry args={[radius, 3]} />
+              <icosahedronGeometry args={[radius, selected ? 4 : 3]} />
             ) : (
-              <sphereGeometry args={[radius, 32, 24]} />
+              <sphereGeometry
+                args={selected ? [radius, 48, 36] : [radius, 32, 24]}
+              />
             )}
             <meshStandardMaterial
               ref={materialRef}
@@ -678,11 +709,15 @@ function CameraRig({
     focusedObjectId,
     focusRevision,
     getSimulationDate,
+    isPlaying,
   } = useSimulation();
   const targetPosition = useRef(new Vector3());
   const cameraDestination = useRef(new Vector3());
   const controlsDestination = useRef(new Vector3());
   const focusOffset = useRef(new Vector3());
+  const radialDirection = useRef(new Vector3());
+  const tangentDirection = useRef(new Vector3());
+  const worldUp = useRef(new Vector3(0, 1, 0));
   const previousTarget = useRef(new Vector3());
   const trackingDelta = useRef(new Vector3());
   const isTransitioning = useRef(false);
@@ -727,21 +762,43 @@ function CameraRig({
       : focusedSmallBody
         ? smallBodyRenderRadius(focusedSmallBody.radiusKm)
         : SUN_RENDER_RADIUS;
-    const distance = Math.max(0.35, visualRadius * 5.5);
-    focusOffset.current.set(distance, distance * 0.58, distance);
+    const distance = Math.max(0.35, visualRadius * 4.5);
+    if (focusedOrbitingBody) {
+      radialDirection.current.copy(targetPosition.current).setY(0);
+      if (radialDirection.current.lengthSq() < 0.0001) {
+        radialDirection.current.set(1, 0, 0);
+      } else {
+        radialDirection.current.normalize();
+      }
+      tangentDirection.current
+        .crossVectors(worldUp.current, radialDirection.current)
+        .normalize();
+      focusOffset.current
+        .copy(tangentDirection.current)
+        .multiplyScalar(distance * 0.82)
+        .addScaledVector(radialDirection.current, -distance * 0.62)
+        .addScaledVector(worldUp.current, distance * 0.38);
+    } else {
+      focusOffset.current.set(distance, distance * 0.42, distance);
+    }
     cameraDestination.current.copy(targetPosition.current).add(focusOffset.current);
     isTransitioning.current = true;
-  }, [focusRevision, focusedObjectId, focusedPlanet, focusedSmallBody]);
+  }, [focusRevision, focusedObjectId, focusedOrbitingBody, focusedPlanet, focusedSmallBody]);
 
   useFrame(() => {
     if (!focusedObjectId || !controls.current) return;
 
     if (focusedOrbitingBody) {
       targetPosition.current.set(
-        ...renderPosition(
-          heliocentricPosition(focusedOrbitingBody.elements, getSimulationDate()),
-          orbitSpacing,
-        ),
+        ...(isPlaying
+          ? renderPosition(
+              heliocentricPosition(
+                focusedOrbitingBody.elements,
+                getSimulationDate(),
+              ),
+              orbitSpacing,
+            )
+          : renderedPosition),
       );
     } else {
       targetPosition.current.set(0, 0, 0);
@@ -774,14 +831,30 @@ function CameraRig({
   return null;
 }
 
-function SimulationFrameDriver() {
+function SimulationFrameDriver({ maxFps }: { maxFps: number }) {
   const { isPlaying, advanceSimulation } = useSimulation();
   const invalidate = useThree((state) => state.invalidate);
   const previousFrameTimeMs = useRef<number | null>(null);
+  const nextFrameTimer = useRef<number | null>(null);
 
   useEffect(() => {
+    if (nextFrameTimer.current !== null) {
+      window.clearTimeout(nextFrameTimer.current);
+      nextFrameTimer.current = null;
+    }
     previousFrameTimeMs.current = isPlaying ? performance.now() : null;
     if (isPlaying) invalidate();
+    const handleVisibilityChange = () => {
+      if (isPlaying && !document.hidden) invalidate();
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      if (nextFrameTimer.current !== null) {
+        window.clearTimeout(nextFrameTimer.current);
+        nextFrameTimer.current = null;
+      }
+    };
   }, [invalidate, isPlaying]);
 
   useFrame(() => {
@@ -794,7 +867,12 @@ function SimulationFrameDriver() {
       (currentFrameTimeMs - previousTimeMs) / 1000,
     );
     advanceSimulation(elapsedSeconds);
-    invalidate();
+    if (nextFrameTimer.current === null) {
+      nextFrameTimer.current = window.setTimeout(() => {
+        nextFrameTimer.current = null;
+        if (!document.hidden) invalidate();
+      }, 1000 / maxFps);
+    }
   }, -100);
 
   return null;
@@ -829,7 +907,78 @@ function DeepSpaceBackdrop() {
   );
 }
 
-function SceneContents() {
+function SceneLoadProgress({
+  onProgress,
+}: {
+  onProgress?: (progress: number) => void;
+}) {
+  const { active, loaded, progress, total } = useProgress();
+
+  useEffect(() => {
+    if (!onProgress || total === 0) return;
+    const textureProgress = active || loaded < total ? progress : 100;
+    onProgress(18 + textureProgress * 0.68);
+  }, [active, loaded, onProgress, progress, total]);
+
+  return null;
+}
+
+function TextureAssetsReady({ onReady }: { onReady: () => void }) {
+  useEffect(() => {
+    onReady();
+  }, [onReady]);
+  return null;
+}
+
+function SceneRenderReady({
+  assetsReady,
+  catalogReady,
+  onProgress,
+  onReady,
+}: {
+  assetsReady: boolean;
+  catalogReady: boolean;
+  onProgress?: (progress: number) => void;
+  onReady?: () => void;
+}) {
+  const invalidate = useThree((state) => state.invalidate);
+  const renderedFrames = useRef(0);
+  const reportedReady = useRef(false);
+
+  useEffect(() => {
+    if (!assetsReady || !catalogReady || reportedReady.current) return;
+    renderedFrames.current = 0;
+    onProgress?.(96);
+    invalidate();
+  }, [assetsReady, catalogReady, invalidate, onProgress]);
+
+  useFrame(() => {
+    if (!assetsReady || !catalogReady || reportedReady.current) return;
+    renderedFrames.current += 1;
+    if (renderedFrames.current < 3) {
+      invalidate();
+      return;
+    }
+    reportedReady.current = true;
+    window.setTimeout(() => onReady?.(), 0);
+  });
+
+  return null;
+}
+
+function SceneContents({
+  onProgress,
+  onReady,
+  gaiaStarCount,
+  asteroidCount,
+  sceneFps,
+}: {
+  onProgress?: (progress: number) => void;
+  onReady?: () => void;
+  gaiaStarCount: number;
+  asteroidCount: number;
+  sceneFps: number;
+}) {
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const cancelFocusTransition = useRef<(() => void) | null>(null);
   const emptyPointerStart = useRef<{
@@ -837,25 +986,33 @@ function SceneContents() {
     x: number;
     y: number;
   } | null>(null);
+  const [textureAssetsReady, setTextureAssetsReady] = useState(false);
+  const [catalogReady, setCatalogReady] = useState(false);
   const {
     clearSelection,
     sceneVisibility,
     highlightedGroup,
     getSimulationDate,
     orbitSpacing,
+    isPlaying,
   } = useSimulation();
+  const handleTextureAssetsReady = useCallback(() => {
+    setTextureAssetsReady(true);
+    onProgress?.(88);
+  }, [onProgress]);
+  const handleCatalogReady = useCallback(() => {
+    setCatalogReady(true);
+    onProgress?.(92);
+  }, [onProgress]);
 
   return (
     <>
+      <SceneLoadProgress onProgress={onProgress} />
       <color attach="background" args={["#010409"]} />
       <fog attach="fog" args={["#010409", 145, 330]} />
       <ambientLight color="#9db4c2" intensity={0.22} />
       <Suspense fallback={null}>
         <DeepSpaceBackdrop />
-      </Suspense>
-      <GaiaStarField />
-      <Sun />
-      <Suspense fallback={null}>
         {sceneVisibility.planets &&
           planets.map((planet) => (
             <PlanetMesh key={planet.id} planet={planet} />
@@ -868,12 +1025,20 @@ function SceneContents() {
           representativeAsteroids.map((body) => (
             <SmallBodyMesh key={body.id} body={body} />
           ))}
+        <TextureAssetsReady onReady={handleTextureAssetsReady} />
       </Suspense>
+      <GaiaStarField
+        onReady={handleCatalogReady}
+        maxStars={gaiaStarCount}
+      />
+      <Sun />
       {sceneVisibility["asteroid-belt"] && (
         <AsteroidBeltField
           getSimulationDate={getSimulationDate}
           orbitSpacing={orbitSpacing}
           highlighted={highlightedGroup === "asteroid-belt"}
+          count={asteroidCount}
+          isPlaying={isPlaying}
         />
       )}
       <OrbitControls
@@ -890,7 +1055,13 @@ function SceneContents() {
         controls={controlsRef}
         cancelTransitionRef={cancelFocusTransition}
       />
-      <SimulationFrameDriver />
+      <SimulationFrameDriver maxFps={sceneFps} />
+      <SceneRenderReady
+        assetsReady={textureAssetsReady}
+        catalogReady={catalogReady}
+        onProgress={onProgress}
+        onReady={onReady}
+      />
       <mesh
         onPointerDown={(event) => {
           const isBackgroundHit = event.intersections[0]?.object === event.object;
@@ -934,23 +1105,37 @@ function SceneContents() {
   );
 }
 
-export function SolarScene() {
+export function SolarScene({
+  onProgress,
+  onReady,
+}: {
+  onProgress?: (progress: number) => void;
+  onReady?: () => void;
+}) {
+  const performanceBudget = useMemo(() => getVisualPerformanceBudget(), []);
+
   return (
     <Canvas
       frameloop="demand"
-      // A fixed 1.5x ceiling stays crisp on Retina while rendering 44% fewer
-      // fragments than a 2x backing buffer.
-      dpr={[1, 1.5]}
+      // Retina stays capped at 1.5x, while constrained devices use the same
+      // antialiased scene at 1.25x to reduce fragment work substantially.
+      dpr={[1, performanceBudget.sceneDpr]}
       camera={{ position: [0, 60, 82], fov: 48, near: 0.015, far: 2800 }}
       gl={{
-        antialias: true,
+        antialias: performanceBudget.antialias,
         alpha: false,
         stencil: false,
-        powerPreference: "high-performance",
+        powerPreference: "low-power",
         toneMapping: ACESFilmicToneMapping,
       }}
     >
-      <SceneContents />
+      <SceneContents
+        onProgress={onProgress}
+        onReady={onReady}
+        gaiaStarCount={performanceBudget.gaiaStarCount}
+        asteroidCount={performanceBudget.asteroidCount}
+        sceneFps={performanceBudget.sceneFps}
+      />
     </Canvas>
   );
 }

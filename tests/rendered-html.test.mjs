@@ -30,11 +30,230 @@ test("server-renders the Orbital Lab workspace", async () => {
 
   const html = await response.text();
   assert.match(html, /<title>Orbital Lab — Interactive Solar System<\/title>/i);
-  assert.match(html, /ORBITAL/);
-  assert.match(html, /Solar system workspace/);
+  assert.match(html, /Orbital/);
+  assert.match(html, /Real-time celestial systems/);
   assert.match(html, /NASA\/JPL model/);
   assert.match(html, /Simulation date/);
   assert.doesNotMatch(html, /codex-preview|Your site is taking shape/i);
+});
+
+test("uses a static cyber-mission Lab skin and a branded rate selector", async () => {
+  const [panels, lab, labStyles, layout] = await Promise.all([
+    readFile(
+      new URL("../components/solar-system/WorkspacePanels.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../components/solar-system/SolarSystemLab.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(new URL("../app/lab-cyber-ui.css", import.meta.url), "utf8"),
+    readFile(new URL("../app/layout.tsx", import.meta.url), "utf8"),
+  ]);
+
+  assert.match(layout, /import "\.\/lab-cyber-ui\.css"/);
+  assert.match(labStyles, /--lab-magenta: #ff167f/);
+  assert.match(labStyles, /\.side-panel\s*\{[\s\S]*?clip-path: polygon/);
+  assert.match(labStyles, /\.inspector\s*\{[\s\S]*?animation: none/);
+  assert.match(labStyles, /\.rate-selector-menu\s*\{/);
+  assert.match(lab, /className="brand-wordmark"/);
+  assert.match(lab, /<strong>ORBITAL<\/strong><b>\/LAB<\/b>/);
+  assert.match(panels, /className="inspector-empty-state"/);
+  assert.match(labStyles, /\.timeline-panel::after\s*\{[\s\S]*?content: none/);
+  assert.doesNotMatch(labStyles, /AWAITING TARGET \/ SELECT AN OBJECT/);
+  assert.match(panels, /function SimulationRateControl/);
+  assert.match(panels, /aria-haspopup="listbox"/);
+  assert.match(panels, /role="listbox"/);
+  assert.match(panels, /event\.key === "ArrowDown"/);
+  assert.match(panels, /closeAndRestoreFocus/);
+  assert.doesNotMatch(panels, /<select[\s>]/);
+});
+
+test("gates startup on the complete scene and begins with no selected object", async () => {
+  const [lab, entry, probe, menuPreloader, cursorWake, performanceBudget, scene, visuals, context, styles, layout] = await Promise.all([
+    readFile(
+      new URL("../components/solar-system/SolarSystemLab.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../components/solar-system/MissionEntryTransition.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../components/solar-system/StartupProbeVisual.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../components/solar-system/MainMenuPreloader.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../components/solar-system/CursorWakeEffect.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../lib/visual-performance.ts", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../components/solar-system/SolarScene.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../components/solar-system/CelestialVisuals.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../contexts/SimulationContext.tsx", import.meta.url),
+      "utf8",
+    ),
+    Promise.all([
+      readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
+      readFile(new URL("../app/observatory.css", import.meta.url), "utf8"),
+    ]).then((parts) => parts.join("\n")),
+    readFile(new URL("../app/layout.tsx", import.meta.url), "utf8"),
+  ]);
+
+  assert.match(context, /useState<CelestialObjectId \| null>\(null\)/);
+  assert.match(lab, /function StartupScreen/);
+  assert.match(lab, /role="progressbar"/);
+  assert.match(lab, /Launch corridor ready/);
+  assert.match(lab, /startup-ready-plate/);
+  assert.match(lab, />\s*Ready\s*</);
+  assert.match(lab, /setStartupPhase\("ready"\)/);
+  assert.match(lab, /setStartupPhase\("launching"\)/);
+  assert.match(lab, /prefers-reduced-motion: reduce/);
+  assert.doesNotMatch(lab, /remainingMinimum \+ 820/);
+  assert.match(lab, /onProgress=\{handleSceneProgress\}/);
+  assert.match(lab, /onReady=\{handleSceneReady\}/);
+  assert.match(lab, /if \(!sceneReady \|\| !probeReady\) return/);
+  assert.match(lab, /onProbeReady=\{handleProbeReady\}/);
+  assert.match(lab, /PARKER SOLAR PROBE \/ NASA VTAD/);
+  assert.match(lab, /PROBE_CALLOUTS/);
+  assert.match(lab, /startup-signal-corruption/);
+  assert.match(lab, /startup-glitch-title/);
+  assert.match(lab, /startup-cover-frame/);
+  assert.match(lab, /StartupSignalField/);
+  assert.match(lab, /StartupHudDetails/);
+  assert.match(lab, /startup-live-scene/);
+  assert.match(lab, /wakeSurfaceRef=\{wakeSurfaceRef\}/);
+  assert.match(lab, /data-wake-reactive="text"/);
+  assert.doesNotMatch(lab, /parallaxPointerRef/);
+  assert.doesNotMatch(lab, /--startup-scene-transform/);
+  assert.doesNotMatch(lab, /--probe-hover-transform/);
+  assert.match(lab, />\s*Mission Lab\s*</);
+  assert.match(lab, /MissionEntryTransition/);
+  assert.match(lab, /menuPreloaderVisible/);
+  assert.match(lab, /ready=\{probeReady && menuFontsReady\}/);
+  assert.match(lab, /is-preloading/);
+  assert.doesNotMatch(lab, /startup-begin/);
+  assert.doesNotMatch(lab, /og-cyber\.png/);
+  assert.match(probe, /parker-probe-rig\.png/);
+  assert.match(probe, /function ParkerProbePlate/);
+  assert.match(probe, /function ProbePlateImage/);
+  assert.doesNotMatch(probe, /onPointerMove/);
+  assert.doesNotMatch(probe, /og-cyber\.png/);
+  assert.doesNotMatch(probe, /parker-solar-probe\.glb/);
+  assert.doesNotMatch(probe, /function ProbeThrusters/);
+  assert.doesNotMatch(probe, /startup-probe-attitude-jet/);
+  assert.doesNotMatch(probe, /startup-probe-propulsion/);
+  assert.doesNotMatch(probe, /startup-probe-plume-plate/);
+  assert.doesNotMatch(probe, /startup-probe-plume-hotspot/);
+  assert.doesNotMatch(probe, /startup-probe-relight/);
+  assert.match(probe, /CursorWakeEffect/);
+  assert.doesNotMatch(probe, /data-wake-reactive="artwork"/);
+  assert.doesNotMatch(probe, /startup-probe-depth/);
+  assert.doesNotMatch(probe, /startup-probe-signal-noise/);
+  assert.match(probe, /image\s*\.decode\(\)/);
+  assert.match(probe, /function StaticMissionBackdrop/);
+  assert.match(probe, /startup-probe-backdrop/);
+  assert.doesNotMatch(probe, /startup-probe-plate-image--glitch/);
+  assert.match(probe, /reportedReady\.current = true/);
+  assert.doesNotMatch(probe, /@react-three\/fiber/);
+  assert.doesNotMatch(probe, /<Canvas/);
+  assert.doesNotMatch(probe, /useFrame|useThree|invalidate/);
+  assert.match(menuPreloader, /PRELOADER_MINIMUM_MS = 1_650/);
+  assert.match(menuPreloader, /readyAtRef/);
+  assert.match(menuPreloader, /--preloader-progress/);
+  assert.match(menuPreloader, /requestAnimationFrame\(update\)/);
+  assert.match(menuPreloader, /menu-preloader-corridor/);
+  assert.match(menuPreloader, /menu-preloader-identity/);
+  assert.match(menuPreloader, /Real-time celestial simulation · orbital systems workspace/);
+  assert.doesNotMatch(menuPreloader, /preloader-board/);
+  assert.match(menuPreloader, /is-exiting/);
+  assert.match(scene, /SCENE_TEXTURE_PATHS/);
+  assert.match(scene, /useTexture\.preload\(path\)/);
+  assert.match(scene, /function TextureAssetsReady/);
+  assert.match(scene, /function SceneRenderReady/);
+  assert.match(scene, /renderedFrames\.current < 3/);
+  assert.match(scene, /maxStars=\{gaiaStarCount\}/);
+  assert.match(visuals, /export function GaiaStarField/);
+  assert.match(visuals, /onReady\?\.\(\)/);
+  assert.match(styles, /\.startup-screen\s*\{/);
+  assert.match(styles, /--startup-progress/);
+  assert.match(styles, /@keyframes startup-scan/);
+  assert.match(styles, /\.startup-probe-render\s*\{/);
+  assert.match(styles, /\.startup-screen\.is-preloading \.startup-live-scene\s*\{[^}]*visibility: hidden;/s);
+  assert.match(styles, /\.startup-probe-backdrop\s*\{/);
+  assert.match(styles, /\.startup-live-scene\s*\{/);
+  assert.match(styles, /\.startup-cursor-wake\s*\{/);
+  assert.doesNotMatch(styles, /--startup-far-transform/);
+  assert.doesNotMatch(styles, /--startup-near-transform/);
+  assert.match(styles, /\.menu-preloader\s*\{/);
+  assert.match(styles, /@keyframes menu-preloader-frame-tunnel/);
+  assert.match(styles, /@keyframes menu-preloader-wordmark-glitch/);
+  assert.match(styles, /\.startup-probe-plate\s*\{/);
+  assert.match(styles, /@keyframes startup-probe-plate-drift/);
+  assert.doesNotMatch(styles, /@keyframes startup-probe-attitude-pulse/);
+  assert.doesNotMatch(styles, /startup-probe-(?:propulsion|plume)/);
+  assert.doesNotMatch(styles, /vacuum-exhaust\.png/);
+  assert.match(styles, /\.startup-probe-render\s*\{[^}]*cursor: default;/s);
+  assert.doesNotMatch(styles, /\.startup-probe-plate-hover\.is-wake-active/);
+  assert.match(styles, /@keyframes startup-probe-callout-drift/);
+  assert.doesNotMatch(styles, /\.startup-parallax-scene/);
+  assert.match(styles, /\.probe-callout-card\s*\{/);
+  assert.match(lab, /useRandomCalloutGlitches/);
+  assert.match(lab, /is-pixel-tearing/);
+  assert.match(lab, /probe-callout-pixel-tear/);
+  assert.match(styles, /@keyframes probe-callout-chroma-burst/);
+  assert.match(styles, /@keyframes probe-callout-tear-cyan/);
+  assert.match(styles, /@keyframes probe-callout-tear-magenta/);
+  assert.match(styles, /\.startup-signal-field\s*\{/);
+  assert.match(styles, /\.startup-hud-details\s*\{/);
+  assert.match(styles, /@keyframes startup-telemetry-jitter/);
+  assert.match(styles, /@keyframes startup-ready-glitch/);
+  assert.match(styles, /@keyframes startup-title-glitch-a/);
+  assert.match(styles, /@keyframes startup-cover-glitch/);
+  assert.match(styles, /@keyframes startup-callout-line/);
+  assert.doesNotMatch(styles, /@keyframes startup-corner-energy/);
+  assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/);
+  assert.match(styles, /\.mission-entry-transition\s*\{/);
+  assert.match(layout, /Space_Grotesk/);
+  assert.match(layout, /Oxanium/);
+  assert.match(layout, /rel="preload"/);
+  assert.match(layout, /parker-probe-rig\.png/);
+  assert.match(layout, /fetchPriority="high"/);
+  assert.match(layout, /className=\{`\$\{spaceGrotesk\.variable\} \$\{oxanium\.variable\}`\}/);
+  assert.match(entry, /ENTRY_LANES/);
+  assert.match(entry, /mission-entry-aperture/);
+  assert.match(entry, /mission-entry-copy/);
+  assert.match(entry, /setTimeout\(onComplete, durationMs\)/);
+  assert.match(cursorWake, /WAKE_LIFETIME_MS = 380/);
+  assert.match(cursorWake, /MAX_WAKE_POINTS = 14/);
+  assert.match(cursorWake, /MIN_PAINT_INTERVAL_MS = 30/);
+  assert.match(cursorWake, /pointermove/);
+  assert.match(cursorWake, /requestAnimationFrame\(draw\)/);
+  assert.match(cursorWake, /targets\.forEach\(resetTarget\)/);
+  assert.doesNotMatch(cursorWake, /useState/);
+  assert.match(performanceBudget, /hardwareConcurrency/);
+  assert.match(performanceBudget, /deviceMemory/);
+  assert.match(performanceBudget, /antialias: false/);
+  assert.match(performanceBudget, /gaiaStarCount: 4_800/);
+  assert.match(performanceBudget, /sceneFps: 20/);
+  assert.match(scene, /SimulationFrameDriver maxFps=\{sceneFps\}/);
+  assert.match(scene, /powerPreference: "low-power"/);
+  assert.match(scene, /if \(!document\.hidden\) invalidate\(\)/);
+  assert.doesNotMatch(lab, /Initializing orbital renderer/);
 });
 
 test("keeps NASA/JPL data and orbital math separated from the scene", async () => {
@@ -99,7 +318,7 @@ test("includes educational profiles and accessible interactive interiors", async
 });
 
 test("tracks focus through camera controls and clears only on an empty click", async () => {
-  const [context, scene, lab, styles] = await Promise.all([
+  const [context, scene, lab, panels, styles] = await Promise.all([
     readFile(
       new URL("../contexts/SimulationContext.tsx", import.meta.url),
       "utf8",
@@ -112,12 +331,25 @@ test("tracks focus through camera controls and clears only on an empty click", a
       new URL("../components/solar-system/SolarSystemLab.tsx", import.meta.url),
       "utf8",
     ),
+    readFile(
+      new URL("../components/solar-system/WorkspacePanels.tsx", import.meta.url),
+      "utf8",
+    ),
     readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
   ]);
 
   assert.match(context, /focusedObjectId/);
   assert.match(context, /clearSelection/);
   assert.match(scene, /trackingDelta/);
+  assert.match(
+    scene,
+    /if \(focusedOrbitingBody\) \{[\s\S]*?isPlaying[\s\S]*?: renderedPosition/,
+  );
+  assert.doesNotMatch(
+    scene,
+    /if \(focusedOrbitingBody && isPlaying\)[\s\S]*?else \{\s*targetPosition\.current\.set\(0, 0, 0\)/,
+  );
+  assert.match(panels, /onClick=\{\(\) => focusObject\(objectId\)\}/);
   assert.match(scene, /cancelTransitionRef\.current/);
   assert.match(scene, /onStart=\{\(\) => cancelFocusTransition\.current\?\.\(\)\}/);
   assert.doesNotMatch(scene, /onStart=\{releaseFocus\}/);
@@ -209,15 +441,15 @@ test("uses scientific assets, visibility-enhanced body radii, and restrained VFX
   assert.doesNotMatch(scene, /<Autofocus/);
   assert.doesNotMatch(scene, /<Bloom/);
   assert.match(scene, /frameloop="demand"/);
-  assert.match(scene, /dpr=\{\[1, 1\.5\]\}/);
-  assert.match(scene, /antialias: true/);
+  assert.match(scene, /performanceBudget\.sceneDpr/);
+  assert.match(scene, /antialias: performanceBudget\.antialias/);
   assert.doesNotMatch(scene, /AdaptiveDpr/);
   assert.doesNotMatch(scene, /function SunRays/);
   assert.doesNotMatch(scene, /sunRaysFragmentShader/);
   assert.doesNotMatch(scene, /AdditiveBlending/);
   assert.match(visuals, /GaiaStarField/);
   assert.match(visuals, /equatorialToEcliptic/);
-  assert.match(visuals, /slice\(1, 16001\)/);
+  assert.match(visuals, /slice\(1, maxStars \+ 1\)/);
   assert.match(visuals, /cameraPosition \+ position/);
   assert.match(scene, /nasa-milky-way-2020\.jpg/);
   assert.match(scene, /EquirectangularReflectionMapping/);
@@ -347,6 +579,38 @@ test("adds source-backed dwarf planets, major asteroids, and an optimized belt",
   assert.match(panels, /highlightGroup/);
   assert.match(panels, /Surface visual/);
   assert.match(panels, /NASA surface visual/);
+});
+
+test("keeps belt playback live through orbit-spacing changes and uses a one-page inspector", async () => {
+  const [visuals, panels, styles, mercuryTexture, planetData] = await Promise.all([
+    readFile(
+      new URL("../components/solar-system/CelestialVisuals.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../components/solar-system/WorkspacePanels.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
+    readFile(new URL("../public/textures/planets/mercury.jpg", import.meta.url)),
+    readFile(new URL("../data/planets.ts", import.meta.url), "utf8"),
+  ]);
+
+  assert.match(
+    visuals,
+    /materialRef\.current\.uniforms\.uOrbitSpacing\.value = orbitSpacing/,
+  );
+  assert.doesNotMatch(
+    visuals,
+    /\[getSimulationDate, highlighted, orbitSpacing\]/,
+  );
+  assert.match(panels, /className="inspector-overview-grid"/);
+  assert.match(panels, /className="inspector-data-grid"/);
+  assert.match(styles, /\.inspector\s*\{[\s\S]*?overflow-y: hidden;/);
+  assert.match(styles, /\.inspector-overview-grid,/);
+  assert.match(styles, /grid-template-columns: 276px minmax\(420px, 1fr\) 420px/);
+  assert.ok(mercuryTexture.byteLength > 500_000);
+  assert.match(planetData, /NASA MESSENGER PIA17386/);
 });
 
 test("keeps small bodies visible and scopes the locating pulse to the browser", async () => {

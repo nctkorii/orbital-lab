@@ -1,5 +1,185 @@
 ## Session Log
 
+- 2026-07-21 12:15 EDT — GitHub publication for verified Lab release
+  - Changed: Pushed the existing clean `codex/netlify-vinext-deployment` branch through commit `59ac539` to `origin`; GitHub now contains the full verified UI, focus-camera, overlap, and low-power rendering update set.
+  - Mistakes/corrections: None. The user requested a GitHub push, so no additional source changes or PR were created.
+  - Worked: Confirmed the remote, authenticated GitHub CLI session, clean worktree, ahead-only commit range, and successful tracked push.
+  - Didn't work: N/A.
+  - Next-time rule: For a release-only request, inspect the exact ahead range, push the existing verified branch, and do not introduce unrelated commits or a PR unless requested.
+
+- 2026-07-21 12:05 EDT — Object-specific focus repair, collision-free Lab chrome, and adaptive low-power budget
+  - Changed: Fixed paused CameraRig tracking so orbiting bodies retain their rendered position instead of falling back to the Sun; made every inspector Focus Camera control invoke its own object ID; replaced the header icon lockup with the startup-derived ORBITAL/LAB wordmark; rebuilt bulky nav, timeline, rate, focus, and inspector controls as compact low-contrast command surfaces; replaced the two colliding pseudo-element labels with bounded semantic empty-state content; and reduced GPU/React work through adaptive antialiasing, lower DPR/catalog/belt budgets, broader constrained-device detection, and 2 Hz non-scene clock synchronization.
+  - Mistakes/corrections: The previous CameraRig branch treated “not actively playing” as “focus the origin,” so every paused planetary focus targeted the Sun. The previous UI skin also placed the timeline label outside its panel and assigned both decoration and long copy to the inspector's same pseudo-element.
+  - Worked: Live 1280×720 browser QA shows a selected, paused Earth centered after Focus Camera, the ORBITAL/LAB header, a clean empty inspector, and no display-scale/timeline or inspector rail/text overlaps. Lint, Vinext build, all 11 regression tests, and diff checks pass.
+  - Didn't work: The initial source dump was too broad and truncated; subsequent targeted searches isolated CameraRig and the two pseudo-element collisions cleanly.
+  - Next-time rule: A camera target may use the origin only for the Sun; paused orbiting bodies must retain their rendered ephemeris position, and decorative pseudo-elements must never carry responsive UI copy.
+
+- 2026-07-21 11:05 EDT — Static cyber-mission Lab UI and custom temporal selector
+  - Changed: Added a dedicated final-layer Lab skin that restyles the header, catalog, viewport HUD, layer menu, timeline, inspector, cards, tabs, controls, and responsive states with the main menu's angular cyan/magenta cyber-mission language. Applied Oxanium to command surfaces while retaining Space Grotesk for longer educational copy. Replaced the native simulation-rate select with a branded temporal multiplier menu supporting mouse, Arrow keys, Home/End, Escape, focus restoration, and selected-state semantics.
+  - Mistakes/corrections: None during implementation. The user explicitly limited this stage to interface work and requested no added animation effects, so the Lab skin disables interface transitions and removes the inspector entrance animation while leaving the scientific scene and simulation logic unchanged.
+  - Worked: The new CSS is isolated in `app/lab-cyber-ui.css` and imported last, avoiding changes to startup or renderer code. Lint, Vinext production build, all 11 regression tests, and diff checks pass.
+  - Didn't work: No browser visual QA was performed because the Sites workflow forbids browser inspection unless the user explicitly requests it; verification used compiled output and source contracts.
+  - Next-time rule: Keep Lab presentation overrides isolated from scientific rendering, and implement branded non-native controls with complete keyboard/focus behavior before visual polish.
+
+- 2026-07-21 09:45 EDT — Exhaust removal and randomized holographic probe callouts
+  - Changed: Removed the probe exhaust markup, styles, animation, reference, and generated asset completely. Rebuilt all four subsystem tags as translucent cyan vector screens with angular double rails, scanline texture, lower-opacity glass, brighter type hierarchy, and randomized 180 ms cyan/magenta pixel-tear plus RGB text-split bursts. Implemented the randomness with one dormant timeout and direct class toggles so React does not rerender and no continuous glitch compositor runs.
+  - Mistakes/corrections: The previous exhaust revision was still unwanted; the user explicitly superseded all earlier plume-placement guidance and requested complete removal. The first vector pass repeated vertical bars across each card and reduced readability; live browser QA exposed it, so the bars were removed and details were restored at desktop widths.
+  - Worked: Browser QA shows four readable translucent vector callouts, zero exhaust/plume elements, and a naturally timed pixel-tear burst; lint, production build, all ten tests, and diff checks pass.
+  - Didn't work: A full-card repeating technical grid made the labels resemble shutters instead of transparent screens.
+  - Next-time rule: Keep probe callout screens optically open and readable; concentrate magenta/cyan corruption into brief randomized local tears rather than persistent full-panel texture.
+
+- 2026-07-21 09:08 EDT — Atomic preload handoff, photographic exhaust, and startup render teardown
+  - Changed: Concealed the complete startup menu until the preloader fully unmounts, kept the underlying workspace invisible throughout startup, replaced the separate startup WebGL star renderer with static CSS stars/orbital guides, removed the duplicate masked probe relight, consolidated the 24 individually animated telemetry rows into two field-level effects, froze large orbit/corner/callout compositor layers, and removed decorative attitude-jet layers. Rebuilt the rear-shield exhaust with a project-local generated photographic plume plate and a small animated hotspot while preserving the live probe, HUD, wake, callouts, READY control, and Lab renderer.
+  - Mistakes/corrections: The prior pass only changed quality constants and left the costly startup compositor architecture intact, so CPU/GPU use did not materially change. Its clipped CSS plume became a dark trapezoid, and the translucent preloader exit exposed both wordmarks simultaneously. The first replacement plume was initially clipped by `contain: paint`; live QA exposed the clipping and containment was narrowed before handoff.
+  - Worked: Mid-handoff browser QA shows the preloader present while the startup screen remains `is-preloading` and its accessible wordmark count is zero; after handoff the preloader count is zero. Startup now has no React Three Fiber canvas of its own, and entry teardown leaves exactly one Lab canvas. The final plume has a feathered white/amber/blue turbulent profile with no polygon edge. Lint, production build, all ten tests, and diff checks pass.
+  - Didn't work: A purely gradient-based CSS exhaust could not reproduce the supplied turbulent reference without reading as geometry; a small purpose-built raster plate was the better visual and performance tradeoff.
+  - Next-time rule: For performance regressions, count active renderers and compositor-promoted layers first; do not claim improvement from lower constants while duplicate canvases or full-screen animated effects remain alive.
+
+- 2026-07-21 01:20 EDT — Rear-shield exhaust correction and near-zero idle rendering
+  - Changed: Moved the travel exhaust from the visually incorrect bus-side location to behind the white rear/heat-shield assembly, rebuilt it as a widening translucent blue-white vacuum cone with a hot nozzle core, shortened the cover subtitle to “Mission Lab,” restored the normal arrow cursor, moved the wake canvas between the static star backdrop and photographic spacecraft, and removed the probe from wake-reactive targets while preserving wake response on callout cards and READY. Replaced the indefinitely scheduled startup WebGL loop with a three-frame warmup that sleeps afterward, capped wake painting at roughly 30 FPS with fewer points and a 1× buffer, capped simulation playback at 30 FPS/24 FPS constrained using wall-clock deltas, stopped playback invalidation in hidden tabs, selected low-power WebGL, and reduced automatic DPR/catalog/belt budgets.
+  - Mistakes/corrections: The previous pass placed propulsion at the bus-side thruster cluster, but the user explicitly identified the white rear shield as the required visual origin. The prior startup “demand” renderer also continued invalidating at 8–12 FPS, so it was not truly idle.
+  - Worked: Browser QA confirmed the subtitle, default cursor, one photographic plate, no probe wake target, the wake below the probe and inside the startup renderer, corrected rear-shield plume geometry, complete startup teardown after entry, and one idle Lab canvas with no selected object. Lint, production build, all ten tests, and diff checks pass.
+  - Didn’t work: The first browser screenshot after a reload caught the intended preloader rather than the final menu; waiting for the known preload interval produced the correct final-state inspection. Activity Monitor CPU/GPU percentages cannot be guaranteed from source because totals depend on browser, viewport, device, and other tabs.
+  - Next-time rule: “Demand rendering” counts as idle only when every invalidation source terminates; verify canvas scheduling, CSS layering, and target exclusions independently before claiming a zero-idle interaction.
+
+- 2026-07-21 00:44 EDT — Fluid cursor wake, Parker travel plume, and adaptive render budget
+  - Changed: Removed the complete whole-menu 3D tilt/parallax controller and replaced it with an event-driven screen wake that draws cyan/magenta displacement ripples only while the pointer is moving, briefly deforms nearby text/HUD/probe layers, and restores a true zero-state after 520 ms. Added a bus-side Parker directional-thruster vacuum plume, exhaust shock cells/particles, slow traveling star drift, and synchronized micro-motion for the probe and its callouts. Strengthened the four cyan corner acquisition effects, broadened loader and cover messaging from probe/JPL-only language to an interactive celestial simulation mission lab, and added hardware-aware DPR/catalog/belt budgets plus a 12/8-FPS visibility-aware startup renderer. Paused simulations now skip per-frame orbital recomputation during camera-only movement.
+  - Mistakes/corrections: An initial CSS patch hunk for the wake text selector contained an accidental malformed context and was rejected cleanly; it was immediately reapplied as a smaller exact patch. No product regression was introduced.
+  - Worked: The old pointer refs/CSS variables are absent; the wake uses no React state and stops its animation frame when empty; one photographic Parker plate remains; the main scene still demand-renders; lint, production build, all ten tests, and diff checks pass.
+  - Didn’t work: No browser visual QA was performed because the existing-site workflow forbids browser inspection unless the user explicitly requests it; validation used source invariants, build output, and regression tests.
+  - Next-time rule: Treat high-frequency interface motion as a short-lived render budget—write transient values through refs/CSS variables, cap pixels and particles by device class, and return every layer to a stable zero-state immediately after interaction.
+
+- 2026-07-20 23:07 EDT — Data-corridor loader, stable Parker plate, and mission handoff
+  - Changed: Replaced the rejected central preload hardware figure with an image-free, full-frame data corridor built from nested angular frames, perspective grid motion, oversized ORBITAL/LAB typography, scan sweeps, live readiness count, diagnostics, persistent magenta corruption, and the approved cyan border system. Removed every clipped duplicate Parker image and probe-local signal slice, bounded pointer tilt to a stable single-plate transform, synchronized the subsystem callout group with the probe's pointer translation and slow drift, and replaced the five-second black-hole WebGL sequence with a 2.65-second CSS mission-control handoff that reveals the Lab directly.
+  - Mistakes/corrections: The previous loader's motherboard-like central figure did not meet the requested aesthetic, and the attempt to create 2.5D depth from five clipped copies of the same photographic plate produced apparent flipping while the callouts lived on a separate motion plane. The user required a fully remade loader, stable probe, attached callouts, and a cleaner post-READY transition.
+  - Worked: Frame-by-frame recording review isolated the visual instability; exact browser QA confirms zero loader images/canvases, seven live corridor frames, no old board figure, one full-opacity probe image, zero depth/signal duplicates, shared callout drift, no overflow, zero black-hole canvases, and a clean transition into an unselected workspace. Lint, production build, all ten tests, and diff checks pass.
+  - Didn't work: The browser page sandbox does not expose DOM event constructors or direct style mutation, so pointer stress verification relied on the simplified single-plate architecture, computed animation state, source assertions, and visual recordings rather than synthetic pointer injection.
+  - Next-time rule: Never simulate photographic depth by reprojecting clipped duplicates under 3D rotation; use one stable plate with bounded parallax and move every anchored annotation through the same rig variables.
+
+- 2026-07-20 21:02 EDT — Main-menu acquisition preloader and stable probe depth
+  - Changed: Added a separate image-free cyberpunk acquisition gate inspired by the supplied Arago timing: a dark orbital hardware core, staged diagnostics, true readiness counter, progress rail, signal accents, and split-shutter reveal. The gate now waits for the preloaded Parker PNG to decode, two live backdrop frames, and font readiness before exposing the menu. Replaced two displaced photographic glitch copies with lightweight masked signal bars, added cursor-reactive hardware relighting and three depth tiers, and made the shared pointer loop event-driven so it sleeps after settling.
+  - Mistakes/corrections: The previous menu exposed its HUD before the Parker bitmap had loaded, and its duplicate cyan/magenta probe plates could shear across pointer movement. The user clarified that menu preload, pointer depth, and glitch motion must be independent systems.
+  - Worked: Cold-load browser capture shows the CSS-only gate before any probe image exists, the final menu releases only with a decoded 921px plate and rendered backdrop, Enter cannot bypass the gate, aggressive cursor motion keeps the base probe at full opacity, signal slices pause while the pointer is moving, all depth planes diverge correctly, and viewport overflow remains zero. Lint, production build, all ten tests, and diff checks pass.
+  - Didn't work: A first keyboard-gate check happened after the prior preload had already completed; reloading and sending Enter within 90ms verified the real locked state.
+  - Next-time rule: Never expose a photographic hero interface until the hero asset is decoded and its live backdrop has painted; keep pointer transforms, signal corruption, and readiness gating independently controlled.
+
+- 2026-07-20 20:15 EDT — Full startup-menu pointer depth
+  - Changed: Moved pointer capture from the Parker plate to the complete startup cover and added one parent requestAnimationFrame controller that drives shallow scene tilt plus far, mid, and near HUD planes through inherited CSS variables. Preserved a stronger nested probe response, the centered composition, every control, all copy, and the launch transition.
+  - Mistakes/corrections: No implementation mistake remained in the final pass. The user expanded the accepted probe-only hover behavior to the entire menu, so the interaction scope changed without authorizing a visual redesign.
+  - Worked: Opposite-corner browser checks produced opposite transforms for the cover frame, title, probe, and complete scene; the centered state remains identical; viewport overflow stays at zero; reduced motion resets every plane; lint, production build, all ten tests, and diff checks pass.
+  - Didn't work: Combining a large screenshot and style dump in one browser-tool response exceeded the result budget once; a compact computed-transform check completed cleanly.
+  - Next-time rule: Centralize high-frequency pointer motion in one parent animation frame and distribute depth with inherited CSS variables, keeping React state and component-local listeners out of the render loop.
+
+- 2026-07-20 19:58 EDT — Parker 2.5D photographic probe rig
+  - Changed: Replaced only the startup probe renderer with a sharp 921×928 transparent Parker spacecraft plate derived from the approved detailed reference. Built a live layered 2.5D rig with mouse parallax, independently offset shield/bus/array/boom depth masks, slow inertial drift, probe-only cyan/magenta signal slices, and brief side-mounted attitude-control puffs. Preserved the existing starfield, HUD, callouts, telemetry, progress, READY control, and transition without edits.
+  - Mistakes/corrections: The previous model had an invented continuous central rocket plume and could not meet close-up detail expectations. The user explicitly allowed an animated image for the probe only and prohibited any UI change. The first chroma-removal command used unavailable `python`; rerunning the provided helper with `python3` succeeded.
+  - Worked: The detailed alpha plate is 692 KB, the low-detail 3D probe is no longer loaded, the existing WebGL layer now renders only the live star/orbit background at a 1.5 DPR cap, all ten tests and the production build pass, local browser logs contain no errors, and exact 1280×720 QA confirms the live UI is unchanged while pointer motion produces subtle probe depth.
+  - Didn't work: A Live2D or Spine runtime cannot animate a plain image by itself; both require authored model/skeleton data and texture atlases. The current Genshin homepage exposes a looping MP4 plus a canvas, not verifiable evidence that its homepage uses either runtime.
+  - Next-time rule: When a hero subject needs photographic detail but a source web GLB is too small, isolate the subject only and animate it as a lightweight layered rig—never flatten the surrounding application UI.
+
+- 2026-07-20 18:49 EDT — Restored live Parker launch interface
+  - Changed: Reverted the unacceptable flattened-cover commit and rebuilt the approved fifth-image composition as independent live layers: the official NASA Parker GLB, native 2× WebGL canvas, pointer-driven 3D hover, restrained probe stutter, procedural dual thrusters, camera-anchored live star shader, 24 persistent magenta telemetry rows, detailed cyan rulers/targets/rails, four subsystem callouts, a sliced READY control, and the existing real loading/transit gate. Removed the gray pedestal and the separate BEGIN button.
+  - Mistakes/corrections: The previous iteration used the reference artwork as the visible menu instead of decomposing it into UI and 3D systems. The user correctly rejected that as a generic image replacement and required a live probe, steady telemetry, 3D mouse response, and real interface controls.
+  - Worked: Browser QA at 1280×720 proved there are zero startup images, one 2560×1440 WebGL canvas, four independent callouts, 24 live telemetry rows, no gray disk, no console warnings/errors, and a successful READY-to-black-hole transition. Lint, production build, and all ten tests pass.
+  - Didn't work: The first spherical point-cloud star pass was too sparse in the fixed camera frustum, and the first enlarged pass exposed square point primitives. A camera-anchored procedural shader produced a full, soft-edged starfield without a texture or extra network asset.
+  - Next-time rule: Translate a visual reference into an explicit layer inventory—3D subject, background, HUD, data, motion, and control—and verify that every interactive layer remains independently addressable before visual handoff.
+
+- 2026-07-20 16:02 EDT — Parker cyber-cover recreation
+  - Changed: Rebuilt the existing startup screen around the user-approved cover concept without introducing a separate pre-sequence. The real NASA Parker model is now larger and right-weighted; ORBITAL/LAB is the primary left-side identity; four labeled subsystem leaders, cyan orbital instrumentation, corner/tick framing, bottom readiness scale, outlined dataset plate, and intermittent magenta signal clusters recreate the supplied composition. Added transform/opacity-only title, label, orbit, node, leader, accent, and glitch motion with a complete reduced-motion fallback.
+  - Mistakes/corrections: Legacy `globals.css` startup selectors were more specific than the new cover classes, reducing the subtitle to 6 px and leaving the old centered button geometry active. Browser-computed style inspection exposed both conflicts; the final rules now explicitly outrank or reset them.
+  - Worked: Exact 1280×720 browser QA confirmed the final cover hierarchy, all four callouts, a visible live glitch frame, a 2× canvas, and a successful BEGIN-to-Lab transition. Lint, production build, and all ten tests pass.
+  - Didn't work: Styling only the new class name was insufficient where a legacy element selector such as `.startup-mission-copy p` had higher specificity.
+  - Next-time rule: Before visual tuning in this layered stylesheet, inspect computed styles for every key cover element and explicitly neutralize older startup geometry.
+
+- 2026-07-20 15:18 EDT — Vimeo motion pass rollback
+  - Changed: Removed the complete Vimeo-inspired neon acquisition gate, scanline/slice animations, acid-green verification chip, supporting tests, and reduced-motion rules. Restored the approved pre-Vimeo Parker mission startup exactly while preserving all earlier probe sharpness, NASA model, typography, callouts, and Lab behavior.
+  - Mistakes/corrections: The user asked to “revert and undo the Vimeo video changes,” confirming that translating the reference into a new opening gate changed the accepted startup too much.
+  - Worked: The three product files now match pre-Vimeo commit `504117e` byte-for-byte; the rollback is isolated and does not alter prior approved work.
+  - Didn't work: Adding a prominent full-screen neon scan sequence was an unnecessary expansion from “use this video as a sample” and overrode the established startup hierarchy.
+  - Next-time rule: Treat motion references as non-binding inspiration unless the user identifies specific effects to add; preserve an accepted screen's hierarchy by default.
+
+- 2026-07-20 15:05 EDT — Block-2 motion-language startup pass
+  - Changed: Inspected the user-provided Vimeo “Block-2” sequence frame by frame and translated its neon diagnostic gate, oversized scan typography, sparse black-space composition, registration card, scanlines, and hard-cut signal slices into an original Orbital Lab startup beat. Kept all effects CSS-only and startup-scoped, preserved the sharp 2× Parker renderer, added a full reduced-motion bypass, and left the main simulation renderer untouched.
+  - Mistakes/corrections: The first lint run caught raw `//` text inside JSX children; converting those labels to string expressions fixed it. A shell health-check briefly used zsh's read-only `status` variable; it was immediately replaced with a task-specific variable.
+  - Worked: Frame sampling at 0.7–16.9 seconds exposed the reference's actual motion grammar; local browser QA then confirmed a crisp acid-green acquisition gate, a readable dark mission-ready layout, a full 100% readiness state, and no blur or persistent scene effect. Lint, production build, and all ten tests pass.
+  - Didn't work: Static screenshots alone would not have revealed the reference's sequence timing or its transition from diagnostic color field to sparse subject layout.
+  - Next-time rule: For motion references, sample the full timeline before styling, then translate rhythm and hierarchy rather than copying the source's literal content.
+
+- 2026-07-20 14:21 EDT — Retina cyber-mission startup refinement
+  - Changed: Raised the isolated startup renderer from 1.25× to native 2× Retina density, restored the official Parker model's diffuse map to 2048 px while keeping the GLB at 559 KB, raised anisotropic filtering, and replaced continuous spin with a restrained survey drift. Added NASA-supported probe subsystem callouts, angular mission panels, rare cyan/magenta signal-corruption bursts, RGB title slices, technical button/table treatments, and a Space Grotesk + Oxanium typography system across startup and Lab. Refreshed the social card to match the completed cyber-mission design.
+  - Mistakes/corrections: The first font-token pass placed `next/font` variable classes on `<body>` while `:root` aliases referenced them, producing an empty computed token and Times fallback; moving the generated classes to `<html>` fixed it. The first generated social card invented subsystem claims, so it was rejected and regenerated with only NASA-supported labels.
+  - Worked: Live browser inspection proved the original 1.25× canvas on a 2× display, and the final canvas is 2560×1440 for a 1280×720 CSS viewport with no CSS filter. The startup shows 2 clear callouts at laptop width and 4 detailed callouts on wider screens, all signal motion disables under reduced motion, the startup renderer tears down after entry, computed fonts are correct in both screens, and lint/build/all 10 tests pass.
+  - Didn't work: Root-scoped aliases cannot resolve body-scoped generated variables, and generated technical artwork cannot be trusted without a claim-by-claim review.
+  - Next-time rule: Verify backing-buffer density and computed font tokens in the browser before styling around perceived sharpness, and audit every generated scientific label against primary sources before shipping.
+
+- 2026-07-20 12:40 EDT — NASA Parker Solar Probe startup asset
+  - Changed: Replaced the hand-built low-poly startup satellite with NASA VTAD's official Parker Solar Probe GLB, preserved all 39,245 triangles, deduplicated and WebP-compressed its embedded maps, and Meshopt-compressed the local derivative from 6.29 MB to about 475 KB. Added anisotropy limits, restrained studio lighting, a reduced-motion-safe slow survey turn, model-specific loading fallback, NASA credit/provenance, and a real model-render readiness gate.
+  - Mistakes/corrections: The first inspection angle stretched the magnetometer boom vertically and the second faced the white heat shield directly into the camera; wide and standard desktop browser QA caught both before handoff. The accepted three-quarter angle exposes the shield, truss, foil, instruments, arrays, and boom without covering the title or entry control.
+  - Worked: NASA's source page and media guidelines verified the asset's intended web/simulation use; the optimized model renders cleanly at 2048×1080 and 1440×900, the startup cannot finish before its first model frame, the startup renderer is destroyed after launch, only one main canvas remains, browser logs are clean, and lint/build/all ten tests pass.
+  - Didn't work: A technically correct model can still look simplistic or compositionally broken when its longest axis is aligned to the screen or the heat shield is lit face-on.
+  - Next-time rule: Stage real spacecraft models at a three-quarter angle that reveals their defining subsystems, and validate both the asset gate and final composition at wide plus standard desktop sizes.
+
+- 2026-07-20 10:46 EDT — Full-canvas mission lab and NASA Eyes rendering pass
+  - Changed: Replaced the light three-column dashboard with a dark full-canvas mission-control workspace, floating catalog/telemetry/timeline instruments, a tabbed object inspector, wide-screen readability rules, and a real-time 3D survey-probe readiness screen. Added JPL-derived oblate planet shapes, selected-object geometry detail, sun-aware atmosphere shading, and illuminated-side focus framing.
+  - Mistakes/corrections: The initial fixed close-focus offset put the Sun directly behind Mercury and presented its night side; live browser QA caught it and the camera now frames orbiting bodies from a sunward/tangential direction. The user explicitly removed the earlier positional restriction and asked for a substantially different futuristic layout based on reference image two.
+  - Worked: Lint, production build, all ten tests, exact 1440×900 and 2826×1464 browser inspection, tab interaction checks, one-screen wide Overview, startup teardown, font checks, and browser logs are clean. The main renderer still has no blur-heavy post-processing.
+  - Didn't work: A universal diagonal camera offset is not suitable for orbiting targets because conjunction can place the Sun on the camera-body centerline.
+  - Next-time rule: For planetary focus views, derive framing from the body's Sun-relative radial and tangent vectors, then verify the lit hemisphere and nearby-body composition at both standard and ultra-wide viewports.
+
+- 2026-07-20 08:43 EDT — Major makeover correction
+  - Changed: Replaced the conservative dark restyle with an unmistakably different lunar-instrument workspace: a light off-white application shell, floating rounded panels, black central universe viewport, wider modern catalog/inspector surfaces, Geist typography, teal instrument controls, and orange solar accents. Also corrected form metadata, the repository link, and a duplicate GLSL position declaration in the launch transition.
+  - Mistakes/corrections: The first shadcn pass changed tokens, radii, and primitives but preserved too much of the prior visual language; the user explicitly said the result showed “no major changes.” During the corrective pass, the new font token initially resolved empty and fell back to Times; computed-style QA caught it and the tokens now resolve directly to Geist.
+  - Worked: Exact-size 2826×1464 browser QA confirmed a 300/2066/420 catalog-scene-inspector composition, the inspector stays in bounds, the launch transition completes, browser logs are clean, and lint/build/all ten tests pass.
+  - Didn't work: A component-library migration and subtle polish do not constitute a visual makeover when the information density, silhouette, panel treatment, and hierarchy remain recognizably unchanged. Relying on an inherited custom font token without checking its computed value also produced an unacceptable fallback.
+  - Next-time rule: Before calling a major redesign complete, compare its first-glance silhouette at the user's exact viewport and verify computed fonts, responsive panel dimensions, and browser logs—not only source tokens and component primitives.
+
+- 2026-07-20 08:40 EDT — Local development host
+  - Changed: Started the Vinext development server for the current UI makeover on `http://localhost:3001/`; port 3000 was already occupied by another process.
+  - Mistakes/corrections: None.
+  - Worked: Confirmed the local route returns HTTP 200.
+  - Didn't work: The pre-existing process on port 3000 did not answer the short HTTP health check, so a new server correctly selected the next free port.
+  - Next-time rule: When the default development port is occupied, hand off the verified alternate Vinext URL rather than interrupting an unknown existing process.
+
+- 2026-07-20 02:42 EDT — shadcn observatory interface makeover
+  - Changed: Integrated a protected shadcn/ui foundation (CVA buttons, badges, cards, Radix tooltips, separators, and scroll areas), rebuilt the full interface skin as a quieter modern observatory system, and preserved the header/browser/scene/inspector/timeline geometry plus every simulation and data contract.
+  - Mistakes/corrections: No user correction was needed. Repository-wide `tsc --noEmit` still reports only the pre-existing missing Cloudflare Worker ambient types, so verification used the clean ESLint run, Vinext production build, and ten source/runtime tests.
+  - Worked: Manual shadcn integration avoided overwriting the Vinext-safe stylesheet setup; the UI renderer remains isolated from WebGL, and lint, production build, and all ten tests pass.
+  - Didn't work: Blindly running the shadcn initializer was intentionally avoided because it could reintroduce the removed Tailwind import or replace the large project stylesheet.
+  - Next-time rule: In this Vinext app, adopt shadcn as owned component source and CSS-variable contracts, never as a generator that may overwrite build-critical CSS.
+
+- 2026-07-19 10:21 EDT — Installed Vercel Labs find-skills
+  - Changed: Reviewed the skills.sh listing and complete upstream `SKILL.md`, then installed `vercel-labs/skills/skills/find-skills` globally at `~/.codex/skills/find-skills` with the system skill-installer.
+  - Mistakes/corrections: None.
+  - Worked: Confirmed the package contains only `SKILL.md`, verified its metadata and SHA-256 checksum, and left the Orbital Lab project source unchanged apart from this required scratchpad entry.
+  - Didn't work: N/A.
+  - Next-time rule: Inspect third-party skill instructions and bundled files before installing, then verify the installed metadata and activation path.
+
+- 2026-07-19 10:16 EDT — Local development host
+  - Changed: Started the Vinext development server at `http://localhost:3000/` for review of the probe loader and transition.
+  - Worked: Confirmed the local route returns HTTP 200.
+  - Next-time rule: Reuse the project’s `npm run dev` command and verify the requested local URL before handing it off.
+
+- 2026-07-19 09:31 EDT — Probe-gated loader and black-hole transit
+  - Changed: Rebuilt the startup experience around a detailed CSS-modeled OL–01 probe, real scene-readiness counter, persistent centered BEGIN gate, keyboard activation, and a short-lived spacecraft-POV WebGL transit with a cockpit HUD, event-horizon shadow, photon ring, lensed accretion-disk arcs, Doppler-asymmetric color, star streaks, and a whiteout-to-Lab handoff.
+  - Mistakes/corrections: Native QuickTime access and every available local video decoder could not decode the supplied reference recording, so an exact frame-by-frame comparison was unavailable; local browser rendering and Sites source push were then blocked by the environment's URL/network policy. The user's non-negotiable interaction contract—probe, loading counter, user-clicked BEGIN, black-hole flight, white fade—was implemented directly and documented honestly.
+  - Worked: The readiness gate no longer auto-dismisses; the transition exists only after BEGIN, caps DPR at 1.2, uses one shader draw call, honors reduced motion, and passes lint, production build, all ten tests, and source diff checks.
+  - Didn't work: The sandbox denied local port binding, browser injection, and the Sites Git host, so a live visual QA/deployment pass could not be completed in this session despite the validated build.
+  - Next-time rule: When an exact motion reference cannot be decoded, preserve every explicit interaction beat, document inference boundaries, and never weaken the asset-readiness gate to imitate timing.
+
+- 2026-07-19 02:37 EDT — Continuous asteroid playback, compact inspector, and Mercury map repair
+  - Changed: Kept the asteroid belt shader uniforms stable while orbit spacing changes, updating the spacing value in place so simulation-date motion continues; widened and reorganized the inspector into readable two-column groups with a non-scrolling compact-height layout; and replaced Mercury's damaged half-blank JPEG with NASA MESSENGER PIA17386 at an optimized 2048×1024 resolution.
+  - Mistakes/corrections: The first stable-uniform implementation read `ref.current` during render and failed the React refs lint rule; it was replaced with a one-time state initializer before final validation. The user clarified that slider interaction must never stop belt motion, and that the object inspector must be readable without scrolling.
+  - Worked: Direct asset inspection exposed the Mercury defect before changing lighting or UV code; all other major-planet maps were visually checked for comparable blank/cut regions; lint, production build, and all ten tests pass.
+  - Didn't work: Recreating the shader's uniform object from `orbitSpacing` made animation state vulnerable to a React/R3F prop refresh; a render-time ref read was not an acceptable workaround.
+  - Next-time rule: Keep live shader uniform containers stable across UI state changes, mutate their values in effects/frames, and inspect source imagery before diagnosing a globe artifact as lighting or UV mapping.
+
+- 2026-07-19 01:43 EDT — Readiness-gated sci-fi startup sequence
+  - Changed: Added a full-screen, responsive Orbital Lab loading interface based on the supplied sci-fi reference; preloads every image surface in parallel; waits for texture completion, Gaia catalog parsing, and three rendered WebGL frames; and starts the workspace deselected at its overview camera.
+  - Mistakes/corrections: The first timing ref called `performance.now()` during render and failed React's purity rule; timing capture was moved into an effect before the final validation pass.
+  - Worked: The loader remains compositor-animated while scene work completes, reports real texture stages, blocks interaction until the scene is assembled, honors reduced motion, and passes lint, production build, and all nine tests.
+  - Didn't work: Treating dynamic import completion as scene readiness would still reveal the Sun and belt before mapped bodies and the Gaia field.
+  - Next-time rule: A WebGL startup screen may exit only after network assets, synchronous scene preparation, catalog parsing, and multiple complete render frames have all finished.
+
 - 2026-07-18 23:07 EDT — Published finalized small-body texture update to GitHub
   - Changed: Pushed the already-validated commit `54ae458` (mission-derived Ceres/Pluto/Vesta maps plus seamless observation-constrained small-body surfaces) to `origin/codex/netlify-vinext-deployment`.
   - Mistakes/corrections: None; the user explicitly requested the final GitHub update.
@@ -238,6 +418,55 @@
 
 ## Mistakes & Corrections
 
+- [assumption] [tests] “Paused” is not a valid Sun fallback for CameraRig; use the focused orbiting body's rendered position unless the focused object is actually the Sun, and cover both paths with regression tests.
+- [style] [scope] Do not reuse a panel rail pseudo-element for empty-state copy or position decorative labels outside bounded controls; use semantic content inside the panel to prevent responsive overlap.
+- [perf] Constrained-device optimization must reduce fragment load and scene population together: disable MSAA, hold DPR at 1, lower catalog/belt instances, cap playback, and decouple React date updates from the per-frame Three clock.
+
+- [scope] [style] A Lab UI makeover must remain static when requested: match the startup's cyber-mission visual language through layout, type, surfaces, and states without adding new animation systems or touching the scientific renderer.
+- [style] [tests] Replacing a generic native selector requires a branded control with visible focus, Arrow/Home/End navigation, Escape handling, focus restoration, and a regression assertion that the native `<select>` is gone.
+
+- [scope] [style] The latest direction fully removes probe exhaust flames; do not retain, reposition, or restyle any plume unless the user explicitly requests propulsion again.
+- [style] [perf] Probe subsystem tags should use translucent angular cyan screen geometry with readable content and short randomized magenta/cyan pixel tears; avoid opaque boxes, dense full-card patterns, and continuous glitch animation.
+- [perf] [style] Reducing renderer constants without removing the continuously composited startup workload did not materially lower CPU/GPU use, and the hard-clipped CSS exhaust read as a flat trapezoid. Performance fixes must remove active renderers/large compositor effects and the exhaust must be feathered with no visible polygon edge.
+- [scope] [style] The preloader and main menu must never be visible together; keep the decoded menu mounted but visually and accessibly concealed until the preloader has fully unmounted.
+
+- [style] [perf] The whole-menu 3D tilt/parallax system is superseded; cursor movement must create a local fluid wake with brief chromatic displacement, while every interface layer remains perfectly stable at rest.
+- [perf] A demand-rendered Canvas still consumes continuously if a helper invalidates every display frame; cap startup star animation explicitly, stop it in hidden tabs, and preserve full-rate rendering only where simulation playback or direct interaction requires it.
+
+- [style] [perf] The central motherboard figure was visually generic and added needless loader CSS; prefer typography, spatial data corridors, scan fields, and diagnostic motion for this product's preload language.
+- [style] [perf] Clipped full-image depth copies can appear to flip or tear under nested 3D transforms; keep the Parker subject to one photographic plate and create depth through bounded translation, relighting, and shared annotation motion.
+- [scope] Probe callouts must remain visually attached to the moving spacecraft; drive their pointer translation and idle drift from the same rig timing instead of a general UI parallax plane.
+
+- [perf] [style] Do not render displaced full-image glitch duplicates on a pointer-tilted hero; they shear against parallax and amplify flicker. Use independent masked signal accents, and hide or pause those accents during active pointer movement.
+- [perf] [scope] The Parker menu must remain covered by a lightweight preloader until the plate is decoded, the backdrop has painted, and fonts are ready; preloading the request alone does not guarantee an attractive first visible frame.
+
+- [scope] [style] The user permits a high-resolution animated image treatment for the Parker probe only; keep the surrounding startup HUD, telemetry, callouts, starfield, progress, and READY control structurally live and visually unchanged.
+- [style] [assumption] The prior bus-side Parker plume placement was visually wrong for this hero composition. Anchor the travel exhaust behind the white rear/heat-shield assembly identified by the user, never through the array, bus face, or FIELDS boom; keep the probe plate undistorted by cursor wake.
+
+- [scope] [style] Never replace an interactive startup/menu with a flattened reference image; decompose the reference into independent live 3D, HTML/CSS HUD, controls, and motion layers unless the user explicitly asks for a static image treatment.
+
+- [style] In the layered startup CSS, legacy `.startup-mission-copy p` and `.startup-begin-wrap` rules can override new cover styling; verify computed font size and geometry, then reset `top`/transforms or use a more specific selector.
+
+- [scope] A supplied motion reference does not authorize a new full-screen sequence by itself; preserve the accepted composition unless the user explicitly requests named effects.
+
+- [tooling] In zsh, never use reserved/read-only names such as `status` for task variables; use a descriptive task-specific name.
+
+- [style] [tooling] When `:root` typography tokens reference `next/font` variables, apply the generated variable classes to `<html>`; body-scoped variables cannot resolve root-scoped aliases and silently fall back to Times.
+
+- [style] [tests] Do not accept a model's default or axis-aligned presentation; inspect real spacecraft from several angles and choose a three-quarter view that reveals defining subsystems without colliding with HUD copy.
+- [style] [scope] When the user grants layout freedom and supplies a futuristic HUD reference, do not preserve the old three-column dashboard silhouette; make the 3D scene the workspace and float task-specific instruments above it.
+- [assumption] A fixed world-space camera offset can align an inner planet with the Sun and expose its night side; derive focus framing from Sun-relative radial and tangent vectors.
+
+- [style] A major UI makeover cannot stop at colors, border radii, and component primitives; it must be unmistakably different in silhouette, hierarchy, density, and surface composition at first glance.
+
+- [tooling] In this Vinext project, do not run a UI initializer that can overwrite `app/globals.css` or reintroduce a Tailwind package import; integrate shadcn primitives manually and verify the production build.
+
+- [tooling] When a supplied motion reference cannot be decoded, do not claim frame-exact reproduction; implement the explicit visual/interaction contract and identify the visual-comparison limitation.
+
+- [perf] [tooling] Keep R3F shader uniform containers stable with a one-time state initializer; never replace the container on a slider change or read `ref.current` during React render.
+- [assumption] [style] Before changing lighting, UVs, or materials for a globe artifact, inspect the source texture itself for blank, clipped, or corrupt regions.
+
+- [tests] [perf] Do not read `performance.now()` while rendering a React component; capture startup timing in an effect so the render stays pure and hydration-safe.
 - [style] [assumption] Do not simulate spherical surfaces with fixed 2D pixel blocks or invented high-contrast craters; use mission maps where available and seamless low-contrast sphere-space variation where the surface is unresolved.
 - [style] A visible asteroid point can still read as a star when it remains small, circular, and glow-like; close belt samples need larger opaque irregular silhouettes with surface shading.
 - [assumption] `THREE.Color` values are linear; before writing them into an sRGB-tagged `DataTexture`, encode them back to sRGB or the renderer will decode twice and make generated surfaces too dark.
@@ -279,6 +508,13 @@
 
 ## What Worked / What Didn’t
 
+- A 2× startup-only canvas plus a 2048 px WebP diffuse map removes Retina softness without increasing the persistent Lab renderer's cost; rare transform/opacity signal bursts provide cyberpunk character without a full-screen post-processing pass.
+
+- NASA's 39,245-triangle Parker Solar Probe model remains visually detailed after duplicate removal, WebP texture conversion, and Meshopt geometry compression; a 475 KB local GLB is a better startup asset than either the 6.29 MB source or a primitive approximation.
+- A full-canvas scene with floating catalog, timeline, layer, and tabbed telemetry instruments reads as a mission lab rather than a generic dashboard while keeping all existing interactions discoverable.
+- Focus-dependent sphere detail and JPL-derived spheroid flattening improve close views without raising overview geometry cost; sun-aware rim shading adds depth without a post-processing pass.
+- A small constructed R3F survey probe creates a materially richer readiness screen and is fully removed after entry, leaving only the main scene canvas.
+
 - NASA mission diffuse maps work for Ceres, Pluto, and Vesta; continuous 3D noise on unit-sphere coordinates prevents seams and polar pinwheels for bodies without global imaging.
 - Procedural silhouette, directional rock shading, and a crater cue make close asteroid particles read as bodies while retaining one draw call; thousands of individual meshes are unnecessary here.
 - Distance-aware shader point size keeps the representative belt visible both in the overview and at close range without increasing draw calls.
@@ -312,6 +548,42 @@
 - A transparent back-facing scene sphere plus a primary-button movement threshold turns intentional empty-space clicks into deselection without reacting to camera drags.
 ## User Preferences
 
+- The main Lab UI should use the same readable cyan/magenta cyberpunk mission-system language as the main menu while remaining simple to navigate and adding no interface animation effects. Replace generic browser controls such as the simulation-rate dropdown with purpose-built branded controls.
+
+- Fully remove the probe exhaust. Render subsystem callouts as semi-transparent cyberpunk vector screens with angular cyan rails and brief randomly timed pixel tearing/RGB split, while keeping the text legible.
+- Replace whole-menu 3D cursor tilt with a screen-distortion wake: local trailing ripples, subtle chromatic aberration on content beneath the pointer path, and a perfectly stable interface whenever the pointer stops.
+- Keep the accepted probe position and photographic detail, but make the menu feel in flight through a realistic exhaust anchored behind the white rear/heat-shield assembly, small synchronized motion, and gentle star travel. Cursor wake may affect callout buttons and controls but never the probe artwork.
+- Orbital Lab messaging should describe a broad interactive web-based space simulation and mission lab, not imply the product is only a Parker/JPL probe viewer.
+- Preserve every core visual feature while scaling pixel density and data density automatically for constrained hardware; low-end access is more important than rendering the same hidden workload on every device.
+
+- The preload should be a highly animated cyberpunk data environment with the existing cyan border language, persistent magenta corruption, strong typography, and no central motherboard/device figure.
+- Parker subsystem callouts must travel smoothly with the probe, and probe motion must never flicker, flip, or distort whether the pointer is moving or stationary.
+- After READY, use a short, clean, same-theme mission handoff into the Lab rather than the prior long black-hole flight sequence.
+
+- Show a polished futuristic preloader before the Parker main menu so no late probe appearance is visible; use a dark technical hardware-acquisition sequence with a restrained transition into the already-approved menu.
+- Probe parallax, cursor-driven relighting, and cyberpunk signal glitches must be visually independent; cursor movement should deepen the spacecraft without triggering or magnifying flicker.
+
+- Keep cursor response local to the wake path; do not restore whole-cover tilt or nested probe parallax.
+
+- For the current Parker refinement, prioritize high-resolution image detail with Live2D/Spine-like layered parallax, deformation, and subtle independent motion; no other UI changes are allowed.
+
+- The Parker startup must remain a live interface: independently rendered HUD marks and callouts, a sharp 3D probe with thruster motion, mouse-driven depth/parallax, persistent magenta/cyan telemetry, and a real READY control. The fifth image is a layout/detail guide, not a background replacement.
+
+- The preferred startup cover is the supplied Parker-probe composition: large ORBITAL/LAB identity on the left, real spacecraft on the right, four scientific callouts, cyan HUD framing, and intermittent magenta/cyan cyberpunk glitches—implemented on the existing loader rather than as a separate intro gate.
+
+- Do not retain the Vimeo-inspired acid-green acquisition gate, scanline transition, or verification chip; keep the previously approved Parker probe startup.
+
+- The main menu should strongly emphasize a crisp cyberpunk mission-system aesthetic: tight uppercase grotesk typography, angular technical controls, RGB signal corruption, brief glitch/flicker events, and labeled spacecraft subsystem bubbles—while avoiding persistent blur or unreadable motion.
+
+- Loading-screen spacecraft should use detailed, credible NASA/open-source 3D models rather than primitive stand-ins, while remaining optimized and visually composed as part of the mission HUD.
+- Prefer a dark, full-canvas futuristic mission-control interface based on the clean NASA-style reference; major redesigns may rearrange the workspace freely and must change silhouette, hierarchy, information flow, typography, spacing, and control presentation—not only colors or component primitives.
+- Keep dense educational information separated into task-focused Overview, Climate, and Interior views instead of stacking every section in one long inspector.
+- Use shadcn/ui for interface makeovers, but preserve the database, scientific renderer, existing feature behavior, and performance budget.
+
+- The user is interested in extending Codex with reputable third-party skills and wants both a plain-language explanation and installation handled directly.
+- Startup must remain on the completed loader until the user explicitly selects BEGIN; cinematic transitions may be major and highly detailed when confined to this pre-entry sequence.
+
+- Startup should feel like a detailed, high-quality sci-fi systems sequence while serving as a real readiness gate; never reveal a partially assembled solar system behind it.
 - Small-body surfaces must avoid visibly tiled texture wrapping and should distinguish real mission maps from scientifically constrained illustrations.
 - Close asteroid-belt particles should be visibly larger and read as irregular rocky bodies rather than blending with the background stars.
 - Fix the primary realistic-lighting view before adding a Blender-style unshaded mode; add a separate shading mode only if the corrected view still cannot keep bodies readable.
@@ -346,6 +618,33 @@
 
 ## Repo-Specific Conventions
 
+- Route every inspector Focus Camera click through `focusObject(objectId)`; never depend on a separately captured selected object when the button already owns the target ID.
+- Keep `.timeline-panel` labels inside its semantic content and keep `.inspector::before` decoration-only; empty inspector messaging belongs in `.inspector-empty-state`.
+- Use `VisualPerformanceBudget.antialias` with the existing demand Canvas so low-core, low-memory, high-pixel, reduced-motion, or save-data clients receive the constrained GPU path automatically.
+
+- Import `app/lab-cyber-ui.css` after the legacy interface styles so it owns static Lab presentation without altering startup screens or scene code. Keep simulation rates centralized in `SimulationRateControl`; do not restore a native rate `<select>`.
+
+- `CursorWakeEffect` owns startup pointer response: it must remain React-state-free, cap its 2D backing store at 1.25 DPR, keep at most 22 points, and stop requesting frames once the 520 ms trail expires.
+- Use `getVisualPerformanceBudget()` for startup/main DPR and catalog density; constrained devices keep every scene feature while using 1.25 scene DPR, 1.2 startup DPR, 9,600 Gaia samples, and 960 one-draw-call belt particles.
+- Keep the startup WebGL backdrop on `frameloop="demand"`; `StartupFrameBudget` may invalidate at 12 FPS (8 constrained) only while visible, and must stop in a hidden tab.
+- Synchronize `.startup-probe-plate-drift` and `.startup-probe-callout-drift` keyframes/duration; propulsion originates behind the white rear/heat-shield assembly identified in the approved composition and remains behind the single plate. Exclude the plate from `data-wake-reactive`.
+
+- Render the Parker hero with exactly one base `<Image>` plus a masked relight; do not restore clipped duplicate probe plates or probe-local signal slices.
+- Do not restore `--probe-rig-*`, `--probe-hover-transform`, or any `--startup-*-transform` pointer variables; the wake targets individual elements and returns them to zero.
+- Keep the main-menu preload image-free and canvas-free, and use `MissionEntryTransition` for the lightweight post-READY handoff; the retired black-hole component must remain outside the active bundle.
+
+- Preload `public/images/probe/parker-probe-rig.png` from the document head, explicitly decode the base image, wait for two startup-backdrop frames plus fonts, and keep the CSS-only `MainMenuPreloader` mounted until all three readiness conditions are satisfied.
+- Keep startup pointer motion event-driven through `CursorWakeEffect`; do not restore a perpetual UI style-write loop.
+
+- Under reduced motion, hide the cursor-wake canvas, freeze propulsion/corner motion, and preserve the exact static layout.
+
+- Render the Parker subject as the sharp alpha plate at `public/images/probe/parker-probe-rig.png`; require the plate load before readiness, use adaptive capped DPR for the live backdrop, and tear the startup renderer down before the Lab becomes interactive.
+- Parker attitude-control effects must be short, restrained side-nozzle puffs; never restore a continuous central rocket plume.
+- Derive major-planet polar display scale from the stored JPL equatorial radius and mean radius; keep this shape correction independent from the disclosed visibility-enhanced overview radius.
+- Use Sun-relative radial/tangent camera framing for focused orbiting bodies so the selected surface is illuminated and the Sun does not sit on the body centerline.
+- Keep the startup survey-probe canvas isolated to the readiness screen and verify it is destroyed before the main workspace is interactive.
+
+- Preload all scene image paths at bundle initialization, keep the full body/background set under one Suspense boundary, and dismiss startup only after Gaia parsing plus three demand-rendered frames.
 - Use local 2048×1024 NASA mission derivatives for Ceres, Pluto, and Vesta; keep unresolved small-body surfaces seamless, low-contrast, and explicitly labeled as observation-constrained illustrations.
 - Keep belt particles shader-generated with distance-aware size, irregular opaque silhouettes, and restrained rock shading; do not introduce per-rock meshes without a measured performance justification.
 - Generated small-body `DataTexture` bytes must be sRGB-encoded before applying `SRGBColorSpace`; retain a regression check for this conversion.

@@ -116,7 +116,7 @@ function simulationDateAtElapsed(
 export function SimulationProvider({ children }: { children: ReactNode }) {
   const [date, setDate] = useState(() => new Date());
   const [selectedObjectId, setSelectedObjectId] =
-    useState<CelestialObjectId | null>("earth");
+    useState<CelestialObjectId | null>(null);
   const [focusedObjectId, setFocusedObjectId] =
     useState<CelestialObjectId | null>(null);
   const [isPlaying, setPlayingState] = useState(false);
@@ -180,7 +180,7 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
       // The 3D scene reads the clock ref every rendered frame. The surrounding
       // interface only needs a few date updates per second.
       displaySyncElapsed.current += elapsed;
-      if (displaySyncElapsed.current >= 0.25) {
+      if (displaySyncElapsed.current >= 0.5) {
         displaySyncElapsed.current = 0;
         setDate(new Date(simulationDate.current.getTime()));
       }

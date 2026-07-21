@@ -15,6 +15,20 @@ export function planetRenderRadius(radiusKm: number) {
   );
 }
 
+/**
+ * Recover the polar radius from the JPL equatorial and volume-equivalent mean
+ * radii, then return the real spheroid Y/X ratio. For an oblate spheroid,
+ * meanRadius³ = equatorialRadius² × polarRadius.
+ */
+export function planetPolarScale(
+  meanRadiusKm: number,
+  equatorialRadiusKm: number,
+) {
+  const polarRadiusKm =
+    Math.pow(meanRadiusKm, 3) / Math.pow(equatorialRadiusKm, 2);
+  return polarRadiusKm / equatorialRadiusKm;
+}
+
 /** Small bodies use a stronger floor so they remain visible and selectable. */
 export function smallBodyRenderRadius(radiusKm: number) {
   return Math.max(
