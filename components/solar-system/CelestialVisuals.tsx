@@ -424,11 +424,11 @@ function deterministicUnitValue(sourceId: string) {
   return (hash >>> 0) / 4294967295;
 }
 
-function parseGaiaCatalog(csv: string): StarBuffers {
+function parseGaiaCatalog(csv: string, maxStars: number): StarBuffers {
   // One GPU draw call is sufficient for this browser-sized Gaia subset. The
   // catalog's angular positions supply the visible sky structure while depth
   // variation prevents the individual points from forming a geometric shell.
-  const rows = csv.trim().split(/\r?\n/).slice(1, 16001);
+  const rows = csv.trim().split(/\r?\n/).slice(1, maxStars + 1);
   const positions = new Float32Array(rows.length * 3);
   const colors = new Float32Array(rows.length * 3);
   const sizes = new Float32Array(rows.length);
@@ -483,7 +483,13 @@ function SurveyPoints({ buffers }: { buffers: StarBuffers }) {
   );
 }
 
-export function GaiaStarField({ onReady }: { onReady?: () => void }) {
+export function GaiaStarField({
+  onReady,
+  maxStars = 16_000,
+}: {
+  onReady?: () => void;
+  maxStars?: number;
+}) {
   const [buffers, setBuffers] = useState<StarBuffers | null>(null);
 
   useEffect(() => {
@@ -496,7 +502,7 @@ export function GaiaStarField({ onReady }: { onReady?: () => void }) {
       })
       .then((csv) => {
         if (active) {
-          setBuffers(parseGaiaCatalog(csv));
+          setBuffers(parseGaiaCatalog(csv, maxStars));
           onReady?.();
         }
       })
@@ -508,7 +514,7 @@ export function GaiaStarField({ onReady }: { onReady?: () => void }) {
     return () => {
       active = false;
     };
-  }, [onReady]);
+  }, [maxStars, onReady]);
 
   return buffers ? <SurveyPoints buffers={buffers} /> : null;
 }
@@ -635,15 +641,19 @@ export function AsteroidBeltField({
   getSimulationDate,
   orbitSpacing,
   highlighted,
+  count = 1_400,
+  isPlaying,
 }: {
   getSimulationDate: () => Date;
   orbitSpacing: number;
   highlighted: boolean;
+  count?: number;
+  isPlaying: boolean;
 }) {
   const materialRef = useRef<ShaderMaterial>(null);
   const highlightStartedAt = useRef(0);
   const invalidate = useThree((state) => state.invalidate);
-  const buffers = useMemo(() => buildAsteroidBelt(), []);
+  const buffers = useMemo(() => buildAsteroidBelt(count), [count]);
   const [uniforms] = useState(() => ({
       uDaysSinceJ2000: {
         value:
@@ -668,8 +678,10 @@ export function AsteroidBeltField({
 
   useFrame(() => {
     if (!materialRef.current) return;
-    materialRef.current.uniforms.uDaysSinceJ2000.value =
-      (getSimulationDate().getTime() - Date.UTC(2000, 0, 1, 12)) / 86_400_000;
+    if (isPlaying) {
+      materialRef.current.uniforms.uDaysSinceJ2000.value =
+        (getSimulationDate().getTime() - Date.UTC(2000, 0, 1, 12)) / 86_400_000;
+    }
     if (highlighted) {
       const pulse =
         0.5 -
@@ -689,7 +701,7 @@ export function AsteroidBeltField({
   return (
     <points frustumCulled={false} raycast={() => null}>
       <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[new Float32Array(1400 * 3), 3]} />
+        <bufferAttribute attach="attributes-position" args={[new Float32Array(count * 3), 3]} />
         <bufferAttribute attach="attributes-aOrbitA" args={[buffers.orbitA, 4]} />
         <bufferAttribute attach="attributes-aOrbitB" args={[buffers.orbitB, 4]} />
       </bufferGeometry>

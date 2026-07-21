@@ -26,6 +26,7 @@ import {
 } from "./WorkspacePanels";
 import { MainMenuPreloader } from "./MainMenuPreloader";
 import { MissionEntryTransition } from "./MissionEntryTransition";
+import { CursorWakeEffect } from "./CursorWakeEffect";
 
 const SolarScene = dynamic(
   () => import("./SolarScene").then((module) => module.SolarScene),
@@ -144,11 +145,7 @@ function StartupScreen({
   onProbeReady: () => void;
   onTransitComplete: () => void;
 }) {
-  const parallaxSceneRef = useRef<HTMLDivElement>(null);
-  const parallaxFrameRef = useRef<number | null>(null);
-  const parallaxPointerRef = useRef({ x: 0, y: 0, active: false });
-  const parallaxCurrentRef = useRef({ x: 0, y: 0 });
-  const parallaxWakeRef = useRef<(() => void) | null>(null);
+  const wakeSurfaceRef = useRef<HTMLDivElement>(null);
   const roundedProgress = Math.round(progress);
   const ready = phase === "ready";
   const launching = phase === "launching" || phase === "exiting";
@@ -168,96 +165,13 @@ function StartupScreen({
     "--startup-progress": `${progress}%`,
   } as CSSProperties;
 
-  useEffect(() => {
-    if (launching || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      return;
-    }
-    const sceneElement = parallaxSceneRef.current;
-
-    const updateParallax = () => {
-      const targetX = parallaxPointerRef.current.active
-        ? parallaxPointerRef.current.x
-        : 0;
-      const targetY = parallaxPointerRef.current.active
-        ? parallaxPointerRef.current.y
-        : 0;
-      parallaxCurrentRef.current.x +=
-        (targetX - parallaxCurrentRef.current.x) * 0.07;
-      parallaxCurrentRef.current.y +=
-        (targetY - parallaxCurrentRef.current.y) * 0.07;
-
-      const x = parallaxCurrentRef.current.x;
-      const y = parallaxCurrentRef.current.y;
-      const scene = sceneElement;
-      if (scene) {
-        scene.style.setProperty(
-          "--startup-scene-transform",
-          `translate3d(${(x * 3).toFixed(3)}px, ${(y * 2.2).toFixed(3)}px, 0) rotateX(${(-y * 0.85).toFixed(3)}deg) rotateY(${(x * 1.15).toFixed(3)}deg)`,
-        );
-        scene.style.setProperty(
-          "--startup-far-transform",
-          `translate3d(${(-x * 2.5).toFixed(3)}px, ${(-y * 1.8).toFixed(3)}px, 0)`,
-        );
-        scene.style.setProperty(
-          "--startup-mid-transform",
-          `translate3d(${(x * 2.8).toFixed(3)}px, ${(y * 2).toFixed(3)}px, 0)`,
-        );
-        scene.style.setProperty(
-          "--startup-near-transform",
-          `translate3d(${(x * 6.5).toFixed(3)}px, ${(y * 4.5).toFixed(3)}px, 0)`,
-        );
-        scene.style.setProperty(
-          "--probe-hover-transform",
-          `translate3d(${(x * 11).toFixed(3)}px, ${(y * 7.5).toFixed(3)}px, 0) rotateX(${(-y * 1.65).toFixed(3)}deg) rotateY(${(x * 2.15).toFixed(3)}deg)`,
-        );
-        scene.style.setProperty("--probe-rig-x", `${(x * 11).toFixed(3)}px`);
-        scene.style.setProperty("--probe-rig-y", `${(y * 7.5).toFixed(3)}px`);
-        scene.style.setProperty("--probe-light-x", `${(-x * 22).toFixed(3)}px`);
-        scene.style.setProperty("--probe-light-y", `${(-y * 16).toFixed(3)}px`);
-      }
-
-      const unsettled =
-        Math.abs(targetX - x) > 0.0005 || Math.abs(targetY - y) > 0.0005;
-      parallaxFrameRef.current = unsettled
-        ? window.requestAnimationFrame(updateParallax)
-        : null;
-    };
-
-    const wakeParallax = () => {
-      if (parallaxFrameRef.current !== null) return;
-      parallaxFrameRef.current = window.requestAnimationFrame(updateParallax);
-    };
-
-    parallaxWakeRef.current = wakeParallax;
-    wakeParallax();
-    return () => {
-      parallaxWakeRef.current = null;
-      if (parallaxFrameRef.current !== null) {
-        window.cancelAnimationFrame(parallaxFrameRef.current);
-      }
-      parallaxFrameRef.current = null;
-    };
-  }, [launching]);
-
   return (
     <div
       className={`startup-screen is-${phase}`}
+      ref={wakeSurfaceRef}
       style={style}
       aria-label={launching ? "Spacecraft launch sequence" : undefined}
       aria-hidden={interactionLocked ? true : undefined}
-      onPointerMove={(event) => {
-        const bounds = event.currentTarget.getBoundingClientRect();
-        parallaxPointerRef.current.x =
-          ((event.clientX - bounds.left) / bounds.width) * 2 - 1;
-        parallaxPointerRef.current.y =
-          ((event.clientY - bounds.top) / bounds.height) * 2 - 1;
-        parallaxPointerRef.current.active = true;
-        parallaxWakeRef.current?.();
-      }}
-      onPointerLeave={() => {
-        parallaxPointerRef.current.active = false;
-        parallaxWakeRef.current?.();
-      }}
     >
       {launching && (
         <MissionEntryTransition
@@ -267,14 +181,14 @@ function StartupScreen({
       )}
 
       {!launching && (
-        <div className="startup-parallax-scene" ref={parallaxSceneRef}>
+        <div className="startup-live-scene">
           <StartupProbeVisual onReady={onProbeReady} />
           <div className="startup-grid-overlay" aria-hidden="true" />
           <div className="startup-cover-frame" aria-hidden="true">
-            <span className="startup-cover-corner corner-tl" />
-            <span className="startup-cover-corner corner-tr" />
-            <span className="startup-cover-corner corner-bl" />
-            <span className="startup-cover-corner corner-br" />
+            <span className="startup-cover-corner corner-tl" data-wake-reactive="hud" />
+            <span className="startup-cover-corner corner-tr" data-wake-reactive="hud" />
+            <span className="startup-cover-corner corner-bl" data-wake-reactive="hud" />
+            <span className="startup-cover-corner corner-br" data-wake-reactive="hud" />
             <span className="startup-cover-orbit orbit-a" />
             <span className="startup-cover-orbit orbit-b" />
             <span className="startup-cover-ticks ticks-left" />
@@ -288,13 +202,16 @@ function StartupScreen({
           </div>
 
           <section className="startup-mission-copy">
-            <h1 className="startup-glitch-title" aria-label="Orbital Lab">
+            <h1 className="startup-glitch-title" aria-label="Orbital Lab" data-wake-reactive="text">
               <span className="startup-title-orbital" data-text="ORBITAL" aria-hidden="true">Orbital</span>
               <span className="startup-title-lab" data-text="/LAB" aria-hidden="true">/Lab</span>
             </h1>
-            <p className="startup-cover-subtitle">Solar System Mission Lab</p>
+            <p className="startup-cover-subtitle" data-wake-reactive="text">
+              Interactive Space Simulation · Mission Lab
+            </p>
             <button
               className={`startup-ready-plate${ready ? " is-ready" : ""}`}
+              data-wake-reactive="control"
               type="button"
               onClick={onBegin}
               disabled={!ready || interactionLocked}
@@ -315,7 +232,7 @@ function StartupScreen({
               <li key={callout.id} className={`probe-callout probe-callout-${callout.id}`}>
                 <span className="probe-callout-node" aria-hidden="true" />
                 <span className="probe-callout-leader" aria-hidden="true" />
-                <span className="probe-callout-card">
+                <span className="probe-callout-card" data-wake-reactive="hud">
                   <small>{callout.code}</small>
                   <strong>{callout.title}</strong>
                   <span>{callout.detail}</span>
@@ -351,6 +268,10 @@ function StartupScreen({
             <span>OL–01 · PARKER SOLAR PROBE / NASA VTAD</span>
             <span>WebGL mission visualization · Educational model</span>
           </footer>
+          <CursorWakeEffect
+            surfaceRef={wakeSurfaceRef}
+            disabled={interactionLocked}
+          />
         </div>
       )}
 

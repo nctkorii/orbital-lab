@@ -57,6 +57,7 @@ import {
   SUN_DISPLAY_RADIUS,
 } from "@/lib/visual-scales";
 import { useSimulation } from "@/contexts/SimulationContext";
+import { getVisualPerformanceBudget } from "@/lib/visual-performance";
 import type { Planet, SmallBody, Vector3Tuple } from "@/types/space";
 
 const atmosphereByPlanet: Partial<
@@ -207,6 +208,7 @@ function PlanetMesh({ planet }: { planet: Planet }) {
     getSimulationDate,
     highlightedObjectId,
     highlightedGroup,
+    isPlaying,
   } = useSimulation();
   const groupRef = useRef<Group>(null);
   const surfaceRef = useRef<Mesh>(null);
@@ -253,14 +255,14 @@ function PlanetMesh({ planet }: { planet: Planet }) {
 
   useFrame(() => {
     const currentDate = getSimulationDate();
-    if (groupRef.current) {
+    if (isPlaying && groupRef.current) {
       const nextPosition = renderPosition(
         heliocentricPosition(planet.elements, currentDate),
         orbitSpacing,
       );
       groupRef.current.position.set(...nextPosition);
     }
-    if (surfaceRef.current) {
+    if (isPlaying && surfaceRef.current) {
       surfaceRef.current.rotation.y = primeMeridianAngle(
         planet.rotation,
         currentDate,
@@ -432,6 +434,7 @@ function SmallBodyMeshContent({
     getSimulationDate,
     highlightedObjectId,
     highlightedGroup,
+    isPlaying,
   } = useSimulation();
   const groupRef = useRef<Group>(null);
   const surfaceRef = useRef<Mesh>(null);
@@ -469,7 +472,7 @@ function SmallBodyMeshContent({
 
   useFrame(() => {
     const currentDate = getSimulationDate();
-    if (groupRef.current) {
+    if (isPlaying && groupRef.current) {
       groupRef.current.position.set(
         ...renderPosition(
           heliocentricPosition(body.elements, currentDate),
@@ -477,7 +480,7 @@ function SmallBodyMeshContent({
         ),
       );
     }
-    if (surfaceRef.current) {
+    if (isPlaying && surfaceRef.current) {
       surfaceRef.current.rotation.y = primeMeridianAngle(
         body.rotation,
         currentDate,
@@ -706,6 +709,7 @@ function CameraRig({
     focusedObjectId,
     focusRevision,
     getSimulationDate,
+    isPlaying,
   } = useSimulation();
   const targetPosition = useRef(new Vector3());
   const cameraDestination = useRef(new Vector3());
@@ -784,7 +788,7 @@ function CameraRig({
   useFrame(() => {
     if (!focusedObjectId || !controls.current) return;
 
-    if (focusedOrbitingBody) {
+    if (focusedOrbitingBody && isPlaying) {
       targetPosition.current.set(
         ...renderPosition(
           heliocentricPosition(focusedOrbitingBody.elements, getSimulationDate()),
@@ -939,9 +943,13 @@ function SceneRenderReady({
 function SceneContents({
   onProgress,
   onReady,
+  gaiaStarCount,
+  asteroidCount,
 }: {
   onProgress?: (progress: number) => void;
   onReady?: () => void;
+  gaiaStarCount: number;
+  asteroidCount: number;
 }) {
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const cancelFocusTransition = useRef<(() => void) | null>(null);
@@ -958,6 +966,7 @@ function SceneContents({
     highlightedGroup,
     getSimulationDate,
     orbitSpacing,
+    isPlaying,
   } = useSimulation();
   const handleTextureAssetsReady = useCallback(() => {
     setTextureAssetsReady(true);
@@ -990,13 +999,18 @@ function SceneContents({
           ))}
         <TextureAssetsReady onReady={handleTextureAssetsReady} />
       </Suspense>
-      <GaiaStarField onReady={handleCatalogReady} />
+      <GaiaStarField
+        onReady={handleCatalogReady}
+        maxStars={gaiaStarCount}
+      />
       <Sun />
       {sceneVisibility["asteroid-belt"] && (
         <AsteroidBeltField
           getSimulationDate={getSimulationDate}
           orbitSpacing={orbitSpacing}
           highlighted={highlightedGroup === "asteroid-belt"}
+          count={asteroidCount}
+          isPlaying={isPlaying}
         />
       )}
       <OrbitControls
@@ -1070,12 +1084,14 @@ export function SolarScene({
   onProgress?: (progress: number) => void;
   onReady?: () => void;
 }) {
+  const performanceBudget = useMemo(() => getVisualPerformanceBudget(), []);
+
   return (
     <Canvas
       frameloop="demand"
-      // A fixed 1.5x ceiling stays crisp on Retina while rendering 44% fewer
-      // fragments than a 2x backing buffer.
-      dpr={[1, 1.5]}
+      // Retina stays capped at 1.5x, while constrained devices use the same
+      // antialiased scene at 1.25x to reduce fragment work substantially.
+      dpr={[1, performanceBudget.sceneDpr]}
       camera={{ position: [0, 60, 82], fov: 48, near: 0.015, far: 2800 }}
       gl={{
         antialias: true,
@@ -1085,7 +1101,12 @@ export function SolarScene({
         toneMapping: ACESFilmicToneMapping,
       }}
     >
-      <SceneContents onProgress={onProgress} onReady={onReady} />
+      <SceneContents
+        onProgress={onProgress}
+        onReady={onReady}
+        gaiaStarCount={performanceBudget.gaiaStarCount}
+        asteroidCount={performanceBudget.asteroidCount}
+      />
     </Canvas>
   );
 }

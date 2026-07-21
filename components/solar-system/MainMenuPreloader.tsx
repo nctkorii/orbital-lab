@@ -141,11 +141,11 @@ export function MainMenuPreloader({
       </div>
 
       <section className="menu-preloader-identity" aria-hidden="true">
-        <span>Secure mission interface / OL–01</span>
+        <span>Interactive space simulation / OL–01</span>
         <strong data-text="ORBITAL/LAB">
           <b>Orbital</b><em>/Lab</em>
         </strong>
-        <small>JPL ephemeris · Gaia DR3 stellar reconstruction</small>
+        <small>Real-time celestial simulation · orbital systems workspace</small>
       </section>
 
       <section className="menu-preloader-readout">
@@ -171,7 +171,7 @@ export function MainMenuPreloader({
         <i className="preloader-progress-node node-75" />
       </div>
       <footer className="menu-preloader-footer" aria-hidden="true">
-        <span>JPL EPHEMERIS · GAIA DR3</span>
+        <span>CELESTIAL DYNAMICS · PLANETARY SURFACE ARCHIVE</span>
         <span>SECURE VISUALIZATION CHANNEL</span>
       </footer>
       <div className="menu-preloader-signal" aria-hidden="true">

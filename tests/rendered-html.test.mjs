@@ -38,7 +38,7 @@ test("server-renders the Orbital Lab workspace", async () => {
 });
 
 test("gates startup on the complete scene and begins with no selected object", async () => {
-  const [lab, entry, probe, menuPreloader, scene, visuals, context, styles, layout] = await Promise.all([
+  const [lab, entry, probe, menuPreloader, cursorWake, performanceBudget, scene, visuals, context, styles, layout] = await Promise.all([
     readFile(
       new URL("../components/solar-system/SolarSystemLab.tsx", import.meta.url),
       "utf8",
@@ -53,6 +53,14 @@ test("gates startup on the complete scene and begins with no selected object", a
     ),
     readFile(
       new URL("../components/solar-system/MainMenuPreloader.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../components/solar-system/CursorWakeEffect.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../lib/visual-performance.ts", import.meta.url),
       "utf8",
     ),
     readFile(
@@ -95,15 +103,13 @@ test("gates startup on the complete scene and begins with no selected object", a
   assert.match(lab, /startup-cover-frame/);
   assert.match(lab, /StartupSignalField/);
   assert.match(lab, /StartupHudDetails/);
-  assert.match(lab, /startup-parallax-scene/);
-  assert.match(lab, /parallaxPointerRef\.current\.active/);
-  assert.match(lab, /onPointerMove/);
-  assert.match(lab, /requestAnimationFrame\(updateParallax\)/);
-  assert.match(lab, /const unsettled/);
-  assert.match(lab, /parallaxWakeRef/);
-  assert.match(lab, /--startup-scene-transform/);
-  assert.match(lab, /--startup-near-transform/);
-  assert.match(lab, /--probe-rig-x/);
+  assert.match(lab, /startup-live-scene/);
+  assert.match(lab, /CursorWakeEffect/);
+  assert.match(lab, /data-wake-reactive="text"/);
+  assert.doesNotMatch(lab, /parallaxPointerRef/);
+  assert.doesNotMatch(lab, /--startup-scene-transform/);
+  assert.doesNotMatch(lab, /--probe-hover-transform/);
+  assert.match(lab, /Interactive Space Simulation · Mission Lab/);
   assert.match(lab, /MissionEntryTransition/);
   assert.match(lab, /menuPreloaderVisible/);
   assert.match(lab, /ready=\{probeReady && menuFontsReady\}/);
@@ -118,6 +124,8 @@ test("gates startup on the complete scene and begins with no selected object", a
   assert.doesNotMatch(probe, /function ProbeThrusters/);
   assert.match(probe, /startup-probe-attitude-jet--port/);
   assert.match(probe, /startup-probe-attitude-jet--starboard/);
+  assert.match(probe, /startup-probe-propulsion/);
+  assert.match(probe, /startup-probe-plume-core/);
   assert.match(probe, /startup-probe-relight/);
   assert.doesNotMatch(probe, /startup-probe-depth/);
   assert.doesNotMatch(probe, /startup-probe-signal-noise/);
@@ -126,13 +134,16 @@ test("gates startup on the complete scene and begins with no selected object", a
   assert.match(probe, /renderedFrames\.current < 2/);
   assert.doesNotMatch(probe, /startup-probe-plate-image--glitch/);
   assert.match(probe, /reportedReady\.current = true/);
-  assert.match(probe, /dpr=\{\[1, 1\.5\]\}/);
+  assert.match(probe, /frameloop="demand"/);
+  assert.match(probe, /StartupFrameBudget/);
+  assert.match(probe, /performanceBudget\.startupDpr/);
   assert.match(menuPreloader, /PRELOADER_MINIMUM_MS = 1_650/);
   assert.match(menuPreloader, /readyAtRef/);
   assert.match(menuPreloader, /--preloader-progress/);
   assert.match(menuPreloader, /requestAnimationFrame\(update\)/);
   assert.match(menuPreloader, /menu-preloader-corridor/);
   assert.match(menuPreloader, /menu-preloader-identity/);
+  assert.match(menuPreloader, /Real-time celestial simulation · orbital systems workspace/);
   assert.doesNotMatch(menuPreloader, /preloader-board/);
   assert.match(menuPreloader, /is-exiting/);
   assert.match(scene, /SCENE_TEXTURE_PATHS/);
@@ -140,25 +151,26 @@ test("gates startup on the complete scene and begins with no selected object", a
   assert.match(scene, /function TextureAssetsReady/);
   assert.match(scene, /function SceneRenderReady/);
   assert.match(scene, /renderedFrames\.current < 3/);
-  assert.match(scene, /<GaiaStarField onReady=\{handleCatalogReady\}/);
-  assert.match(visuals, /export function GaiaStarField\(\{ onReady \}/);
+  assert.match(scene, /maxStars=\{gaiaStarCount\}/);
+  assert.match(visuals, /export function GaiaStarField/);
   assert.match(visuals, /onReady\?\.\(\)/);
   assert.match(styles, /\.startup-screen\s*\{/);
   assert.match(styles, /--startup-progress/);
   assert.match(styles, /@keyframes startup-scan/);
   assert.match(styles, /\.startup-probe-render\s*\{/);
-  assert.match(styles, /\.startup-parallax-scene\s*\{/);
-  assert.match(styles, /--startup-far-transform/);
-  assert.match(styles, /--startup-mid-transform/);
-  assert.match(styles, /--startup-near-transform/);
+  assert.match(styles, /\.startup-live-scene\s*\{/);
+  assert.match(styles, /\.startup-cursor-wake\s*\{/);
+  assert.doesNotMatch(styles, /--startup-far-transform/);
+  assert.doesNotMatch(styles, /--startup-near-transform/);
   assert.match(styles, /\.menu-preloader\s*\{/);
   assert.match(styles, /@keyframes menu-preloader-frame-tunnel/);
   assert.match(styles, /@keyframes menu-preloader-wordmark-glitch/);
   assert.match(styles, /\.startup-probe-plate\s*\{/);
   assert.match(styles, /@keyframes startup-probe-plate-drift/);
   assert.match(styles, /@keyframes startup-probe-attitude-pulse/);
+  assert.match(styles, /@keyframes startup-probe-propulsion-cycle/);
   assert.match(styles, /@keyframes startup-probe-callout-drift/);
-  assert.doesNotMatch(styles, /\.startup-parallax-scene\.is-pointer-moving/);
+  assert.doesNotMatch(styles, /\.startup-parallax-scene/);
   assert.match(styles, /\.probe-callout-card\s*\{/);
   assert.match(styles, /\.startup-signal-field\s*\{/);
   assert.match(styles, /\.startup-hud-details\s*\{/);
@@ -167,6 +179,7 @@ test("gates startup on the complete scene and begins with no selected object", a
   assert.match(styles, /@keyframes startup-title-glitch-a/);
   assert.match(styles, /@keyframes startup-cover-glitch/);
   assert.match(styles, /@keyframes startup-callout-line/);
+  assert.match(styles, /@keyframes startup-corner-energy/);
   assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/);
   assert.match(styles, /\.mission-entry-transition\s*\{/);
   assert.match(layout, /Space_Grotesk/);
@@ -179,6 +192,15 @@ test("gates startup on the complete scene and begins with no selected object", a
   assert.match(entry, /mission-entry-aperture/);
   assert.match(entry, /mission-entry-copy/);
   assert.match(entry, /setTimeout\(onComplete, durationMs\)/);
+  assert.match(cursorWake, /WAKE_LIFETIME_MS = 520/);
+  assert.match(cursorWake, /MAX_WAKE_POINTS = 22/);
+  assert.match(cursorWake, /pointermove/);
+  assert.match(cursorWake, /requestAnimationFrame\(draw\)/);
+  assert.match(cursorWake, /targets\.forEach\(resetTarget\)/);
+  assert.doesNotMatch(cursorWake, /useState/);
+  assert.match(performanceBudget, /hardwareConcurrency/);
+  assert.match(performanceBudget, /deviceMemory/);
+  assert.match(performanceBudget, /gaiaStarCount: 9_600/);
   assert.doesNotMatch(lab, /Initializing orbital renderer/);
 });
 
@@ -354,7 +376,7 @@ test("uses scientific assets, visibility-enhanced body radii, and restrained VFX
   assert.doesNotMatch(scene, /<Autofocus/);
   assert.doesNotMatch(scene, /<Bloom/);
   assert.match(scene, /frameloop="demand"/);
-  assert.match(scene, /dpr=\{\[1, 1\.5\]\}/);
+  assert.match(scene, /performanceBudget\.sceneDpr/);
   assert.match(scene, /antialias: true/);
   assert.doesNotMatch(scene, /AdaptiveDpr/);
   assert.doesNotMatch(scene, /function SunRays/);
@@ -362,7 +384,7 @@ test("uses scientific assets, visibility-enhanced body radii, and restrained VFX
   assert.doesNotMatch(scene, /AdditiveBlending/);
   assert.match(visuals, /GaiaStarField/);
   assert.match(visuals, /equatorialToEcliptic/);
-  assert.match(visuals, /slice\(1, 16001\)/);
+  assert.match(visuals, /slice\(1, maxStars \+ 1\)/);
   assert.match(visuals, /cameraPosition \+ position/);
   assert.match(scene, /nasa-milky-way-2020\.jpg/);
   assert.match(scene, /EquirectangularReflectionMapping/);

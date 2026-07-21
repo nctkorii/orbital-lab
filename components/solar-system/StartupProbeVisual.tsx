@@ -18,6 +18,7 @@ import {
   Vector3,
   type Mesh,
 } from "three";
+import { getVisualPerformanceBudget } from "@/lib/visual-performance";
 
 const PARKER_PLATE_PATH = "/images/probe/parker-probe-rig.png";
 
@@ -91,10 +92,11 @@ const STAR_BACKDROP_FRAGMENT_SHADER = /* glsl */ `
   }
 
   void main() {
+    vec2 travelUv = vUv + vec2(uTime * 0.0016, -uTime * 0.00035);
     float temperatureA;
     float temperatureB;
-    float small = starLayer(vUv, vec2(196.0, 111.0), 0.972, temperatureA);
-    float bright = starLayer(vUv + vec2(0.137, 0.091), vec2(91.0, 52.0), 0.988, temperatureB);
+    float small = starLayer(travelUv, vec2(196.0, 111.0), 0.972, temperatureA);
+    float bright = starLayer(travelUv + vec2(0.137, 0.091), vec2(91.0, 52.0), 0.988, temperatureB);
     vec3 cool = vec3(0.48, 0.78, 1.0);
     vec3 warm = vec3(1.0, 0.76, 0.48);
     vec3 colorA = mix(cool, vec3(1.0), temperatureA);
@@ -273,14 +275,60 @@ function BackdropFrameReady({ onReady }: { onReady: () => void }) {
   return null;
 }
 
-function ProbeBackdrop({ onReady }: { onReady: () => void }) {
+function StartupFrameBudget({ framesPerSecond }: { framesPerSecond: number }) {
+  const invalidate = useThree((state) => state.invalidate);
+
+  useEffect(() => {
+    let timeout: number | null = null;
+    let stopped = false;
+    const intervalMs = 1000 / framesPerSecond;
+
+    const schedule = () => {
+      if (stopped || document.hidden || timeout !== null) return;
+      timeout = window.setTimeout(() => {
+        timeout = null;
+        invalidate();
+        schedule();
+      }, intervalMs);
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        if (timeout !== null) window.clearTimeout(timeout);
+        timeout = null;
+        return;
+      }
+      invalidate();
+      schedule();
+    };
+
+    invalidate();
+    schedule();
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      stopped = true;
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      if (timeout !== null) window.clearTimeout(timeout);
+    };
+  }, [framesPerSecond, invalidate]);
+
+  return null;
+}
+
+function ProbeBackdrop({
+  onReady,
+  constrained,
+}: {
+  onReady: () => void;
+  constrained: boolean;
+}) {
   return (
     <>
       <color attach="background" args={[new Color("#03070d")]} />
       <LiveStarBackdrop />
       <group position={[6.8, 3.8, 9.4]}>
-        <ProbeStars count={1420} seed={41} size={2.5} opacity={0.78} />
-        <ProbeStars count={180} seed={913} size={4.8} opacity={0.94} />
+        <ProbeStars count={constrained ? 860 : 1420} seed={41} size={2.5} opacity={0.78} />
+        <ProbeStars count={constrained ? 112 : 180} seed={913} size={4.8} opacity={0.94} />
       </group>
       <OrbitalGuides />
       <BackdropFrameReady onReady={onReady} />
@@ -341,8 +389,19 @@ function ParkerProbePlate({
 
   return (
     <div className="startup-probe-plate">
-      <div className="startup-probe-plate-hover">
+      <div className="startup-probe-plate-hover" data-wake-reactive="artwork">
         <div className="startup-probe-plate-drift">
+          <span className="startup-probe-propulsion" aria-hidden="true">
+            <i className="startup-probe-plume-core" />
+            <i className="startup-probe-plume-sheath" />
+            <i className="startup-probe-plume-shock shock-a" />
+            <i className="startup-probe-plume-shock shock-b" />
+            <b className="startup-probe-exhaust-particles">
+              {Array.from({ length: 7 }, (_, index) => (
+                <i key={index} style={{ "--particle-index": index } as React.CSSProperties} />
+              ))}
+            </b>
+          </span>
           <ProbePlateImage
             className="startup-probe-plate-image--base"
             onLoad={handleBaseLoad}
@@ -362,6 +421,7 @@ function ParkerProbePlate({
 
 export function StartupProbeVisual({ onReady }: { onReady: () => void }) {
   const readiness = useRef({ plate: false, backdrop: false, reported: false });
+  const performanceBudget = useMemo(() => getVisualPerformanceBudget(), []);
 
   const reportReadyPart = useCallback(
     (part: "plate" | "backdrop") => {
@@ -392,7 +452,8 @@ export function StartupProbeVisual({ onReady }: { onReady: () => void }) {
       aria-hidden="true"
     >
       <Canvas
-        dpr={[1, 1.5]}
+        frameloop="demand"
+        dpr={[1, performanceBudget.startupDpr]}
         camera={{ position: [6.8, 3.8, 9.4], fov: 32, near: 0.05, far: 80 }}
         gl={{
           antialias: true,
@@ -401,7 +462,11 @@ export function StartupProbeVisual({ onReady }: { onReady: () => void }) {
           powerPreference: "high-performance",
         }}
       >
-        <ProbeBackdrop onReady={handleBackdropReady} />
+        <StartupFrameBudget framesPerSecond={performanceBudget.startupFps} />
+        <ProbeBackdrop
+          onReady={handleBackdropReady}
+          constrained={performanceBudget.constrained}
+        />
       </Canvas>
       <ParkerProbePlate onReady={handlePlateReady} />
     </div>

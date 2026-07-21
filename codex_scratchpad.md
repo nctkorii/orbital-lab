@@ -1,5 +1,12 @@
 ## Session Log
 
+- 2026-07-21 00:44 EDT — Fluid cursor wake, Parker travel plume, and adaptive render budget
+  - Changed: Removed the complete whole-menu 3D tilt/parallax controller and replaced it with an event-driven screen wake that draws cyan/magenta displacement ripples only while the pointer is moving, briefly deforms nearby text/HUD/probe layers, and restores a true zero-state after 520 ms. Added a bus-side Parker directional-thruster vacuum plume, exhaust shock cells/particles, slow traveling star drift, and synchronized micro-motion for the probe and its callouts. Strengthened the four cyan corner acquisition effects, broadened loader and cover messaging from probe/JPL-only language to an interactive celestial simulation mission lab, and added hardware-aware DPR/catalog/belt budgets plus a 12/8-FPS visibility-aware startup renderer. Paused simulations now skip per-frame orbital recomputation during camera-only movement.
+  - Mistakes/corrections: An initial CSS patch hunk for the wake text selector contained an accidental malformed context and was rejected cleanly; it was immediately reapplied as a smaller exact patch. No product regression was introduced.
+  - Worked: The old pointer refs/CSS variables are absent; the wake uses no React state and stops its animation frame when empty; one photographic Parker plate remains; the main scene still demand-renders; lint, production build, all ten tests, and diff checks pass.
+  - Didn’t work: No browser visual QA was performed because the existing-site workflow forbids browser inspection unless the user explicitly requests it; validation used source invariants, build output, and regression tests.
+  - Next-time rule: Treat high-frequency interface motion as a short-lived render budget—write transient values through refs/CSS variables, cap pixels and particles by device class, and return every layer to a stable zero-state immediately after interaction.
+
 - 2026-07-20 23:07 EDT — Data-corridor loader, stable Parker plate, and mission handoff
   - Changed: Replaced the rejected central preload hardware figure with an image-free, full-frame data corridor built from nested angular frames, perspective grid motion, oversized ORBITAL/LAB typography, scan sweeps, live readiness count, diagnostics, persistent magenta corruption, and the approved cyan border system. Removed every clipped duplicate Parker image and probe-local signal slice, bounded pointer tilt to a stable single-plate transform, synchronized the subsystem callout group with the probe's pointer translation and slow drift, and replaced the five-second black-hole WebGL sequence with a 2.65-second CSS mission-control handoff that reveals the Lab directly.
   - Mistakes/corrections: The previous loader's motherboard-like central figure did not meet the requested aesthetic, and the attempt to create 2.5D depth from five clipped copies of the same photographic plate produced apparent flipping while the callouts lived on a separate motion plane. The user required a fully remade loader, stable probe, attached callouts, and a cleaner post-READY transition.
@@ -369,6 +376,9 @@
 
 ## Mistakes & Corrections
 
+- [style] [perf] The whole-menu 3D tilt/parallax system is superseded; cursor movement must create a local fluid wake with brief chromatic displacement, while every interface layer remains perfectly stable at rest.
+- [perf] A demand-rendered Canvas still consumes continuously if a helper invalidates every display frame; cap startup star animation explicitly, stop it in hidden tabs, and preserve full-rate rendering only where simulation playback or direct interaction requires it.
+
 - [style] [perf] The central motherboard figure was visually generic and added needless loader CSS; prefer typography, spatial data corridors, scan fields, and diagnostic motion for this product's preload language.
 - [style] [perf] Clipped full-image depth copies can appear to flip or tear under nested 3D transforms; keep the Parker subject to one photographic plate and create depth through bounded translation, relighting, and shared annotation motion.
 - [scope] Probe callouts must remain visually attached to the moving spacecraft; drive their pointer translation and idle drift from the same rig timing instead of a general UI parallax plane.
@@ -377,7 +387,7 @@
 - [perf] [scope] The Parker menu must remain covered by a lightweight preloader until the plate is decoded, the backdrop has painted, and fonts are ready; preloading the request alone does not guarantee an attractive first visible frame.
 
 - [scope] [style] The user permits a high-resolution animated image treatment for the Parker probe only; keep the surrounding startup HUD, telemetry, callouts, starfield, progress, and READY control structurally live and visually unchanged.
-- [style] [assumption] Do not invent a central rocket exhaust for Parker Solar Probe; research its real propulsion/thruster placement and use a restrained 2.5D motion treatment when a source 3D model cannot meet close-up detail expectations.
+- [style] [assumption] Parker propulsion must originate at a visible bus-side directional-thruster cluster, never the center, heat shield, solar array, or FIELDS boom; use a restrained vacuum plume and synchronized probe/callout motion.
 
 - [scope] [style] Never replace an interactive startup/menu with a flattened reference image; decompose the reference into independent live 3D, HTML/CSS HUD, controls, and motion layers unless the user explicitly asks for a static image treatment.
 
@@ -484,6 +494,11 @@
 - A transparent back-facing scene sphere plus a primary-button movement threshold turns intentional empty-space clicks into deselection without reacting to camera drags.
 ## User Preferences
 
+- Replace whole-menu 3D cursor tilt with a screen-distortion wake: local trailing ripples, subtle chromatic aberration on content beneath the pointer path, and a perfectly stable interface whenever the pointer stops.
+- Keep the accepted probe position and photographic detail, but make the menu feel in flight through a correctly anchored directional-thruster plume, small synchronized motion, and gentle star travel.
+- Orbital Lab messaging should describe a broad interactive web-based space simulation and mission lab, not imply the product is only a Parker/JPL probe viewer.
+- Preserve every core visual feature while scaling pixel density and data density automatically for constrained hardware; low-end access is more important than rendering the same hidden workload on every device.
+
 - The preload should be a highly animated cyberpunk data environment with the existing cyan border language, persistent magenta corruption, strong typography, and no central motherboard/device figure.
 - Parker subsystem callouts must travel smoothly with the probe, and probe motion must never flicker, flip, or distort whether the pointer is moving or stationary.
 - After READY, use a short, clean, same-theme mission handoff into the Lab rather than the prior long black-hole flight sequence.
@@ -491,7 +506,7 @@
 - Show a polished futuristic preloader before the Parker main menu so no late probe appearance is visible; use a dark technical hardware-acquisition sequence with a restrained transition into the already-approved menu.
 - Probe parallax, cursor-driven relighting, and cyberpunk signal glitches must be visually independent; cursor movement should deepen the spacecraft without triggering or magnifying flicker.
 
-- Apply startup pointer depth to the entire live cover, not only the probe; keep the whole-menu tilt shallower than the nested probe parallax and do not reposition the accepted UI.
+- Keep cursor response local to the wake path; do not restore whole-cover tilt or nested probe parallax.
 
 - For the current Parker refinement, prioritize high-resolution image detail with Live2D/Spine-like layered parallax, deformation, and subtle independent motion; no other UI changes are allowed.
 
@@ -546,16 +561,21 @@
 
 ## Repo-Specific Conventions
 
+- `CursorWakeEffect` owns startup pointer response: it must remain React-state-free, cap its 2D backing store at 1.25 DPR, keep at most 22 points, and stop requesting frames once the 520 ms trail expires.
+- Use `getVisualPerformanceBudget()` for startup/main DPR and catalog density; constrained devices keep every scene feature while using 1.25 scene DPR, 1.2 startup DPR, 9,600 Gaia samples, and 960 one-draw-call belt particles.
+- Keep the startup WebGL backdrop on `frameloop="demand"`; `StartupFrameBudget` may invalidate at 12 FPS (8 constrained) only while visible, and must stop in a hidden tab.
+- Synchronize `.startup-probe-plate-drift` and `.startup-probe-callout-drift` keyframes/duration; propulsion is a bus-side directional plume behind the single plate, not a central engine or duplicate image.
+
 - Render the Parker hero with exactly one base `<Image>` plus a masked relight; do not restore clipped duplicate probe plates or probe-local signal slices.
-- Keep `--probe-rig-x` and `--probe-rig-y` as the shared pointer offset for the spacecraft and `startup-probe-callouts`; synchronize their 11.8-second idle drift keyframes.
+- Do not restore `--probe-rig-*`, `--probe-hover-transform`, or any `--startup-*-transform` pointer variables; the wake targets individual elements and returns them to zero.
 - Keep the main-menu preload image-free and canvas-free, and use `MissionEntryTransition` for the lightweight post-READY handoff; the retired black-hole component must remain outside the active bundle.
 
 - Preload `public/images/probe/parker-probe-rig.png` from the document head, explicitly decode the base image, wait for two startup-backdrop frames plus fonts, and keep the CSS-only `MainMenuPreloader` mounted until all three readiness conditions are satisfied.
-- Keep startup parallax event-driven: wake one animation-frame loop on pointer input, ease until settled, then stop; do not restore a perpetual UI style-write loop.
+- Keep startup pointer motion event-driven through `CursorWakeEffect`; do not restore a perpetual UI style-write loop.
 
-- Drive startup parallax from one requestAnimationFrame loop in `StartupScreen`, fan it out through inherited CSS variables, preserve an identity transform at the centered pointer, and reset all scene planes under reduced motion.
+- Under reduced motion, hide the cursor-wake canvas, freeze propulsion/corner motion, and preserve the exact static layout.
 
-- Keep the startup backdrop canvas capped at 1.5× DPR and render the Parker subject as the sharp alpha plate at `public/images/probe/parker-probe-rig.png`; require the plate load before readiness, preserve its 2.5D pointer/depth behavior, and tear the startup renderer down before the Lab becomes interactive.
+- Render the Parker subject as the sharp alpha plate at `public/images/probe/parker-probe-rig.png`; require the plate load before readiness, use adaptive capped DPR for the live backdrop, and tear the startup renderer down before the Lab becomes interactive.
 - Parker attitude-control effects must be short, restrained side-nozzle puffs; never restore a continuous central rocket plume.
 - Derive major-planet polar display scale from the stored JPL equatorial radius and mean radius; keep this shape correction independent from the disclosed visibility-enhanced overview radius.
 - Use Sun-relative radial/tangent camera framing for focused orbiting bodies so the selected surface is illuminated and the Sun does not sit on the body centerline.
